@@ -23,7 +23,7 @@ import { entityRefSchema, roundNumberSchema } from './season';
  *   "Antonelli — the first Italian to win at Spa since Alberto Ascari in 1953, 73 years ago."
  *    holder        kind+scope+achievement                   displaced.holder / since / gapYears
  *
- *   "Antonelli, at 19 years 201 days, is the youngest polesitter since qualifying records
+ *   "Antonelli, at 19 years 202 days, is the youngest polesitter since qualifying records
  *    begin in 2003 — Vettel's mark had stood 17.5 years."
  *    value.ageParts                        coverage.since                displaced.stoodYears
  *
@@ -148,7 +148,7 @@ export type RecordScope = z.infer<typeof recordScopeSchema>;
 
 /**
  * A magnitude. `age` is decimal years (3 dp) for sorting and scaling; `ageParts` is the
- * exact completed-years-plus-days a broadcaster reads out ("19 years 201 days"), computed
+ * exact completed-years-plus-days a broadcaster reads out ("19 years 202 days"), computed
  * from the two dates rather than from the decimal, which cannot round-trip it.
  */
 export const recordValueSchema = z.strictObject({
