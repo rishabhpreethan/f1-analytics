@@ -26,17 +26,22 @@ import {
   axisPosition,
   capitalise,
   circuitShort,
+  cutNote,
   displacedLine,
   excludedNote,
   formatReign,
   fractionalYear,
   hasAgeRecord,
+  noteSentence,
   rankLatest,
   recordClaim,
   reignOf,
+  type LatestCounts,
   type Reign,
 } from './presenters';
-import type { RaceRef, RecordEvent } from './types';
+import type { RecordEvent, RecordRace } from './types';
+
+type RaceRef = RecordRace;
 
 /**
  * **What the last race changed** — the opener of `/records`. `DESIGN_SYSTEM.md` §6.6.7.1.
@@ -62,9 +67,11 @@ export interface LatestRecordsProps {
   events: readonly RecordEvent[];
   asOf: RaceRef;
   excludedNoBirthDate: number;
+  /** How the engine cut the list — `distinct` before the threshold, `shown` after. */
+  counts: LatestCounts;
 }
 
-export function LatestRecords({ events, asOf, excludedNoBirthDate }: LatestRecordsProps) {
+export function LatestRecords({ events, asOf, excludedNoBirthDate, counts }: LatestRecordsProps) {
   const headingId = useId();
   const ranked = useMemo(() => rankLatest(events), [events]);
   const [hero, ...rest] = ranked;
@@ -75,20 +82,36 @@ export function LatestRecords({ events, asOf, excludedNoBirthDate }: LatestRecor
   /* The dataset, never the disclosure: rows a reader reveals are drawn, not grown (G-29). */
   const { scope } = useReignMount<HTMLElement>([asOf.year, asOf.round, ranked.length]);
   const note = hasAgeRecord(ranked) ? excludedNote(excludedNoBirthDate) : null;
+  const cut = cutNote(counts);
 
   return (
     <section className="records-latest" aria-labelledby={headingId} ref={scope}>
       <h2 className="sr-only" id={headingId}>
-        {`What the ${asOf.name ?? where} changed`}
+        {`What the ${asOf.name} changed`}
       </h2>
 
       {hero === undefined ? (
         <div className="reign-hero" data-empty="true">
-          <p className="reign-hero-claim">Nothing in the record book moved at {where}.</p>
-          <p className="records-note">
-            Every record that stood before the race is still standing. The engine checks every
-            result against every record it knows; this race broke none of them.
-          </p>
+          {counts.distinct === 0 ? (
+            <>
+              <p className="reign-hero-claim">Nothing in the record book moved at {where}.</p>
+              <p className="records-note">
+                Every record that stood before the race is still standing. The engine checks every
+                result against every record it knows; this race broke none of them.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="reign-hero-claim">
+                {`${String(counts.distinct)} small ${counts.distinct === 1 ? 'record' : 'records'} changed hands at ${where}, and none of them is a headline.`}
+              </p>
+              <p className="records-note">
+                Each one is a record in a narrow scope — a nationality at one circuit, a team at one
+                track — below the significance the engine asks of a record before this page leads
+                with it.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <ReignHero event={hero} asOf={asOf} />
@@ -126,6 +149,7 @@ export function LatestRecords({ events, asOf, excludedNoBirthDate }: LatestRecor
         </div>
       )}
 
+      {cut !== null && <p className="records-note">{cut}</p>}
       {note !== null && <p className="records-note">{note}</p>}
     </section>
   );
@@ -156,7 +180,7 @@ function ReignHero({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
   const start = reign.start === null ? null : axisPosition(reign.start, asOf);
   const { figure, unit, numeric } = figureOf(event, reign);
   const second = displacedLine(event);
-  const team = event.holder.team ?? null;
+  const team = event.team;
 
   const plot = useRef<HTMLDivElement | null>(null);
   const readout = useRef<HTMLSpanElement | null>(null);
@@ -207,7 +231,7 @@ function ReignHero({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
             kind="driver"
             name={event.holder.name}
             reference={event.holder.ref}
-            teamReference={team?.ref ?? null}
+            teamReference={team.ref}
           />
           <div className="reign-hero-words">
             <p className="reign-hero-holder">
@@ -219,7 +243,9 @@ function ReignHero({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
               {`${capitalise(recordClaim(event, asOf))}.`}
             </h3>
             {second !== null && <p className="reign-hero-second">{second}</p>}
-            {event.coverage !== null && <p className="reign-window">{event.coverage.note}</p>}
+            {event.coverage !== null && (
+              <p className="reign-window">{noteSentence(event.coverage.note)}</p>
+            )}
             {/* CC BY asks for the photographer's name as visible text beside the photograph
              * (§7.18.1). Renders nothing for a holder with no portrait. */}
             <CreditLine images={[photographFor(event.holder.ref)]} />
@@ -270,7 +296,7 @@ function ReignHero({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
           unrecordedUntil={
             event.coverage === null ? null : axisPosition(event.coverage.since, asOf)
           }
-          identity={team === null ? null : identityToken(team.ref)}
+          identity={identityToken(team.ref)}
         />
         <ReignAxis asOf={asOf} />
         <span className="reign-readout" ref={readout} data-active="false" aria-hidden="true">
@@ -288,7 +314,7 @@ function ReignRow({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
   const start = reign.start === null ? null : axisPosition(reign.start, asOf);
   const { figure, unit } = figureOf(event, reign);
   const second = displacedLine(event);
-  const team = event.holder.team ?? null;
+  const team = event.team;
 
   return (
     <li className="reign-row">
@@ -300,7 +326,9 @@ function ReignRow({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
           </Link>
           {second !== null && <span>{` · ${second}`}</span>}
         </p>
-        {event.coverage !== null && <p className="reign-window">{event.coverage.note}</p>}
+        {event.coverage !== null && (
+          <p className="reign-window">{noteSentence(event.coverage.note)}</p>
+        )}
       </div>
 
       <div
@@ -325,7 +353,7 @@ function ReignRow({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
           unrecordedUntil={
             event.coverage === null ? null : axisPosition(event.coverage.since, asOf)
           }
-          identity={team === null ? null : identityToken(team.ref)}
+          identity={identityToken(team.ref)}
         />
       </div>
 

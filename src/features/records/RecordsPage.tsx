@@ -68,7 +68,6 @@ export function RecordsPage({ data, pending, error, onRetry }: RecordsPageProps)
   if (pending || data === null) return <RecordsSkeleton />;
 
   const { asOf } = data;
-  const edition = asOf.raceNumber === undefined ? null : asOf.raceNumber.toLocaleString('en-GB');
 
   return (
     <div className="records">
@@ -79,7 +78,6 @@ export function RecordsPage({ data, pending, error, onRetry }: RecordsPageProps)
         </p>
         <h1 className="records-title">{`After ${raceTitle(asOf)}`}</h1>
         <p className="records-dateline t-mono">
-          {edition !== null && <span>{`No. ${edition}`}</span>}
           <Link
             className="records-dateline-link"
             to={`/seasons/${String(asOf.year)}/races/${String(asOf.round)}`}
@@ -88,13 +86,14 @@ export function RecordsPage({ data, pending, error, onRetry }: RecordsPageProps)
           </Link>
           <span>{formatIsoDate(asOf.date)}</span>
         </p>
-        <p className="records-lead">{latestLead(data.latest, asOf)}</p>
+        <p className="records-lead">{latestLead(data.latest, asOf, data.latestCounts)}</p>
       </header>
 
       <LatestRecords
         events={data.latest}
         asOf={asOf}
         excludedNoBirthDate={data.excludedNoBirthDate}
+        counts={data.latestCounts}
       />
     </div>
   );

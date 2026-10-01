@@ -119,6 +119,15 @@ export function circuitShort(circuit: Ref): string {
   return CIRCUIT_SHORT[circuit.ref] ?? circuit.name;
 }
 
+/**
+ * The engine's `coverage.note` — `qualifying records are complete from 2003` — as a sentence on its
+ * own line. Capitalised and closed, never reworded: the wording is the engine's claim.
+ */
+export function noteSentence(note: string): string {
+  const trimmed = note.trim();
+  return capitalise(/[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`);
+}
+
 /** `the Hungaroring` → `The Hungaroring`, for the start of a line. */
 export function capitalise(text: string): string {
   return text.length === 0 ? text : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
@@ -126,9 +135,13 @@ export function capitalise(text: string): string {
 
 /* ================================================================================ the parts */
 
-/** Who the record is among: `Italian`, or `driver` when the scope names no nationality. */
+/**
+ * Who the record is among: `Italian driver`, or `driver` when the scope names no nationality.
+ * Always with the noun, because half the archive's demonyms are adjectives — *the first French to
+ * take pole* and *the youngest Dutch ever to win* are not English.
+ */
 function subjectOf(scope: RecordScope): string {
-  return scope.nationality ?? 'driver';
+  return scope.nationality === undefined ? 'driver' : `${scope.nationality} driver`;
 }
 
 /** Where, or for whom: ` for Mercedes at Spa`. Empty for an unplaced scope. */
@@ -371,9 +384,9 @@ export function archiveTicks(asOf: Pick<RaceRef, 'date' | 'year'>, compact: bool
 
 /* ============================================================================ the page's words */
 
-/** `the Belgian Grand Prix`, or the circuit when the engine names no race. */
-export function raceTitle(race: RaceRef): string {
-  return race.name === undefined ? capitalise(circuitShort(race.circuit)) : `the ${race.name}`;
+/** `the Belgian Grand Prix`. */
+export function raceTitle(race: Pick<RaceRef, 'name'>): string {
+  return `the ${race.name}`;
 }
 
 export interface LatestCounts {

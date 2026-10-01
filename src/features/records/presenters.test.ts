@@ -5,12 +5,14 @@ import {
   axisPosition,
   capitalise,
   circuitShort,
+  cutNote,
   displacedLine,
   excludedNote,
   formatAge,
   formatReign,
   fractionalYear,
   latestLead,
+  noteSentence,
   rankLatest,
   recordClaim,
   recordSentence,
@@ -19,6 +21,13 @@ import {
 import type { RecordEvent } from './types';
 
 const AS_OF = RECORDS_FIXTURE.asOf;
+const COUNTS = RECORDS_FIXTURE.latestCounts;
+const ID = {
+  ascari: '2026-10:antonelli:win:first-since:nat=Italian|circuit=spa',
+  youngestWin: '2026-10:antonelli:win:youngest:circuit=spa',
+  oldestStart: '2026-10:hamilton:start:oldest:nat=British|circuit=spa',
+  youngestPole: '2026-10:antonelli:pole:youngest:circuit=spa',
+};
 const byId = (id: string): RecordEvent => {
   const found = LATEST_FIXTURE.find((event) => event.id === id);
   if (found === undefined) throw new Error(`fixture has no ${id}`);
@@ -27,35 +36,56 @@ const byId = (id: string): RecordEvent => {
 
 /** A synthetic record, for the states the latest race does not happen to exercise (§1.0b). */
 function event(overrides: Partial<RecordEvent>): RecordEvent {
-  return {
-    id: 'synthetic',
-    kind: 'youngest',
-    achievement: 'win',
-    scope: { kind: 'all-time' },
-    holder: { ref: 'someone', name: 'Some One' },
-    value: {},
-    displaced: null,
-    coverage: null,
-    significance: 0.5,
-    ...overrides,
-  };
+  return { ...byId(ID.youngestWin), id: 'synthetic', displaced: null, ...overrides };
 }
+
+describe('the fixture is the engine’s, and exercises what it claims to', () => {
+  it('is the latest race the brief describes', () => {
+    expect(AS_OF).toMatchObject({ year: 2026, round: 10, name: 'Belgian Grand Prix' });
+  });
+
+  it('holds a windowed record, so rule 2 is tested on real output', () => {
+    expect(byId(ID.youngestPole).coverage?.since).toBe(2003);
+  });
+});
 
 describe('rule 1 — a sentence a person would say', () => {
   it('says the Spa headline the way a commentator would', () => {
-    expect(recordClaim(byId('first-since:win:nationality-circuit:Italian:spa'))).toBe(
-      'the first Italian to win at Spa since Alberto Ascari in 1953',
+    expect(recordClaim(byId(ID.ascari))).toBe(
+      'the first Italian driver to win at Spa since Alberto Ascari in 1953',
     );
   });
 
-  it('names a team and a circuit together in the order people say them', () => {
-    expect(recordClaim(byId('youngest:win:team-circuit:mercedes:spa'))).toBe(
-      'the youngest driver ever to win for Mercedes at Spa, aged 19 years, 328 days',
+  it('puts a nationality and a circuit together, with the age as a person says it', () => {
+    expect(recordClaim(byId(ID.oldestStart))).toBe(
+      'the oldest British driver ever to start at Spa, aged 41 years, 193 days',
     );
+  });
+
+  it('a demonym is always followed by a noun — "the first French to" is not English', () => {
+    expect(
+      recordClaim(
+        event({ kind: 'first-ever', scope: { kind: 'nationality', nationality: 'French' } }),
+      ),
+    ).toBe('the first French driver ever to win a Grand Prix');
+  });
+
+  it('names a team and a circuit in the order people say them', () => {
+    expect(
+      recordClaim(
+        event({
+          scope: {
+            kind: 'team-circuit',
+            team: { ref: 'mercedes', name: 'Mercedes' },
+            circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
+          },
+        }),
+      ),
+    ).toBe('the youngest driver ever to win for Mercedes at Spa, aged 19 years, 328 days');
   });
 
   it('uses the short name of a circuit, never the archive name', () => {
-    expect(recordClaim(byId('youngest:pole:circuit:spa'))).not.toMatch(/Francorchamps/);
+    expect(recordClaim(byId(ID.youngestWin))).not.toMatch(/Francorchamps/);
     expect(circuitShort({ ref: 'hungaroring', name: 'Hungaroring' })).toBe('the Hungaroring');
   });
 
@@ -64,12 +94,12 @@ describe('rule 1 — a sentence a person would say', () => {
   });
 
   it('puts the default object on an unplaced verb', () => {
-    expect(recordClaim(event({ scope: { kind: 'nationality', nationality: 'Brazilian' } }))).toBe(
-      'the youngest Brazilian ever to win a Grand Prix',
+    expect(recordClaim(event({ scope: { kind: 'all-time' }, value: {} }))).toBe(
+      'the youngest driver ever to win a Grand Prix',
     );
-    expect(recordClaim(event({ achievement: 'pole' }))).toBe(
-      'the youngest driver ever to take pole position',
-    );
+    expect(
+      recordClaim(event({ achievement: 'pole', scope: { kind: 'all-time' }, value: {} })),
+    ).toBe('the youngest driver ever to take pole position');
   });
 
   it('says "most" as a count among a group, without a tautological "Grand Prix starts at"', () => {
@@ -87,74 +117,71 @@ describe('rule 1 — a sentence a person would say', () => {
     ).toBe('the most starts at Monza by any driver');
   });
 
-  it('a first-ever says "ever" and a first-since names who came before', () => {
+  it('a first-ever for a team says "for", as the stakes at the Hungaroring need', () => {
     expect(
       recordClaim(
         event({
           kind: 'first-ever',
-          scope: {
-            kind: 'nationality-circuit',
-            nationality: 'Thai',
-            circuit: { ref: 'miami', name: 'Miami International Autodrome' },
-          },
+          scope: { kind: 'team', team: { ref: 'aston_martin', name: 'Aston Martin' } },
         }),
       ),
-    ).toBe('the first Thai ever to win at Miami');
+    ).toBe('the first driver ever to win for Aston Martin');
   });
 
   it('a first-since with no named predecessor still states a year, from the gap', () => {
     expect(recordClaim(event({ kind: 'first-since', gapYears: 52 }), AS_OF)).toBe(
-      'the first driver to win a Grand Prix since 1974',
-    );
-  });
-
-  it('says an unknown achievement plainly rather than dropping the record', () => {
-    expect(recordClaim(event({ achievement: 'grand-slam' }))).toBe(
-      'the youngest driver ever to record a grand slam',
+      'the first driver to win at Spa since 1974',
     );
   });
 
   it('the full sentence leads with the holder', () => {
-    expect(recordSentence(byId('first-since:win:nationality-circuit:Italian:spa'))).toBe(
-      'Andrea Kimi Antonelli — the first Italian to win at Spa since Alberto Ascari in 1953.',
+    expect(recordSentence(byId(ID.ascari))).toBe(
+      'Andrea Kimi Antonelli — the first Italian driver to win at Spa since Alberto Ascari in 1953.',
     );
   });
 
   it('capitalises the first letter only', () => {
     expect(capitalise('the Hungaroring')).toBe('The Hungaroring');
   });
+
+  it('turns an engine note into a sentence without rewriting it', () => {
+    expect(noteSentence('qualifying records are complete from 2003')).toBe(
+      'Qualifying records are complete from 2003.',
+    );
+    expect(noteSentence('Already a sentence.')).toBe('Already a sentence.');
+  });
 });
 
 describe('rule 2 — never overclaim a windowed record', () => {
-  const windowed = event({
-    achievement: 'fastest-lap',
-    coverage: { since: 2004, note: 'Fastest laps are recorded from 2004.' },
-    value: { ageExact: { years: 19, days: 335 } },
-  });
-
-  it('a windowed youngest says "since 2004" and never "ever"', () => {
-    const claim = recordClaim(windowed);
+  it('the real windowed pole record says "since 2003" and never "ever"', () => {
+    const claim = recordClaim(byId(ID.youngestPole));
     expect(claim).toBe(
-      'the youngest driver to set a fastest lap since 2004, aged 19 years, 335 days',
+      'the youngest driver to take pole at Spa since 2003, aged 19 years, 328 days',
     );
     expect(claim).not.toMatch(/\bever\b|history/);
   });
 
   it('a windowed first-ever is a first "in the record since", never "ever"', () => {
-    const claim = recordClaim({ ...windowed, kind: 'first-ever' });
-    expect(claim).toBe('the first driver to set a fastest lap in the record since 2004');
+    const claim = recordClaim({ ...byId(ID.youngestPole), kind: 'first-ever' });
+    expect(claim).toBe('the first driver to take pole at Spa in the record since 2003');
     expect(claim).not.toMatch(/\bever\b/);
   });
 
   it('a windowed most carries the window too', () => {
-    expect(recordClaim({ ...windowed, kind: 'most' })).toBe(
-      'the most fastest laps by any driver since 2004',
-    );
+    expect(
+      recordClaim({ ...byId(ID.youngestPole), kind: 'most', scope: { kind: 'all-time' } }),
+    ).toBe('the most pole positions by any driver since 2003');
   });
 
-  it('"ever" appears only on a whole-archive record', () => {
-    for (const fixture of LATEST_FIXTURE) {
-      if (/\bever\b/.test(recordClaim(fixture))) expect(fixture.coverage).toBeNull();
+  it('"ever" appears only on a whole-archive record — over every record in the payload', () => {
+    const all = [
+      ...RECORDS_FIXTURE.latest,
+      ...RECORDS_FIXTURE.standing,
+      ...RECORDS_FIXTURE.atStake.entries.map((stake) => stake.record),
+    ];
+    expect(all.length).toBeGreaterThan(40);
+    for (const record of all) {
+      if (/\bever\b/.test(recordClaim(record))) expect(record.coverage).toBeNull();
     }
   });
 });
@@ -167,14 +194,22 @@ describe('rule 3 — state what is excluded', () => {
     expect(excludedNote(1)).toMatch(/^1 driver has/);
   });
 
-  it('says nothing when nothing is excluded', () => {
+  it('says nothing when nothing is excluded — which is the present archive', () => {
+    expect(RECORDS_FIXTURE.excludedNoBirthDate).toBe(0);
     expect(excludedNote(0)).toBeNull();
+  });
+
+  it('says what the significance threshold left out, with both numbers', () => {
+    expect(cutNote(COUNTS)).toBe(
+      'These are the 6 that clear the engine’s significance threshold. 17 smaller records from the same race are not shown.',
+    );
+    expect(cutNote({ distinct: 6, shown: 6 })).toBeNull();
   });
 });
 
 describe('ages and the predecessor line', () => {
   it('prints an exact age as a record book does', () => {
-    expect(formatAge({ ageExact: { years: 21, days: 1 } })).toBe('21 years, 1 day');
+    expect(formatAge({ ageParts: { years: 21, days: 1 } })).toBe('21 years, 1 day');
   });
 
   it('never derives a day count from a fraction — it prints the fraction, floored', () => {
@@ -183,22 +218,22 @@ describe('ages and the predecessor line', () => {
   });
 
   it('names who held an age record, at what age and when', () => {
-    expect(displacedLine(byId('youngest:win:circuit:spa'))).toBe(
-      'Previously Charles Leclerc, aged 21 years, 320 days, in 2019.',
+    expect(displacedLine(byId(ID.oldestStart))).toBe(
+      'Previously Graham Hill, aged 41 years, 112 days, in 1967.',
     );
   });
 
   it('a first-since gets no second line — its sentence already names the predecessor', () => {
-    expect(displacedLine(byId('first-since:win:nationality-circuit:Italian:spa'))).toBeNull();
+    expect(displacedLine(byId(ID.ascari))).toBeNull();
   });
 });
 
 describe('the reign — what the bar draws', () => {
   it('a displaced record reigns from the date it was set', () => {
-    const reign = reignOf(byId('first-since:win:nationality-circuit:Italian:spa'), AS_OF);
+    const reign = reignOf(byId(ID.ascari), AS_OF);
     expect(reign.mode).toBe('reign');
     expect(reign.startYear).toBe(1953);
-    expect(reign.years).toBeCloseTo(73.08);
+    expect(reign.years).toBeCloseTo(73.1);
     expect(reign.holder?.name).toBe('Alberto Ascari');
   });
 
@@ -207,24 +242,22 @@ describe('the reign — what the bar draws', () => {
     expect(reign).toMatchObject({ mode: 'gap', startYear: 1974, years: 52, holder: null });
   });
 
-  it('a first-ever with no scope start draws NO bar — a bar from 1950 would invent a scope', () => {
-    const reign = reignOf(event({ kind: 'first-ever' }), AS_OF);
-    expect(reign).toMatchObject({ mode: 'first', start: null, years: null });
-  });
-
-  it('a first-ever with a scope start is drawn from it', () => {
-    const reign = reignOf(event({ kind: 'first-ever', scopeSince: 2022 }), AS_OF);
-    expect(reign.start).toBe(2022);
-    expect(reign.years).toBeGreaterThan(4.5);
+  it('a first-ever draws NO bar — a bar from 1950 would invent a scope that did not exist', () => {
+    expect(reignOf(event({ kind: 'first-ever' }), AS_OF)).toMatchObject({
+      mode: 'first',
+      start: null,
+      years: null,
+    });
   });
 });
 
 describe('how long — always floored', () => {
   it.each([
-    [73.08, '73', 'years'],
+    [73.1, '73', 'years'],
+    [59.1, '59', 'years'],
     [55.8, '55', 'years'],
+    [16.9, '16.9', 'years'],
     [16.88, '16.8', 'years'],
-    [10.9, '10.9', 'years'],
     [7.0, '7', 'years'],
     [1.04, '1', 'year'],
     [0.5, '6', 'months'],
@@ -233,7 +266,7 @@ describe('how long — always floored', () => {
     expect(formatReign(years)).toEqual({ figure, unit });
   });
 
-  it('never rounds up — 55.8 is not 56', () => {
+  it('never rounds up — 55.99 is not 56', () => {
     expect(formatReign(55.99).figure).toBe('55');
   });
 });
@@ -252,7 +285,7 @@ describe('the axis', () => {
     expect(axisPosition(2100, AS_OF)).toBe(1);
   });
 
-  it('places Ascari’s 1953 about 4% in', () => {
+  it('places Ascari’s 1953 about 4.5% in', () => {
     expect(axisPosition(fractionalYear('1953-06-21'), AS_OF)).toBeCloseTo(0.0453, 3);
   });
 
@@ -275,22 +308,25 @@ describe('the axis', () => {
 });
 
 describe('the lead', () => {
-  it('counts what fell and names the oldest reign that ended', () => {
-    expect(latestLead(LATEST_FIXTURE, AS_OF)).toBe(
-      '7 records fell at Spa. The oldest of them had stood for 73 years.',
+  it('counts what the engine says fell — distinct, not the shown list — and the oldest reign', () => {
+    expect(latestLead(LATEST_FIXTURE, AS_OF, COUNTS)).toBe(
+      '23 records fell at Spa. The oldest of them had stood for 73 years.',
     );
   });
 
   it('has a designed sentence for a race that moved nothing', () => {
-    expect(latestLead([], AS_OF)).toBe('Nothing in the record book moved at Spa.');
+    expect(latestLead([], AS_OF, { distinct: 0, shown: 0 })).toBe(
+      'Nothing in the record book moved at Spa.',
+    );
   });
 
-  it('omits the reign clause when nothing that fell had a length', () => {
-    expect(latestLead([event({ kind: 'first-ever' })], AS_OF)).toBe('1 record fell at Spa.');
+  it('omits the reign clause when nothing shown had a length', () => {
+    expect(latestLead([event({ kind: 'first-ever' })], AS_OF, { distinct: 1, shown: 1 })).toBe(
+      '1 record fell at Spa.',
+    );
   });
 
   it('ranks by significance, not by payload order', () => {
-    const shuffled = [...LATEST_FIXTURE].reverse();
-    expect(rankLatest(shuffled)[0]?.id).toBe('first-since:win:nationality-circuit:Italian:spa');
+    expect(rankLatest([...LATEST_FIXTURE].reverse())[0]?.id).toBe(ID.ascari);
   });
 });

@@ -54,6 +54,10 @@ const render = (
 
 afterEach(cleanup);
 
+const ASCARI = '2026-10:antonelli:win:first-since:nat=Italian|circuit=spa';
+const POLE = '2026-10:antonelli:pole:youngest:circuit=spa';
+const pick = (id: string) => LATEST_FIXTURE.find((event) => event.id === id) as RecordEvent;
+
 describe('the masthead — a dateline, not a title card', () => {
   it('names the race and says the page is rewritten after every race', () => {
     render(RECORDS_FIXTURE);
@@ -61,7 +65,7 @@ describe('the masthead — a dateline, not a title card', () => {
       screen.getByRole('heading', { level: 1, name: 'After the Belgian Grand Prix' }),
     ).toBeTruthy();
     expect(screen.getByText(/rewritten after every race/i)).toBeTruthy();
-    expect(screen.getByText('No. 1,159')).toBeTruthy();
+    expect(screen.getByText('19 Jul 2026')).toBeTruthy();
   });
 
   it('links the dateline to the race page (§1.0a)', () => {
@@ -71,20 +75,11 @@ describe('the masthead — a dateline, not a title card', () => {
     );
   });
 
-  it('leads with the news, counted from the payload', () => {
+  it('leads with the news — the engine’s distinct count, not the length of the list', () => {
     render(RECORDS_FIXTURE);
     expect(
-      screen.getByText('7 records fell at Spa. The oldest of them had stood for 73 years.'),
+      screen.getByText('23 records fell at Spa. The oldest of them had stood for 73 years.'),
     ).toBeTruthy();
-  });
-
-  it('omits the edition number when the engine does not publish one, and still titles the race', () => {
-    const bare = { ...RECORDS_FIXTURE.asOf };
-    delete bare.name;
-    delete bare.raceNumber;
-    render({ ...RECORDS_FIXTURE, asOf: bare });
-    expect(screen.queryByText(/^No\./)).toBeNull();
-    expect(screen.getByRole('heading', { level: 1, name: 'After Spa' })).toBeTruthy();
   });
 });
 
@@ -94,7 +89,7 @@ describe('the hero — the longest reign that ended', () => {
     expect(
       screen.getByRole('heading', {
         level: 3,
-        name: 'The first Italian to win at Spa since Alberto Ascari in 1953.',
+        name: 'The first Italian driver to win at Spa since Alberto Ascari in 1953.',
       }),
     ).toBeTruthy();
   });
@@ -118,7 +113,7 @@ describe('the hero — the longest reign that ended', () => {
     expect(pin?.getAttribute('data-flip')).toBe('false');
   });
 
-  it('draws one hero bar, solid, with the new holder’s identity on the cap', () => {
+  it('draws one hero bar, solid, with the new holder’s team on the cap', () => {
     const { container } = render(RECORDS_FIXTURE);
     const bars = container.querySelectorAll(`[data-motion="${REIGN_HERO_BAR_ATTR}"]`);
     expect(bars).toHaveLength(1);
@@ -155,26 +150,55 @@ describe('the list — every other record, on the same axis', () => {
   it('lists the rest in significance order, each as a sentence', () => {
     render(RECORDS_FIXTURE);
     const items = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(5);
     expect(items[0]?.textContent).toMatch(
-      /^The first Italian to take pole at Spa since Giancarlo Fisichella in 2009\./,
+      /^The youngest driver ever to win at Spa, aged 19 years, 328 days\./,
     );
   });
 
   it('names the predecessor of an age record, with the age', () => {
     render(RECORDS_FIXTURE);
     expect(
-      screen.getAllByText(/Previously Charles Leclerc, aged 21 years, 320 days, in 2019\./).length,
-    ).toBeGreaterThan(0);
+      screen.getByText(/Previously Graham Hill, aged 41 years, 112 days, in 1967\./),
+    ).toBeTruthy();
+  });
+
+  it('colours each cap by that row’s own holder — Hamilton’s Ferrari, Lindblad’s RB', () => {
+    const { container } = render(RECORDS_FIXTURE);
+    const identities = [...container.querySelectorAll<HTMLElement>('.reign-row .reign-track')].map(
+      (track) => track.style.getPropertyValue('--identity'),
+    );
+    expect(identities).toContain('var(--team-ferrari)');
+    expect(identities).toContain('var(--team-rb)');
   });
 
   it('draws one row bar per record', () => {
     const { container } = render(RECORDS_FIXTURE);
-    expect(container.querySelectorAll(`[data-motion="${REIGN_BAR_ATTR}"]`)).toHaveLength(6);
+    expect(container.querySelectorAll(`[data-motion="${REIGN_BAR_ATTR}"]`)).toHaveLength(5);
   });
 
-  it('states the no-birth-date exclusion because the list holds age records (rule 3)', () => {
+  it('hatches what the real windowed pole record cannot see, and says why (rule 2)', () => {
+    const { container } = render(RECORDS_FIXTURE);
+    const row = [...container.querySelectorAll('.reign-row')].find((item) =>
+      item.textContent?.includes('take pole at Spa since 2003'),
+    );
+    expect(row).toBeDefined();
+    expect(row?.querySelector('.reign-unrecorded')).not.toBeNull();
+    const until = row
+      ?.querySelector<HTMLElement>('.reign-track')
+      ?.style.getPropertyValue('--reign-unrecorded');
+    expect(Number.parseFloat(until ?? '')).toBeCloseTo(69.2, 0);
+    expect(row?.textContent).toContain('Qualifying records are complete from 2003.');
+    expect(row?.textContent).not.toMatch(/\bever\b/);
+  });
+
+  it('says what the significance threshold left out', () => {
     render(RECORDS_FIXTURE);
+    expect(screen.getByText(/17 smaller records from the same race are not shown\./)).toBeTruthy();
+  });
+
+  it('states a no-birth-date exclusion when there is one and an age record is shown (rule 3)', () => {
+    render({ ...RECORDS_FIXTURE, excludedNoBirthDate: 16 });
     expect(
       screen.getByText(
         '16 drivers have no recorded date of birth, so no youngest or oldest record can include them.',
@@ -182,19 +206,18 @@ describe('the list — every other record, on the same axis', () => {
     ).toBeTruthy();
   });
 
-  it('does not state it when no age record is on the page', () => {
-    const latest = LATEST_FIXTURE.filter((event) => event.kind === 'first-since');
-    render({ ...RECORDS_FIXTURE, latest });
+  it('says nothing about exclusions on the present archive, where there are none', () => {
+    render(RECORDS_FIXTURE);
     expect(screen.queryByText(/no recorded date of birth/)).toBeNull();
   });
 
   it('holds back a long list behind a disclosure, and reveals it on request', async () => {
     const many: RecordEvent[] = Array.from({ length: 12 }, (_, index) => ({
-      ...(LATEST_FIXTURE[5] as RecordEvent),
+      ...pick(POLE),
       id: `synthetic-${String(index)}`,
-      significance: 0.3 - index / 100,
+      significance: 10 - index / 10,
     }));
-    render({ ...RECORDS_FIXTURE, latest: [LATEST_FIXTURE[0] as RecordEvent, ...many] });
+    render({ ...RECORDS_FIXTURE, latest: [pick(ASCARI), ...many] });
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(6);
     await userEvent.click(screen.getByRole('button', { name: 'Show all 13 records from Spa' }));
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(12);
@@ -202,10 +225,8 @@ describe('the list — every other record, on the same axis', () => {
 });
 
 describe('modes the latest race does not exercise (§1.0b — the enum is the checklist)', () => {
-  const base = LATEST_FIXTURE[0] as RecordEvent;
-
   it('a gap is drawn in outline, from the year the gap began', () => {
-    const gap: RecordEvent = { ...base, displaced: null, gapYears: 52 };
+    const gap: RecordEvent = { ...pick(ASCARI), displaced: null, gapYears: 52 };
     const { container } = render({ ...RECORDS_FIXTURE, latest: [gap] });
     const bar = container.querySelector(`[data-motion="${REIGN_HERO_BAR_ATTR}"]`);
     expect(bar?.getAttribute('data-mode')).toBe('gap');
@@ -213,41 +234,42 @@ describe('modes the latest race does not exercise (§1.0b — the enum is the ch
     expect(screen.getByText('Nobody had done it for')).toBeTruthy();
   });
 
-  it('a first-ever with no scope start draws no bar and prints "1st ever", never a number', () => {
-    const first: RecordEvent = { ...base, kind: 'first-ever', displaced: null };
+  it('a first-ever draws no bar and prints "1st ever", never a number', () => {
+    const first: RecordEvent = { ...pick(ASCARI), kind: 'first-ever', displaced: null };
     const { container } = render({ ...RECORDS_FIXTURE, latest: [first] });
     expect(container.querySelector(`[data-motion="${REIGN_HERO_BAR_ATTR}"]`)).toBeNull();
-    expect(container.querySelector('.reign-figure-value')?.textContent).toBe('1st');
-    expect(container.querySelector('.reign-figure-value')?.hasAttribute('data-reign-count')).toBe(
-      false,
-    );
+    const value = container.querySelector('.reign-figure-value');
+    expect(value?.textContent).toBe('1st');
+    expect(value?.hasAttribute('data-reign-count')).toBe(false);
     expect(container.querySelector('.reign-figure-unit')?.textContent).toBe('ever');
   });
 
-  it('a windowed record hatches what it cannot see and says so in words (rule 2)', () => {
-    const windowed: RecordEvent = {
-      ...(LATEST_FIXTURE[5] as RecordEvent),
-      achievement: 'fastest-lap',
-      coverage: { since: 2004, note: 'Fastest laps are recorded from 2004.' },
-    };
-    const { container } = render({ ...RECORDS_FIXTURE, latest: [windowed] });
-    expect(container.querySelector('.reign-unrecorded')).not.toBeNull();
-    const until = container
-      .querySelector<HTMLElement>('.reign-track')
-      ?.style.getPropertyValue('--reign-unrecorded');
-    expect(Number.parseFloat(until ?? '')).toBeCloseTo(70.6, 0);
-    expect(screen.getByText('Fastest laps are recorded from 2004.')).toBeTruthy();
+  it('a windowed hero hatches what it cannot see', () => {
+    const { container } = render({ ...RECORDS_FIXTURE, latest: [pick(POLE)] });
+    expect(container.querySelector('.reign-hero .reign-unrecorded')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 3 }).textContent).not.toMatch(/\bever\b/);
   });
 });
 
 describe('the states', () => {
   it('a race that broke nothing has a sentence, not a blank', () => {
-    render({ ...RECORDS_FIXTURE, latest: [] });
+    render({
+      ...RECORDS_FIXTURE,
+      latest: [],
+      latestCounts: { raw: 0, distinct: 0, shown: 0 },
+    });
     expect(screen.getAllByText('Nothing in the record book moved at Spa.').length).toBeGreaterThan(
       0,
     );
     expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('a race whose records all fell below the threshold says so, rather than "nothing moved"', () => {
+    render({ ...RECORDS_FIXTURE, latest: [], latestCounts: { raw: 4, distinct: 3, shown: 0 } });
+    expect(
+      screen.getByText('3 small records changed hands at Spa, and none of them is a headline.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Nothing in the record book moved/)).toBeNull();
   });
 
   it('loading holds the geometry and keeps a level-one heading', () => {
