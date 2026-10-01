@@ -1,0 +1,401 @@
+import type { Holder, RaceRef, RecordEvent, RecordScope, RecordValue, Ref } from './types';
+
+/**
+ * **The record engine publishes fields; this file writes the sentence.** `DESIGN_SYSTEM.md`
+ * §6.6.7.2. Pure, no React, and the most heavily tested file in the feature, because every
+ * defect it can have is silent: a sentence that is grammatical and false.
+ *
+ * Three rules, from the brief, and each has a test named after it:
+ *
+ *  1. **A sentence a person would say.** Not `nationality at circuit: Italian @ Circuit de
+ *     Spa-Francorchamps` — *the first Italian to win at Spa since Alberto Ascari in 1953*.
+ *  2. **Never overclaim a windowed record.** When `coverage` is non-null the window is part of the
+ *     claim. "Ever" is only ever printed when `coverage` is `null`; a windowed record says
+ *     `since 2004` in the sentence itself, never only in a footnote.
+ *  3. **State what is excluded.** `excludedNote` is the one sentence about the drivers with no
+ *     recorded birth date, and it is attached wherever an age record appears.
+ */
+
+/* ========================================================================= the vocabulary */
+
+interface Achievement {
+  /** The infinitive with its default object, used when no place qualifies it. */
+  bare: string;
+  /** The infinitive that takes a place after it: `to win` + ` at Spa`. */
+  placed: string;
+  /** The plural noun for `most`: `wins`, `pole positions`. */
+  plural: string;
+}
+
+const ACHIEVEMENTS: Record<string, Achievement> = {
+  win: { bare: 'to win a Grand Prix', placed: 'to win', plural: 'wins' },
+  podium: {
+    bare: 'to finish on the podium',
+    placed: 'to finish on the podium',
+    plural: 'podium finishes',
+  },
+  pole: { bare: 'to take pole position', placed: 'to take pole', plural: 'pole positions' },
+  'front-row': {
+    bare: 'to start from the front row',
+    placed: 'to start from the front row',
+    plural: 'front-row starts',
+  },
+  'fastest-lap': {
+    bare: 'to set a fastest lap',
+    placed: 'to set the fastest lap',
+    plural: 'fastest laps',
+  },
+  start: { bare: 'to start a Grand Prix', placed: 'to start', plural: 'Grand Prix starts' },
+  points: { bare: 'to score points', placed: 'to score points', plural: 'points finishes' },
+};
+
+/**
+ * An achievement the vocabulary does not know is said plainly rather than dropped: the engine can
+ * learn a new dimension before this file does, and a row that vanished would hide a record.
+ */
+function achievementFor(key: string): Achievement {
+  const known = ACHIEVEMENTS[key];
+  if (known !== undefined) return known;
+  const words = key.replace(/[-_]+/g, ' ');
+  return { bare: `to record a ${words}`, placed: `to record a ${words}`, plural: `${words}s` };
+}
+
+/**
+ * **The name a fan says.** Nobody says *"the first Italian to win at Circuit de Spa-Francorchamps"*.
+ * The calendar's circuits plus the venues a record is likely to name; anything else falls back to
+ * the archive's own name, which is long but never wrong.
+ *
+ * ⚠ This is presentation, so it lives here — but a `shortName` published by the engine would be
+ * the better home for it, and is requested.
+ */
+const CIRCUIT_SHORT: Record<string, string> = {
+  spa: 'Spa',
+  hungaroring: 'the Hungaroring',
+  monza: 'Monza',
+  silverstone: 'Silverstone',
+  monaco: 'Monaco',
+  albert_park: 'Albert Park',
+  shanghai: 'Shanghai',
+  suzuka: 'Suzuka',
+  bahrain: 'Bahrain',
+  jeddah: 'Jeddah',
+  miami: 'Miami',
+  villeneuve: 'Montreal',
+  catalunya: 'Barcelona',
+  red_bull_ring: 'the Red Bull Ring',
+  zandvoort: 'Zandvoort',
+  madring: 'Madring',
+  baku: 'Baku',
+  marina_bay: 'Marina Bay',
+  americas: 'the Circuit of the Americas',
+  rodriguez: 'Mexico City',
+  interlagos: 'Interlagos',
+  vegas: 'Las Vegas',
+  losail: 'Losail',
+  yas_marina: 'Yas Marina',
+  imola: 'Imola',
+  nurburgring: 'the Nürburgring',
+  hockenheimring: 'Hockenheim',
+  istanbul: 'Istanbul Park',
+  sepang: 'Sepang',
+  ricard: 'Paul Ricard',
+  portimao: 'Portimão',
+  mugello: 'Mugello',
+  indianapolis: 'Indianapolis',
+  kyalami: 'Kyalami',
+  magny_cours: 'Magny-Cours',
+  brands_hatch: 'Brands Hatch',
+  watkins_glen: 'Watkins Glen',
+  estoril: 'Estoril',
+  jerez: 'Jerez',
+  reims: 'Reims',
+  zolder: 'Zolder',
+  adelaide: 'Adelaide',
+};
+
+export function circuitShort(circuit: Ref): string {
+  return CIRCUIT_SHORT[circuit.ref] ?? circuit.name;
+}
+
+/** `the Hungaroring` → `The Hungaroring`, for the start of a line. */
+export function capitalise(text: string): string {
+  return text.length === 0 ? text : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+/* ================================================================================ the parts */
+
+/** Who the record is among: `Italian`, or `driver` when the scope names no nationality. */
+function subjectOf(scope: RecordScope): string {
+  return scope.nationality ?? 'driver';
+}
+
+/** Where, or for whom: ` for Mercedes at Spa`. Empty for an unplaced scope. */
+function placeOf(scope: RecordScope): string {
+  const team = scope.team === undefined ? '' : ` for ${scope.team.name}`;
+  const circuit = scope.circuit === undefined ? '' : ` at ${circuitShort(scope.circuit)}`;
+  return `${team}${circuit}`;
+}
+
+function verbOf(event: RecordEvent): string {
+  const achievement = achievementFor(event.achievement);
+  const place = placeOf(event.scope);
+  return place === '' ? achievement.bare : `${achievement.placed}${place}`;
+}
+
+/** `2009-08-30` → 2009. Tolerates a bare year. */
+export function yearOf(iso: string): number {
+  return Number(iso.slice(0, 4));
+}
+
+/**
+ * `19 years, 328 days` when the engine states the exact age; `19.9` years otherwise — fewer words,
+ * never a day count derived from a fraction (a fraction cannot be turned back into days without
+ * the birth date, so a derived count would be a precise-looking guess).
+ */
+export function formatAge(value: RecordValue): string | null {
+  if (value.ageExact !== undefined) {
+    const { years, days } = value.ageExact;
+    return `${String(years)} ${years === 1 ? 'year' : 'years'}, ${String(days)} ${days === 1 ? 'day' : 'days'}`;
+  }
+  if (value.age !== undefined) return `${(Math.floor(value.age * 10) / 10).toFixed(1)} years`;
+  return null;
+}
+
+const isAgeKind = (event: RecordEvent) => event.kind === 'youngest' || event.kind === 'oldest';
+
+/* ================================================================================ the claim */
+
+/**
+ * **The claim, in lower case, without the holder** — `the first Italian to win at Spa since
+ * Alberto Ascari in 1953`. The surface sets the holder's name above it, so the claim is written
+ * to follow a name and a dash, and `capitalise` makes it a line of its own.
+ */
+export function recordClaim(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): string {
+  const subject = subjectOf(event.scope);
+  const verb = verbOf(event);
+  const window = event.coverage === null ? '' : ` since ${String(event.coverage.since)}`;
+  /* Rule 2. "Ever" is a claim about the whole archive, so it is printed only when the record is
+   * one. A windowed record carries its window inside the sentence instead. */
+  const ever = event.coverage === null ? ' ever' : '';
+
+  switch (event.kind) {
+    case 'youngest':
+    case 'oldest': {
+      const age = formatAge(event.value);
+      return `the ${event.kind} ${subject}${ever} ${verb}${window}${age === null ? '' : `, aged ${age}`}`;
+    }
+    case 'first-ever':
+      return event.coverage === null
+        ? `the first ${subject} ever ${verb}`
+        : `the first ${subject} ${verb} in the record since ${String(event.coverage.since)}`;
+    case 'first-since': {
+      if (event.displaced !== null) {
+        return `the first ${subject} ${verb} since ${event.displaced.holder.name} in ${String(yearOf(event.displaced.since))}`;
+      }
+      if (event.gapYears !== undefined && asOf !== undefined) {
+        return `the first ${subject} ${verb} since ${String(asOf.year - event.gapYears)}`;
+      }
+      return `the first ${subject} ${verb} in ${String(event.gapYears ?? 'many')} years`;
+    }
+    case 'most':
+      return `the most ${mostNoun(event)} by any ${subject}${window}`;
+    case 'equal': {
+      const base = `the most ${mostNoun(event)} by any ${subject}${window}`;
+      return event.displaced === null ? `level on ${base}` : `level with ${event.displaced.holder.name} for ${base}`;
+    }
+  }
+}
+
+function mostNoun(event: RecordEvent): string {
+  const achievement = achievementFor(event.achievement);
+  const place = placeOf(event.scope);
+  /* `Grand Prix starts at Spa` reads as tautology; a placed start is just a start. */
+  const noun = event.achievement === 'start' && place !== '' ? 'starts' : achievement.plural;
+  return `${noun}${place}`;
+}
+
+/** The full sentence, for an accessible name or a share string. */
+export function recordSentence(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): string {
+  return `${event.holder.name} — ${recordClaim(event, asOf)}.`;
+}
+
+/**
+ * The line under a claim that names what was taken and from whom — for the kinds whose claim does
+ * not already name them. A `first-since` sentence names its predecessor, so it gets no second line.
+ */
+export function displacedLine(event: RecordEvent): string | null {
+  const displaced = event.displaced;
+  if (displaced === null || event.kind === 'first-since') return null;
+  const year = String(yearOf(displaced.since));
+  if (isAgeKind(event)) {
+    const age = formatAge(displaced.value);
+    return `Previously ${displaced.holder.name}, ${age === null ? '' : `aged ${age}, `}in ${year}.`;
+  }
+  if (displaced.value.count !== undefined) {
+    return `Previously ${displaced.holder.name}, with ${String(displaced.value.count)}, since ${year}.`;
+  }
+  return `Previously ${displaced.holder.name}, since ${year}.`;
+}
+
+/**
+ * Rule 3. One sentence, and it states the number rather than "some drivers": a reader can only
+ * weigh an exclusion they can size.
+ */
+export function excludedNote(count: number): string | null {
+  if (count <= 0) return null;
+  return `${String(count)} ${count === 1 ? 'driver has' : 'drivers have'} no recorded date of birth, so no youngest or oldest record can include them.`;
+}
+
+export function hasAgeRecord(events: readonly RecordEvent[]): boolean {
+  return events.some(isAgeKind);
+}
+
+/* ================================================================================ the reign */
+
+/**
+ * **What a record's bar draws.** Three modes, because three different facts end in a record:
+ *
+ *  - `reign` — a holder's mark stood from `since` until this race. The bar is that reign.
+ *  - `gap` — a first-since with no named predecessor: nobody did it for `gapYears`.
+ *  - `first` — nobody ever had. Drawn from `scopeSince` when the engine publishes it, and with no
+ *    bar at all when it does not — a bar from 1950 would claim the scope existed in 1950.
+ */
+export interface Reign {
+  mode: 'reign' | 'gap' | 'first';
+  /** Fractional year the bar starts at, or `null` for an undrawable `first`. */
+  start: number | null;
+  /** The year printed at the bar's start. */
+  startYear: number | null;
+  /** The figure — how long it stood. `null` for an undrawable `first`. */
+  years: number | null;
+  /** The predecessor, when there is one. */
+  holder: Holder | null;
+}
+
+export function reignOf(event: RecordEvent, asOf: Pick<RaceRef, 'year' | 'date'>): Reign {
+  if (event.displaced !== null) {
+    return {
+      mode: 'reign',
+      start: fractionalYear(event.displaced.since),
+      startYear: yearOf(event.displaced.since),
+      years: event.displaced.stoodYears,
+      holder: event.displaced.holder,
+    };
+  }
+  if (event.kind === 'first-since' && event.gapYears !== undefined) {
+    const startYear = asOf.year - event.gapYears;
+    return { mode: 'gap', start: startYear, startYear, years: event.gapYears, holder: null };
+  }
+  if (event.scopeSince !== undefined) {
+    return {
+      mode: 'first',
+      start: event.scopeSince,
+      startYear: event.scopeSince,
+      years: fractionalYear(asOf.date) - event.scopeSince,
+      holder: null,
+    };
+  }
+  return { mode: 'first', start: null, startYear: null, years: null, holder: null };
+}
+
+/**
+ * **How long, said the way a record book says it.** `73 years`, `16.8 years`, `7 months`, `12 days`.
+ *
+ * ⚠ **Always rounded down, never to nearest.** A record that stood 55.8 years has not stood 56;
+ * the figure is a claim and the floor is the only rounding that cannot overclaim it. Whole years
+ * from 20 up, because a tenth of a year means nothing next to seven decades; a tenth below 20,
+ * because 16.8 and 16.1 are different stories.
+ */
+export function formatReign(years: number): { figure: string; unit: string } {
+  if (years >= 20) {
+    const whole = Math.floor(years);
+    return { figure: String(whole), unit: 'years' };
+  }
+  if (years >= 1) {
+    const tenth = Math.floor(years * 10) / 10;
+    const figure = Number.isInteger(tenth) ? String(tenth) : tenth.toFixed(1);
+    return { figure, unit: tenth === 1 ? 'year' : 'years' };
+  }
+  const months = Math.floor(years * 12);
+  if (months >= 2) return { figure: String(months), unit: 'months' };
+  const days = Math.max(0, Math.floor(years * 365.25));
+  return { figure: String(days), unit: days === 1 ? 'day' : 'days' };
+}
+
+/* ================================================================================= the axis */
+
+/** The archive's first season. The axis is the whole archive, so a reign is measured against it. */
+export const ARCHIVE_START = 1950;
+
+/** `2026-07-19` → 2026.546. A bare year is the start of that year. */
+export function fractionalYear(iso: string): number {
+  const match = /^(\d{4})(?:-(\d{2})-(\d{2}))?/.exec(iso);
+  if (match === null) return Number.NaN;
+  const year = Number(match[1]);
+  if (match[2] === undefined || match[3] === undefined) return year;
+  const start = Date.UTC(year, 0, 1);
+  const end = Date.UTC(year + 1, 0, 1);
+  const at = Date.UTC(year, Number(match[2]) - 1, Number(match[3]));
+  return year + (at - start) / (end - start);
+}
+
+/**
+ * Where on the archive axis a fractional year sits, 0…1. The right end is **the latest race**, not
+ * the end of the year, so a reign that ended at this race touches the right edge exactly.
+ */
+export function axisPosition(year: number, asOf: Pick<RaceRef, 'date'>): number {
+  const end = fractionalYear(asOf.date);
+  const span = end - ARCHIVE_START;
+  if (!(span > 0) || !Number.isFinite(year)) return 0;
+  return Math.min(1, Math.max(0, (year - ARCHIVE_START) / span));
+}
+
+export interface AxisTick {
+  year: number;
+  /** 0…1 along the axis. */
+  at: number;
+  /** The last tick is the latest race, labelled as such. */
+  isNow: boolean;
+}
+
+/**
+ * Decades at full width; four ticks when compact (< 768px), because at 358px a decade is 47px and
+ * `2020` beside `2026` would collide. A decade tick within four years of the end is dropped for the
+ * same reason — the end tick is the one that matters.
+ */
+export function archiveTicks(asOf: Pick<RaceRef, 'date' | 'year'>, compact: boolean): AxisTick[] {
+  const step = compact ? 25 : 10;
+  const ticks: AxisTick[] = [];
+  for (let year = ARCHIVE_START; year <= asOf.year - 4; year += step) {
+    ticks.push({ year, at: axisPosition(year, asOf), isNow: false });
+  }
+  ticks.push({ year: asOf.year, at: 1, isNow: true });
+  return ticks;
+}
+
+/* ============================================================================ the page's words */
+
+/** `the Belgian Grand Prix`, or the circuit when the engine names no race. */
+export function raceTitle(race: RaceRef): string {
+  return race.name === undefined ? capitalise(circuitShort(race.circuit)) : `the ${race.name}`;
+}
+
+/**
+ * The lead under the title — the news, in one sentence. Counted from the payload, never typed.
+ */
+export function latestLead(events: readonly RecordEvent[], race: RaceRef): string {
+  const where = capitalise(circuitShort(race.circuit));
+  if (events.length === 0) return `Nothing in the record book moved at ${where}.`;
+  const count = `${String(events.length)} ${events.length === 1 ? 'record' : 'records'} fell at ${where}.`;
+  const longest = Math.max(
+    ...events.map((event) => reignOf(event, race).years ?? Number.NEGATIVE_INFINITY),
+  );
+  if (!Number.isFinite(longest)) return count;
+  const { figure, unit } = formatReign(longest);
+  return `${count} The oldest of them had stood for ${figure} ${unit}.`;
+}
+
+/** Most significant first — the engine's order, made explicit so a payload's order is not trusted. */
+export function rankLatest(events: readonly RecordEvent[]): RecordEvent[] {
+  return [...events].sort((a, b) => b.significance - a.significance);
+}
