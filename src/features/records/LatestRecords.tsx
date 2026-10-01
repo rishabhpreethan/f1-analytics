@@ -52,7 +52,7 @@ type RaceRef = RecordRace;
  * width of the page against the whole archive: Ascari's 1953 sits 4.5% in from the left edge of
  * Formula 1, and the bar runs from there to Sunday.
  *
- * The device is borrowed from the New York Times' *One Race, Every Medalist Ever* (Qualey and
+ * The device is borrowed from the New York Times' *One Race, Every Medalist Ever* (Quealy and
  * Roberts, 2012): put every era on **one physical axis**, so the newest result is measured against
  * all of history by distance rather than by a number the reader has to weigh. Here the axis is the
  * archive and the distance is a reign.
