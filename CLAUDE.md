@@ -11,8 +11,7 @@ comparison across seasons and eras as its centre of gravity. React 19 + TypeScri
 SQLite read-only, GSAP animation, accurate F1 team colours and timing conventions.
 
 **Everything is merged and pushed to `main`** — F0 through F7 compare, the plain-language charts and
-the imagery layer. **2573 tests.** Initial JS is at **68.1%** of its 250 KB budget; **render-blocking
-CSS is the binding one at 86.1% of 25 KB.**
+the imagery layer. **F8 records is in progress on `feat/records`.** 2573 tests on `main`.
 
 ---
 
@@ -177,8 +176,8 @@ not see**, and never report a visual behaviour as working on the strength of a p
 *Last updated 2026-09-12. Correct this whenever it drifts — a stale "next action" here has already
 misled an agent once, and this section has since gone stale twice more.*
 
-- **`main` holds everything through F7 and the comparison charts.** The imagery layer is the only
-  live branch. `feat/foundation` is historical.
+- **`main` holds everything through F7, the comparison charts and the imagery layer.** The live
+  branch is **`feat/records`** (F8). `feat/foundation` is historical.
 - **2573 tests / 108 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
 - **Initial JS 170.20 KB / 250 (68.1%)** — the twelve routes are lazy chunks, which took it from
   225.76 KB. **Render-blocking CSS 21.52 KB / 25 (86.1%) is now the binding budget**, with 3.47 KB
@@ -203,7 +202,10 @@ misled an agent once, and this section has since gone stale twice more.*
 4. **Two files have crossed an ownership line** and are worth knowing about:
    `scripts/generate-world-land.mjs` (developer's, edited by the designer) and
    `src/features/compare/useCompare.ts` (developer's, a `keepPreviousData` fix by the designer).
-5. **Decide the CSS ceiling before F8**, not during it. 3.47 KB of headroom is thin for a feature.
+5. **The CSS ceiling is being raised from 25 KB to 30 KB as part of F8.** Recommended to Rishabh
+   2026-10-01 and taken when he said to proceed with the build — not an explicit approval of the number,
+   so it is reversible if he objects. 25 KB was set when the product had three surfaces; it now has
+   twelve, and F8 touches the records hub plus the race, driver, team and circuit pages.
 
 ### Assets — Rishabh's, never fabricate
 
