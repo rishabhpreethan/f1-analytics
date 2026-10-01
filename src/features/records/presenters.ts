@@ -1,4 +1,7 @@
-import type { Holder, RaceRef, RecordEvent, RecordScope, RecordValue, Ref } from './types';
+import type { RecordEvent, RecordRace, RecordRef, RecordScope, RecordValue } from './types';
+
+type RaceRef = RecordRace;
+type Ref = RecordRef;
 
 /**
  * **The record engine publishes fields; this file writes the sentence.** `DESIGN_SYSTEM.md`
@@ -27,6 +30,11 @@ interface Achievement {
   plural: string;
 }
 
+/*
+ * The contract's five (`recordAchievementSchema`). **No `front-row`** — withdrawn by the engine,
+ * because a 1950s front row held three or four cars — and **no points of any kind**, because a
+ * "most points" record would be a sum across 24 scoring systems (trap 4).
+ */
 const ACHIEVEMENTS: Record<string, Achievement> = {
   win: { bare: 'to win a Grand Prix', placed: 'to win', plural: 'wins' },
   podium: {
@@ -35,18 +43,12 @@ const ACHIEVEMENTS: Record<string, Achievement> = {
     plural: 'podium finishes',
   },
   pole: { bare: 'to take pole position', placed: 'to take pole', plural: 'pole positions' },
-  'front-row': {
-    bare: 'to start from the front row',
-    placed: 'to start from the front row',
-    plural: 'front-row starts',
-  },
   'fastest-lap': {
     bare: 'to set a fastest lap',
     placed: 'to set the fastest lap',
     plural: 'fastest laps',
   },
   start: { bare: 'to start a Grand Prix', placed: 'to start', plural: 'Grand Prix starts' },
-  points: { bare: 'to score points', placed: 'to score points', plural: 'points finishes' },
 };
 
 /**
@@ -153,8 +155,8 @@ export function yearOf(iso: string): number {
  * the birth date, so a derived count would be a precise-looking guess).
  */
 export function formatAge(value: RecordValue): string | null {
-  if (value.ageExact !== undefined) {
-    const { years, days } = value.ageExact;
+  if (value.ageParts !== undefined) {
+    const { years, days } = value.ageParts;
     return `${String(years)} ${years === 1 ? 'year' : 'years'}, ${String(days)} ${days === 1 ? 'day' : 'days'}`;
   }
   if (value.age !== undefined) return `${(Math.floor(value.age * 10) / 10).toFixed(1)} years`;
@@ -259,8 +261,9 @@ export function hasAgeRecord(events: readonly RecordEvent[]): boolean {
  *
  *  - `reign` — a holder's mark stood from `since` until this race. The bar is that reign.
  *  - `gap` — a first-since with no named predecessor: nobody did it for `gapYears`.
- *  - `first` — nobody ever had. Drawn from `scopeSince` when the engine publishes it, and with no
- *    bar at all when it does not — a bar from 1950 would claim the scope existed in 1950.
+ *  - `first` — nobody ever had. **No bar**: the contract carries no year the scope opened, and a
+ *    bar from 1950 would claim a scope — Miami, Cadillac — existed in 1950. The figure says
+ *    `1st ever` instead. (`racesWithout` could caption it; a later phase.)
  */
 export interface Reign {
   mode: 'reign' | 'gap' | 'first';
@@ -271,10 +274,10 @@ export interface Reign {
   /** The figure — how long it stood. `null` for an undrawable `first`. */
   years: number | null;
   /** The predecessor, when there is one. */
-  holder: Holder | null;
+  holder: RecordRef | null;
 }
 
-export function reignOf(event: RecordEvent, asOf: Pick<RaceRef, 'year' | 'date'>): Reign {
+export function reignOf(event: RecordEvent, asOf: Pick<RaceRef, 'year'>): Reign {
   if (event.displaced !== null) {
     return {
       mode: 'reign',
@@ -287,15 +290,6 @@ export function reignOf(event: RecordEvent, asOf: Pick<RaceRef, 'year' | 'date'>
   if (event.kind === 'first-since' && event.gapYears !== undefined) {
     const startYear = asOf.year - event.gapYears;
     return { mode: 'gap', start: startYear, startYear, years: event.gapYears, holder: null };
-  }
-  if (event.scopeSince !== undefined) {
-    return {
-      mode: 'first',
-      start: event.scopeSince,
-      startYear: event.scopeSince,
-      years: fractionalYear(asOf.date) - event.scopeSince,
-      holder: null,
-    };
   }
   return { mode: 'first', start: null, startYear: null, years: null, holder: null };
 }
@@ -382,19 +376,42 @@ export function raceTitle(race: RaceRef): string {
   return race.name === undefined ? capitalise(circuitShort(race.circuit)) : `the ${race.name}`;
 }
 
+export interface LatestCounts {
+  distinct: number;
+  shown: number;
+}
+
 /**
  * The lead under the title — the news, in one sentence. Counted from the payload, never typed.
+ *
+ * **The count is `distinct`, not the length of the list.** The engine folds implied duplicates
+ * (a youngest win is also a youngest podium) and then cuts the list at a significance threshold;
+ * "7 records fell" when 41 did would understate the race, and "41" when 120 cells moved would
+ * count one fact three times. `distinct` is the honest number, and `cutNote` says what the list
+ * left out.
  */
-export function latestLead(events: readonly RecordEvent[], race: RaceRef): string {
+export function latestLead(
+  events: readonly RecordEvent[],
+  race: RaceRef,
+  counts?: LatestCounts,
+): string {
   const where = capitalise(circuitShort(race.circuit));
-  if (events.length === 0) return `Nothing in the record book moved at ${where}.`;
-  const count = `${String(events.length)} ${events.length === 1 ? 'record' : 'records'} fell at ${where}.`;
+  const total = counts?.distinct ?? events.length;
+  if (total === 0) return `Nothing in the record book moved at ${where}.`;
+  const count = `${String(total)} ${total === 1 ? 'record' : 'records'} fell at ${where}.`;
   const longest = Math.max(
     ...events.map((event) => reignOf(event, race).years ?? Number.NEGATIVE_INFINITY),
   );
   if (!Number.isFinite(longest)) return count;
   const { figure, unit } = formatReign(longest);
   return `${count} The oldest of them had stood for ${figure} ${unit}.`;
+}
+
+/** What the threshold left out, said once under the list. `null` when nothing was cut. */
+export function cutNote(counts: LatestCounts): string | null {
+  const hidden = counts.distinct - counts.shown;
+  if (hidden <= 0) return null;
+  return `These are the ${String(counts.shown)} that clear the engine\u2019s significance threshold. ${String(hidden)} smaller ${hidden === 1 ? 'record' : 'records'} from the same race ${hidden === 1 ? 'is' : 'are'} not shown.`;
 }
 
 /** Most significant first — the engine's order, made explicit so a payload's order is not trusted. */
