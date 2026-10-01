@@ -6,6 +6,7 @@ import { compareRoutes } from './routes/compare';
 import { entityRoutes } from './routes/entities';
 import { metaRoutes } from './routes/meta';
 import { raceRoutes } from './routes/races';
+import { recordRoutes } from './routes/records';
 import { seasonRoutes } from './routes/seasons';
 
 /**
@@ -84,12 +85,13 @@ app.use('/api/*', rateLimit());
 //    two-segment patterns whose first segment is a distinct literal (`drivers`, `teams`,
 //    `circuits`) and so can never collide with `/seasons/:year`. `routes/compare.ts` adds
 //    `/compare` and `/compare/season/:year`, both behind a literal first segment no other
-//    router claims.
+//    router claims. `routes/records.ts` adds `/records`, one literal segment, likewise.
 app.route('/api', metaRoutes);
 app.route('/api', seasonRoutes);
 app.route('/api', raceRoutes);
 app.route('/api', entityRoutes);
 app.route('/api', compareRoutes);
+app.route('/api', recordRoutes);
 
 app.notFound(notFound);
 app.onError(onError);
