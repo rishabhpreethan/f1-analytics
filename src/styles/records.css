@@ -1,0 +1,797 @@
+/*
+ * THE RECORD BOOK — `/records`. `DESIGN_SYSTEM.md` §6.6.7, §7.20.
+ *
+ * ⚠ **Not imported by `index.css`.** `RecordsPage.tsx` imports this file, so Vite emits it with the
+ * `/records` lazy chunk and it never blocks first paint on any other route. Render-blocking CSS is
+ * the binding budget; this surface costs it nothing. Adding this file to `index.css` would undo
+ * that silently — `records.css.test.ts` asserts it is absent there.
+ *
+ * Everything already in the system is reused literally: `.season-eyebrow` + `.accent-rule`, the
+ * panel border/radius of `.season-panel`, `.t-mono`, `.portrait`. What is new is the **reign** —
+ * one axis, 1950 to the latest race, on which every record on the page is a distance.
+ *
+ * ─────────────────────────────────────────────────────────────────────── the one geometric idea
+ *
+ * **Every position on a reign track is a percentage of the track, and the track has no horizontal
+ * padding.** That is what makes `left: var(--reign-start)` mean *this fraction of the archive* in
+ * the bar, the pin, the year label and the readout alike. A padding on `.reign-plot`,
+ * `.reign-track` or `.reign-row-plot` would shift every mark by a different amount from the axis
+ * under it — the CR-007 130px axis defect in a new form — and the test forbids it.
+ */
+
+@layer components {
+  /*
+   * Route-scoped geometry. These are tokens in every sense but location: declared here rather than
+   * in `tokens.css` because `tokens.css` is render-blocking and nothing outside this route reads
+   * them. §5.3 lists them.
+   */
+  .records {
+    --reign-hero-h: 16px;
+    --reign-row-h: 8px;
+    --reign-cap-w: 4px;
+    --reign-gap: 2px;
+    --reign-panel-pad: calc(var(--spacing) * 4);
+    width: 100%;
+    max-width: var(--size-shell-max);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 12);
+    padding-inline: calc(var(--spacing) * 4);
+    padding-block: calc(var(--spacing) * 8) calc(var(--spacing) * 16);
+  }
+
+  @media (min-width: 48rem) {
+    .records {
+      --reign-hero-h: 24px;
+      --reign-panel-pad: calc(var(--spacing) * 6);
+      padding-inline: calc(var(--spacing) * 6);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .records {
+      gap: calc(var(--spacing) * 16);
+      padding-block: calc(var(--spacing) * 12) calc(var(--spacing) * 16);
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .records {
+      padding-inline: calc(var(--spacing) * 8);
+    }
+  }
+
+  /* ============================================================== the masthead — a dateline */
+
+  .records-masthead {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 3);
+  }
+
+  .records-title {
+    margin: 0;
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: var(--text-display-md);
+    font-stretch: var(--font-stretch-display);
+    font-weight: 700;
+    letter-spacing: var(--text-display-md--letter-spacing);
+    line-height: var(--text-display-md--line-height);
+  }
+
+  .records-dateline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--spacing) * 1) calc(var(--spacing) * 4);
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    letter-spacing: var(--text-2xs--letter-spacing);
+    text-transform: uppercase;
+  }
+
+  .records-dateline-link {
+    color: var(--ink-secondary);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color var(--dur-instant) var(--ease-move);
+  }
+
+  .records-dateline-link:hover {
+    color: var(--accent-ink);
+  }
+
+  .records-lead {
+    max-width: 52ch;
+    margin: 0;
+    color: var(--ink-secondary);
+    font-size: var(--text-md);
+    line-height: var(--text-md--line-height);
+  }
+
+  @media (min-width: 48rem) {
+    .records-lead {
+      font-size: var(--text-lg);
+      line-height: var(--text-lg--line-height);
+    }
+  }
+
+  .records-latest {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 12);
+  }
+
+  .records-note {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  /* ============================================================================ the hero */
+
+  .reign-hero {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+  }
+
+  .reign-hero-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--spacing) * 6);
+  }
+
+  /* The figure sits above the bar's right end — the race that ended the reign — and the words to
+   * its left. Two exact columns at a breakpoint; below it they stack, figure second. */
+  @media (min-width: 64rem) {
+    .reign-hero-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      column-gap: calc(var(--spacing) * 12);
+    }
+  }
+
+  .reign-hero-who {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 4);
+    min-width: 0;
+  }
+
+  .reign-hero-words {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+    min-width: 0;
+  }
+
+  /*
+   * The holder's name. `--display-md` → `--display-lg` ≥768 → `--display-xl` ≥1440: three exact
+   * steps, never `clamp()` (§2.3). `--display-xl` is the scale's "hero figures and driver names"
+   * step, which is exactly this.
+   */
+  .reign-hero-holder {
+    margin: 0;
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: var(--text-display-md);
+    font-stretch: var(--font-stretch-display);
+    font-weight: 700;
+    letter-spacing: var(--text-display-md--letter-spacing);
+    line-height: var(--text-display-md--line-height);
+  }
+
+  @media (min-width: 48rem) {
+    .reign-hero-holder {
+      font-size: var(--text-display-lg);
+      letter-spacing: var(--text-display-lg--letter-spacing);
+      line-height: var(--text-display-lg--line-height);
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .reign-hero-holder {
+      font-size: var(--text-display-xl);
+      letter-spacing: var(--text-display-xl--letter-spacing);
+      line-height: var(--text-display-xl--line-height);
+    }
+  }
+
+  /* A name is a link to its profile (§1.0a); the affordance is a 2px pole-ink underline that is
+   * absent at rest on a display-size name and arrives on hover and focus. */
+  .reign-holder-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--size-rule);
+    text-underline-offset: 0.14em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-enter);
+  }
+
+  .reign-holder-link:hover,
+  .reign-holder-link:focus-visible {
+    text-decoration-color: var(--accent-mark);
+  }
+
+  .reign-hero-claim {
+    max-width: 34ch;
+    margin: 0;
+    color: var(--ink-secondary);
+    font-family: var(--font-text);
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: var(--text-lg--line-height);
+  }
+
+  @media (min-width: 48rem) {
+    .reign-hero-claim {
+      font-family: var(--font-display);
+      font-size: var(--text-display-sm);
+      font-stretch: var(--font-stretch-display);
+      font-weight: 600;
+      line-height: var(--text-display-sm--line-height);
+    }
+  }
+
+  .reign-hero-second,
+  .reign-window {
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  /* A windowed record's note carries the same hatch as its unrecorded span, so the sentence and
+   * the mark it explains are visibly one thing. */
+  .reign-window {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .reign-window::before {
+    content: '';
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: var(--radius-xs);
+    background: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 4px);
+  }
+
+  /* ------------------------------------------------------------------ the figure — the moment */
+
+  .reign-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--spacing) * 1);
+    margin: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .reign-figure {
+      align-items: flex-end;
+    }
+  }
+
+  .reign-figure-label {
+    color: var(--ink-tertiary);
+    font-size: var(--text-2xs);
+    font-weight: var(--text-2xs--font-weight);
+    letter-spacing: var(--text-2xs--letter-spacing);
+    line-height: var(--text-2xs--line-height);
+    text-transform: uppercase;
+  }
+
+  .reign-figure-row {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  /*
+   * **The largest type on the page, and one of two places in the product that may use
+   * `--display-3xl`** (§2.3, amended 2026-10-01). `--display-xl` → `--display-2xl` ≥768 →
+   * `--display-3xl` ≥1440, the landing headline's own three steps. Archivo with `tabular-nums`
+   * (§2.4, figures inside display type), because G-35 counts it up and a proportional figure would
+   * reflow every frame.
+   */
+  .reign-figure-value {
+    color: var(--accent-ink);
+    font-family: var(--font-display);
+    font-size: var(--text-display-xl);
+    font-stretch: var(--font-stretch-display);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: var(--text-display-xl--letter-spacing);
+    line-height: var(--text-display-xl--line-height);
+  }
+
+  @media (min-width: 48rem) {
+    .reign-figure-value {
+      font-size: var(--text-display-2xl);
+      letter-spacing: var(--text-display-2xl--letter-spacing);
+      line-height: var(--text-display-2xl--line-height);
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .reign-figure-value {
+      font-size: var(--text-display-3xl);
+      letter-spacing: var(--text-display-3xl--letter-spacing);
+      line-height: var(--text-display-3xl--line-height);
+    }
+  }
+
+  .reign-figure-unit {
+    color: var(--ink-tertiary);
+    font-family: var(--font-display);
+    font-size: var(--text-display-sm);
+    font-stretch: var(--font-stretch-display);
+    font-weight: 600;
+    line-height: var(--text-display-sm--line-height);
+  }
+
+  /* ---------------------------------------------------------------- the plot — pin, track, axis */
+
+  /*
+   * The pin's band (40px) sits above the track inside the plot, so the pin and the readout share
+   * the plot's coordinate system with the bar. **No horizontal padding** — see the header.
+   */
+  .reign-plot {
+    position: relative;
+    padding-top: 40px;
+  }
+
+  @media (pointer: fine) {
+    .reign-plot {
+      cursor: crosshair;
+    }
+  }
+
+  .reign-pin {
+    position: absolute;
+    top: 0;
+    left: var(--reign-start, 0);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 40px;
+    padding-left: calc(var(--spacing) * 2);
+    border-left: 1px solid var(--accent-mark);
+  }
+
+  /* A pin past 60% would run off the right edge, so it hangs to the left of its line instead. */
+  .reign-pin[data-flip='true'] {
+    right: calc(100% - var(--reign-start, 0%));
+    left: auto;
+    align-items: flex-end;
+    padding-right: calc(var(--spacing) * 2);
+    padding-left: 0;
+    border-right: 1px solid var(--accent-mark);
+    border-left: 0;
+  }
+
+  .reign-pin-year {
+    color: var(--ink-primary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: var(--text-xs--line-height);
+  }
+
+  .reign-pin-name {
+    color: var(--ink-secondary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    white-space: nowrap;
+  }
+
+  /* --------------------------------------------------------------------------- the track (§7.20) */
+
+  .reign-track {
+    --reign-h: var(--reign-row-h);
+    --reign-over: 4px;
+    position: relative;
+    display: block;
+    height: calc(var(--reign-h) + var(--reign-over) * 2);
+  }
+
+  .reign-track[data-size='hero'] {
+    --reign-h: var(--reign-hero-h);
+    --reign-over: 8px;
+  }
+
+  /* The archive. 1px, the full width: the denominator every reign is drawn against. */
+  .reign-rail {
+    position: absolute;
+    top: calc(50% - 0.5px);
+    right: 0;
+    left: 0;
+    height: 1px;
+    background-color: var(--border-strong);
+  }
+
+  /* What a windowed record cannot see — 1950 to the start of its coverage. Texture, not colour. */
+  .reign-unrecorded {
+    position: absolute;
+    top: var(--reign-over);
+    left: 0;
+    width: var(--reign-unrecorded, 0%);
+    height: var(--reign-h);
+    background: repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 6px);
+  }
+
+  /*
+   * The reign. Anchored at the right — the race that ended it — with the cap's width and a 2px
+   * surface gap kept clear (§3.3 rule 2), and the free end at the left rounded as a data-end
+   * (§5.2). Square at the anchor, because a mark rounded where it meets its axis lifts off it.
+   * `min-width: 3px` keeps a two-week reign visible beside a seventy-year one.
+   */
+  .reign-bar {
+    position: absolute;
+    top: var(--reign-over);
+    right: calc(var(--reign-cap-w) + var(--reign-gap));
+    left: var(--reign-start, 0%);
+    min-width: 3px;
+    height: var(--reign-h);
+    box-sizing: border-box;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    background-color: var(--accent-mark);
+    transition: opacity var(--dur-fast) var(--ease-enter);
+  }
+
+  /* An absence stood, not a holder: the outline weight (§3.6.1 device 3). */
+  .reign-bar[data-mode='gap'],
+  .reign-bar[data-mode='first'] {
+    border: var(--size-rule) solid var(--accent-mark);
+    background-color: transparent;
+  }
+
+  /* Where the reign ended, in the new holder's colour — beside the name above it (§3.3a.1). */
+  .reign-cap {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--reign-cap-w);
+    border-radius: var(--radius-xs);
+    background-color: var(--identity, var(--accent-mark));
+  }
+
+  /* ------------------------------------------------------------------------------- the axis */
+
+  .reign-axis {
+    position: relative;
+    display: block;
+    height: var(--text-2xs--line-height);
+    margin-top: calc(var(--spacing) * 3);
+  }
+
+  .reign-tick {
+    position: absolute;
+    top: 0;
+    left: var(--at);
+    display: none;
+    color: var(--ink-tertiary);
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  /* The tick mark — 1px × 6px, at the exact x, in the gap between track and label. */
+  .reign-tick::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 1px;
+    height: 6px;
+    background-color: var(--border-strong);
+  }
+
+  .reign-tick[data-edge='start'] {
+    transform: none;
+  }
+
+  .reign-tick[data-edge='start']::before {
+    left: 0;
+  }
+
+  .reign-tick[data-edge='end'] {
+    transform: translateX(-100%);
+  }
+
+  .reign-tick[data-edge='end']::before {
+    left: 100%;
+    margin-left: -1px;
+  }
+
+  /* The race. The one tick in ink, because it is where every bar on the page ends. */
+  .reign-tick[data-now='true'] {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  /* Four ticks below 768 — 1950 · 1975 · 2000 · now — and every decade above. Both sets are in
+   * the DOM; CSS chooses, so there is no frame with the wrong one. */
+  .reign-tick[data-compact='true'] {
+    display: block;
+  }
+
+  @media (min-width: 48rem) {
+    .reign-tick[data-compact='true'] {
+      display: none;
+    }
+
+    .reign-tick[data-full='true'] {
+      display: block;
+    }
+  }
+
+  /* --------------------------------------------------------------------- G-36, the readout */
+
+  .reign-readout {
+    position: absolute;
+    top: 32px;
+    bottom: calc(var(--text-2xs--line-height) + var(--spacing) * 3);
+    left: 0;
+    width: 1px;
+    background-color: var(--accent-mark);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease-enter);
+  }
+
+  .reign-readout[data-active='true'] {
+    opacity: 1;
+  }
+
+  .reign-readout-label {
+    position: absolute;
+    top: -8px;
+    left: calc(var(--spacing) * 2);
+    padding: 2px calc(var(--spacing) * 1.5);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background-color: var(--surface-overlay);
+    color: var(--ink-primary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    white-space: nowrap;
+  }
+
+  .reign-readout[data-side='left'] .reign-readout-label {
+    right: calc(var(--spacing) * 2);
+    left: auto;
+  }
+
+  @media (pointer: coarse) {
+    .reign-readout {
+      display: none;
+    }
+  }
+
+  /* ============================================================================ the list */
+
+  .reign-list-panel {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 4);
+    padding: var(--reign-panel-pad);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+  }
+
+  .reign-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /*
+   * ⚠ **One rule for the head and every row**, so the head's axis and every row's track are the
+   * same column by construction. A grid, never a flex parent: `grid-column` inside a flex box is
+   * silently ignored, which is the CR-007 defect that put an axis 130px out of line.
+   */
+  .reign-list-head,
+  .reign-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    column-gap: calc(var(--spacing) * 4);
+  }
+
+  .reign-list-head {
+    grid-template-areas: 'axis .';
+  }
+
+  .reign-row {
+    grid-template-areas:
+      'text text'
+      'plot fig';
+    row-gap: calc(var(--spacing) * 2);
+    align-items: end;
+  }
+
+  @media (min-width: 64rem) {
+    .reign-list-head,
+    .reign-row {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) 88px;
+      column-gap: calc(var(--spacing) * 6);
+    }
+
+    .reign-list-head {
+      grid-template-areas: '. axis .';
+    }
+
+    .reign-row {
+      grid-template-areas: 'text plot fig';
+      align-items: center;
+    }
+  }
+
+  .reign-list-axis {
+    position: relative;
+    display: block;
+    grid-area: axis;
+  }
+
+  .reign-list-axis .reign-axis {
+    margin-top: calc(var(--spacing) * 2);
+  }
+
+  .reign-row {
+    position: relative;
+    padding-block: calc(var(--spacing) * 4);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* §3.6.4 table-row hover: the 2px pole-ink leading edge, from the row's centre. */
+  .reign-row::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--reign-panel-pad) * -1);
+    width: var(--size-rule);
+    background-color: var(--accent-mark);
+    transform: scaleY(0);
+    transition: transform var(--dur-instant) var(--ease-enter);
+  }
+
+  .reign-row:hover::before,
+  .reign-row:focus-within::before {
+    transform: scaleY(1);
+  }
+
+  /* Focus + context: pointing at one reign quiets the others, so its length reads against the
+   * axis alone. State, not motion — under reduced motion it still happens, instantly. */
+  .reign-list:has(.reign-row:hover) .reign-row:not(:hover) .reign-bar {
+    opacity: 0.32;
+  }
+
+  .reign-row-text {
+    display: flex;
+    flex-direction: column;
+    grid-area: text;
+    gap: calc(var(--spacing) * 1);
+    min-width: 0;
+  }
+
+  .reign-row-claim {
+    margin: 0;
+    color: var(--ink-primary);
+    font-size: var(--text-base);
+    font-weight: 500;
+    line-height: var(--text-base--line-height);
+  }
+
+  .reign-row-meta {
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+  }
+
+  .reign-row-meta .reign-holder-link {
+    color: var(--ink-secondary);
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
+  }
+
+  .reign-row-meta .reign-holder-link:hover {
+    color: var(--accent-ink);
+  }
+
+  .reign-row-plot {
+    position: relative;
+    grid-area: plot;
+    padding-top: var(--text-2xs--line-height);
+  }
+
+  .reign-row-year {
+    position: absolute;
+    top: 0;
+    left: var(--reign-start, 0%);
+    color: var(--ink-tertiary);
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+  }
+
+  .reign-row-year[data-flip='true'] {
+    transform: translateX(-100%);
+  }
+
+  .reign-row-figure {
+    display: flex;
+    grid-area: fig;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: calc(var(--spacing) * 1);
+    margin: 0;
+  }
+
+  .reign-row-value {
+    color: var(--ink-primary);
+    font-size: var(--text-display-xs);
+    line-height: var(--text-display-xs--line-height);
+  }
+
+  .reign-row-unit {
+    color: var(--ink-tertiary);
+    font-size: var(--text-2xs);
+    font-weight: var(--text-2xs--font-weight);
+    letter-spacing: var(--text-2xs--letter-spacing);
+    line-height: var(--text-2xs--line-height);
+    text-transform: uppercase;
+  }
+
+  .reign-more {
+    align-self: flex-start;
+  }
+
+  /* ========================================================================= the skeleton */
+
+  .skeleton-records-title {
+    display: block;
+    width: min(28rem, 100%);
+    height: var(--text-display-md--line-height);
+    border-radius: var(--radius-sm);
+  }
+
+  .skeleton-records-lead {
+    display: block;
+    width: min(36rem, 100%);
+    height: var(--text-lg--line-height);
+    border-radius: var(--radius-sm);
+  }
+
+  .skeleton-records-claim {
+    display: block;
+    width: min(40rem, 100%);
+    height: var(--text-display-xl--line-height);
+    border-radius: var(--radius-sm);
+  }
+
+  .skeleton-records-track {
+    display: block;
+    width: 100%;
+    height: calc(var(--reign-hero-h) + 16px);
+    border-radius: var(--radius-sm);
+  }
+
+  .skeleton-records-row {
+    display: block;
+    width: 100%;
+    height: 56px;
+    border-radius: var(--radius-sm);
+  }
+}

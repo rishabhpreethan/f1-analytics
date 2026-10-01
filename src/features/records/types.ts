@@ -33,12 +33,7 @@ export interface RecordValue {
 export type RecordKind = 'youngest' | 'oldest' | 'most' | 'first-ever' | 'first-since' | 'equal';
 
 export type ScopeKind =
-  | 'all-time'
-  | 'nationality'
-  | 'team'
-  | 'circuit'
-  | 'nationality-circuit'
-  | 'team-circuit';
+  'all-time' | 'nationality' | 'team' | 'circuit' | 'nationality-circuit' | 'team-circuit';
 
 export interface RecordScope {
   kind: ScopeKind;

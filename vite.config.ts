@@ -157,6 +157,12 @@ export default defineConfig({
      * rule that decides whether a principal and the seat beside it read as a pair: a shadow line
      * draws at three-quarters of the mark stroke. jsdom applies no CSS, so the component test can
      * only assert the `data-role` attribute — the declaration itself is assertable nowhere else.
+     *
+     * `records.css` added 2026-10-01 with F8 (`DESIGN_SYSTEM.md` §6.6.7) — by the `designer`, as
+     * the one line of build configuration the record book's source test needs, and reported as an
+     * ownership crossing. It is the first stylesheet imported by a **route** rather than by
+     * `index.css`, so it loads with its lazy chunk; its test asserts that it stays out of
+     * `index.css` and that every reign position is a percentage of a padless track.
      */
     css: {
       include: [
@@ -169,6 +175,7 @@ export default defineConfig({
         /credits\.css/,
         /compare\.css/,
         /charts\.css/,
+        /records\.css/,
       ],
     },
   },

@@ -134,7 +134,9 @@ describe('rule 2 — never overclaim a windowed record', () => {
 
   it('a windowed youngest says "since 2004" and never "ever"', () => {
     const claim = recordClaim(windowed);
-    expect(claim).toBe('the youngest driver to set a fastest lap since 2004, aged 19 years, 335 days');
+    expect(claim).toBe(
+      'the youngest driver to set a fastest lap since 2004, aged 19 years, 335 days',
+    );
     expect(claim).not.toMatch(/\bever\b|history/);
   });
 

@@ -127,7 +127,11 @@ export const LATEST_FIXTURE: RecordEvent[] = [
     holder: ANTONELLI,
     value: ANTONELLI_AT_SPA,
     displaced: {
-      holder: { ref: 'leclerc', name: 'Charles Leclerc', team: { ref: 'ferrari', name: 'Ferrari' } },
+      holder: {
+        ref: 'leclerc',
+        name: 'Charles Leclerc',
+        team: { ref: 'ferrari', name: 'Ferrari' },
+      },
       value: { age: 21.88, ageExact: { years: 21, days: 320 } },
       since: '2019-09-01',
       stoodYears: 6.88,
@@ -143,7 +147,11 @@ export const LATEST_FIXTURE: RecordEvent[] = [
     holder: ANTONELLI,
     value: ANTONELLI_AT_SPA,
     displaced: {
-      holder: { ref: 'leclerc', name: 'Charles Leclerc', team: { ref: 'ferrari', name: 'Ferrari' } },
+      holder: {
+        ref: 'leclerc',
+        name: 'Charles Leclerc',
+        team: { ref: 'ferrari', name: 'Ferrari' },
+      },
       value: { age: 21.88, ageExact: { years: 21, days: 320 } },
       since: '2019-09-01',
       stoodYears: 6.88,

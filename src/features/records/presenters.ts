@@ -201,7 +201,9 @@ export function recordClaim(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): s
       return `the most ${mostNoun(event)} by any ${subject}${window}`;
     case 'equal': {
       const base = `the most ${mostNoun(event)} by any ${subject}${window}`;
-      return event.displaced === null ? `level on ${base}` : `level with ${event.displaced.holder.name} for ${base}`;
+      return event.displaced === null
+        ? `level on ${base}`
+        : `level with ${event.displaced.holder.name} for ${base}`;
     }
   }
 }
