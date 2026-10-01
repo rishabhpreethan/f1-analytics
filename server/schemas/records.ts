@@ -272,8 +272,9 @@ export const recordsPayloadSchema = z.strictObject({
      */
     race: recordRaceSchema.nullable(),
     /**
-     * For each driver on the grid of the `asOf` race and each outcome, the strongest record
-     * that outcome would set, thresholded and ranked. Empty when `race` is null.
+     * For each driver entered in the `asOf` race and each outcome, every distinct record
+     * that outcome would set above `threshold`, ranked by significance — so a (driver,
+     * outcome) pair can appear more than once. Empty when `race` is null.
      */
     entries: z.array(recordStakeSchema),
   }),
