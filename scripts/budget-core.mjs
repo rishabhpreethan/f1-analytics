@@ -107,8 +107,8 @@ export const BUCKETS = [
   {
     id: 'css-blocking',
     label: 'Render-blocking CSS (<link rel=stylesheet>)',
-    max: 30 * BYTES_PER_KB,
-    ceiling: 30 * BYTES_PER_KB,
+    max: 25 * BYTES_PER_KB,
+    ceiling: 25 * BYTES_PER_KB,
     warnAt: 0.8,
     basis: [
       'New. §8 carried no CSS budget at all before 2026-08-07, and the 10 KB figure the',
@@ -121,16 +121,15 @@ export const BUCKETS = [
       '(B) **Render-blocking transfer time.** A stylesheet blocks first paint, so it sits',
       `directly in front of the ${FCP_TARGET_SECONDS} s FCP target. Allot it at most 10% of that target in`,
       `transfer time on the reference link: 0.15 s x ${REFERENCE_LINK_BYTES_PER_SEC} B/s = 30 KB.`,
-      'Until 2026-10-01 the tighter of the two was taken (25 KB). Since then (B) alone binds:',
-      '(A) is a chosen ratio, set when the product had three surfaces, and it now has twelve;',
-      '(B) is the derivation that prices the bytes against first paint, and it says 30 KB.',
-      'ARCHITECTURE.md §10 #43. Recommended by the senior engineer and taken when Rishabh said',
-      'to proceed with the F8 build — not an explicit approval of the number, and reversible.',
+      'The tighter of the two is enforced. It was 30 KB from 2026-10-01 to 2026-12-30, raised',
+      'ahead of F8 on the guess that F8 would need it. F8 needed none of it: its stylesheet rides',
+      'its own lazy chunk, and this bucket never moved from 21.52 KB. ARCHITECTURE.md §10 #47.',
     ].join(' '),
     changes: [
       // Append here when the number moves. Keep it one line per change.
       '2026-08-07 — set to 25 KB (was: an unwritten, unenforced 10 KB).',
       '2026-10-01 — 25 -> 30 KB; ceiling moved to basis (B) alone (§10 #43). Reversible.',
+      '2026-12-30 — 30 -> 25 KB; approved by Rishabh, F8 having shipped without it (§10 #47).',
     ],
   },
   {
