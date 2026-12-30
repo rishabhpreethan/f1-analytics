@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLE_COVERAGE } from './dimensions';
+import { POLE_COVERAGE, type RaceInput } from './dimensions';
 import { type RawEvent, raceId, runEngine, standingRecords, whatIf } from './engine';
 import { type DriverSpec, race, result, won } from './fixture';
 
@@ -136,6 +136,53 @@ describe('most — a record dates from when its holder took it (prototype defect
     expect(standing?.event.race.date).toBe('2001-05-01');
     expect(standing?.event.value.count).toBe(5);
     expect(standing?.lineageLength).toBe(2);
+  });
+});
+
+describe('lineage — how many drivers have held a record outright', () => {
+  const standing = (races: RaceInput[], kind: string, achievement: string) =>
+    standingRecords(runEngine(races).state).find(
+      (s) => s.event.kind === kind && s.event.achievement === achievement,
+    );
+  /** The same races with every result list read backwards. Nothing about a record may change. */
+  const backwards = (races: RaceInput[]) =>
+    races.map((r) => ({ ...r, results: [...r.results].reverse() }));
+
+  /* The first race of the archive: its oldest starter is the first holder, however many drivers
+   * were older than the one before them in the order the list happened to be read. */
+  const elder: DriverSpec = { ref: 'elder', dob: '1940-01-01' };
+  const grid = [won('2000-06-01', kid, [mid, old]), won('2001-06-01', kid, [mid, old, elder])];
+
+  it('counts one holder a race, not one per driver read', () => {
+    expect(standing(grid, 'oldest', 'start')?.event.holder.ref).toBe('elder');
+    expect(standing(grid, 'oldest', 'start')?.lineageLength).toBe(2);
+    expect(standing(backwards(grid), 'oldest', 'start')?.lineageLength).toBe(2);
+    expect(standing(grid, 'youngest', 'start')?.lineageLength).toBe(1);
+    expect(standing(backwards(grid), 'youngest', 'start')?.lineageLength).toBe(1);
+  });
+
+  const a: DriverSpec = { ref: 'a' };
+  const b: DriverSpec = { ref: 'b' };
+  const c: DriverSpec = { ref: 'c' };
+  const starts = [
+    won('2000-03-01', a, [b, c]), // all level on 1
+    won('2000-04-01', a, [b]), // a and b level on 2
+    won('2000-05-01', b), // b alone on 3: the first outright holder
+    won('2000-06-01', a), // level again on 3
+    won('2000-07-01', a, [b]), // still level, on 4 — nobody has passed anybody
+    won('2000-08-01', a), // a alone on 5: the second
+  ];
+
+  it('a level tally is not a new holder, in either reading order', () => {
+    expect(standing(starts, 'most', 'start')?.event.holder.ref).toBe('a');
+    expect(standing(starts, 'most', 'start')?.lineageLength).toBe(2);
+    expect(standing(backwards(starts), 'most', 'start')?.lineageLength).toBe(2);
+  });
+
+  it('is 0 while a tally has only ever been shared', () => {
+    const shared = standing(starts.slice(0, 2), 'most', 'start');
+    expect(shared?.lineageLength).toBe(0);
+    expect(shared?.coHolders).toHaveLength(1);
   });
 });
 

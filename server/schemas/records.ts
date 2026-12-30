@@ -239,8 +239,13 @@ export const recordStakeSchema = z.strictObject({
 export type RecordStake = z.infer<typeof recordStakeSchema>;
 
 export const standingRecordSchema = recordEventSchema.extend({
-  /** How many holders this all-time record has had, the current one included. ≥ 1. */
-  lineageLength: z.number().int().positive(),
+  /**
+   * How many drivers have held this record **outright**, the current one included. A driver counts
+   * when they are alone at the top once a race is over, so a tie is nobody's and **0 means the
+   * record has only ever been shared**. It counted drivers mid-race until 2026-12-30, which made
+   * Alonso the 25th holder of the most starts; the answer is 11.
+   */
+  lineageLength: z.number().int().nonnegative(),
   /** `most` only: drivers level with the holder today. Empty when the holder is alone. */
   coHolders: z.array(recordRefSchema),
 });

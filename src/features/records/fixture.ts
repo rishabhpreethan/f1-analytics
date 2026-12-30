@@ -13,6 +13,9 @@ import type { RecordEvent, RecordsPayload } from './types';
  * *the first Argentine win since Carlos Reutemann in 1981*, not *the youngest Argentine winner*.
  * A fixture typed from a brief would have shipped the brief's version.
  *
+ * `lineageLength` was regenerated from the same July data on 2026-12-30, when the engine stopped
+ * counting drivers mid-race; every other field came out identical.
+ *
  * Regenerate it, never edit it by hand.
  */
 
@@ -2785,7 +2788,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       coverage: null,
       implies: [],
       significance: 3.5,
-      lineageLength: 2,
+      lineageLength: 1,
       coHolders: [],
     },
     {
@@ -2893,7 +2896,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       implies: [],
       significance: 33.8,
       achievers: 217,
-      lineageLength: 4,
+      lineageLength: 2,
       coHolders: [],
     },
     {
@@ -3031,7 +3034,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       implies: [],
       significance: 41.1,
       achievers: 755,
-      lineageLength: 12,
+      lineageLength: 7,
       coHolders: [],
     },
     {
@@ -3134,7 +3137,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       implies: [],
       significance: 48.6,
       achievers: 206,
-      lineageLength: 13,
+      lineageLength: 11,
       coHolders: [],
     },
     {
@@ -3283,7 +3286,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       implies: [],
       significance: 60.4,
       achievers: 211,
-      lineageLength: 13,
+      lineageLength: 12,
       coHolders: [],
     },
     {
@@ -3375,7 +3378,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       implies: [],
       significance: 30.2,
       achievers: 779,
-      lineageLength: 25,
+      lineageLength: 11,
       coHolders: [],
     },
     {
