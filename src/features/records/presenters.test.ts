@@ -27,11 +27,19 @@ const ID = {
   ascari: '2026-10:antonelli:win:first-since:nat=Italian|circuit=spa',
   youngestWin: '2026-10:antonelli:win:youngest:circuit=spa',
   oldestStart: '2026-10:hamilton:start:oldest:nat=British|circuit=spa',
-  youngestPole: '2026-10:antonelli:pole:youngest:circuit=spa',
 };
 const byId = (id: string): RecordEvent => {
   const found = LATEST_FIXTURE.find((event) => event.id === id);
   if (found === undefined) throw new Error(`fixture has no ${id}`);
+  return found;
+};
+
+/** The one windowed achievement, from the engine's standing records: the flag is complete from 2004. */
+const windowed = (): RecordEvent => {
+  const found = RECORDS_FIXTURE.standing.find(
+    (r) => r.id === '2025-3:antonelli:fastest-lap:youngest:all',
+  );
+  if (found === undefined) throw new Error('fixture has no windowed record');
   return found;
 };
 
@@ -46,7 +54,7 @@ describe('the fixture is the engine’s, and exercises what it claims to', () =>
   });
 
   it('holds a windowed record, so rule 2 is tested on real output', () => {
-    expect(byId(ID.youngestPole).coverage?.since).toBe(2003);
+    expect(windowed().coverage?.since).toBe(2004);
   });
 });
 
@@ -170,24 +178,24 @@ describe('rule 1 — a sentence a person would say', () => {
 });
 
 describe('rule 2 — never overclaim a windowed record', () => {
-  it('the real windowed pole record says "since 2003" and never "ever"', () => {
-    const claim = recordClaim(byId(ID.youngestPole));
+  it('the real windowed record says "since 2004" and never "ever"', () => {
+    const claim = recordClaim(windowed());
     expect(claim).toBe(
-      'the youngest driver to take pole at Spa since 2003, aged 19 years, 328 days',
+      'the youngest driver to set a fastest lap since 2004, aged 18 years, 224 days',
     );
     expect(claim).not.toMatch(/\bever\b|history/);
   });
 
   it('a windowed first-ever is a first "in the record since", never "ever"', () => {
-    const claim = recordClaim({ ...byId(ID.youngestPole), kind: 'first-ever' });
-    expect(claim).toBe('the first driver to take pole at Spa in the record since 2003');
+    const claim = recordClaim({ ...windowed(), kind: 'first-ever' });
+    expect(claim).toBe('the first driver to set a fastest lap in the record since 2004');
     expect(claim).not.toMatch(/\bever\b/);
   });
 
   it('a windowed most carries the window too', () => {
-    expect(
-      recordClaim({ ...byId(ID.youngestPole), kind: 'most', scope: { kind: 'all-time' } }),
-    ).toBe('the most pole positions by any driver since 2003');
+    expect(recordClaim({ ...windowed(), kind: 'most' })).toBe(
+      'the most fastest laps by any driver since 2004',
+    );
   });
 
   it('"ever" appears only on a whole-archive record — over every record in the payload', () => {

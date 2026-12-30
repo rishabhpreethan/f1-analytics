@@ -60,6 +60,10 @@ const news = () => screen.getByRole('region', { name: 'What the Belgian Grand Pr
 const ASCARI = '2026-10:antonelli:win:first-since:nat=Italian|circuit=spa';
 const POLE = '2026-10:antonelli:pole:youngest:circuit=spa';
 const pick = (id: string) => LATEST_FIXTURE.find((event) => event.id === id) as RecordEvent;
+/** Fastest laps are the one record with a window, and no race in the fixture set one. */
+const WINDOWED = RECORDS_FIXTURE.standing.find(
+  (record) => record.id === '2025-3:antonelli:fastest-lap:youngest:all',
+) as RecordEvent;
 
 describe('the masthead — a dateline, not a title card', () => {
   it('names the race and says the page is rewritten after every race', () => {
@@ -180,18 +184,16 @@ describe('the list — every other record, on the same axis', () => {
     expect(news().querySelectorAll(`[data-motion="${REIGN_BAR_ATTR}"]`)).toHaveLength(5);
   });
 
-  it('hatches what the real windowed pole record cannot see, and says why (rule 2)', () => {
-    const { container } = render(RECORDS_FIXTURE);
-    const row = [...container.querySelectorAll('.reign-row')].find((item) =>
-      item.textContent?.includes('take pole at Spa since 2003'),
-    );
-    expect(row).toBeDefined();
+  it('hatches what a windowed record cannot see, and says why (rule 2)', () => {
+    render({ ...RECORDS_FIXTURE, latest: [pick(ASCARI), WINDOWED] });
+    const row = news().querySelector('.reign-row');
+    expect(row?.textContent).toContain('since 2004');
     expect(row?.querySelector('.reign-unrecorded')).not.toBeNull();
     const until = row
       ?.querySelector<HTMLElement>('.reign-track')
       ?.style.getPropertyValue('--reign-unrecorded');
-    expect(Number.parseFloat(until ?? '')).toBeCloseTo(69.2, 0);
-    expect(row?.textContent).toContain('Qualifying records are complete from 2003.');
+    expect(Number.parseFloat(until ?? '')).toBeCloseTo(70.5, 0);
+    expect(row?.textContent).toContain('Fastest-lap records are complete from 2004.');
     expect(row?.textContent).not.toMatch(/\bever\b/);
   });
 
@@ -248,7 +250,7 @@ describe('modes the latest race does not exercise (§1.0b — the enum is the ch
   });
 
   it('a windowed hero hatches what it cannot see', () => {
-    const { container } = render({ ...RECORDS_FIXTURE, latest: [pick(POLE)] });
+    const { container } = render({ ...RECORDS_FIXTURE, latest: [WINDOWED] });
     expect(container.querySelector('.reign-hero .reign-unrecorded')).not.toBeNull();
     expect(within(news()).getByRole('heading', { level: 3 }).textContent).not.toMatch(/\bever\b/);
   });

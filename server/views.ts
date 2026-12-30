@@ -11,7 +11,60 @@
  * See `ARCHITECTURE.md` §10 #7.
  *
  * `docs/DATABASE.md` §6.1 is the authority. If it changes, this file changes with it.
+ *
+ * Two of the four correct the data to what Formula 1 publishes, here and nowhere else, so that no
+ * page can disagree with another. `official.test.ts` holds them to formula1.com's own totals.
  */
+
+/** The race session of one round, as a subquery. `CROSS JOIN` keeps SQLite entering by season. */
+const raceSession = (year: number, round: number): string =>
+  `(SELECT x.id FROM season xs
+    CROSS JOIN round xr ON xr.season_id = xs.id AND xr.number = ${String(round)}
+    CROSS JOIN session x ON x.round_id = xr.id AND x.type = 'R'
+    WHERE xs.year = ${String(year)})`;
+
+/** Out before the start, and recorded as retirements. formula1.com lists both as DNS. */
+const NEVER_STARTED = [
+  [2017, 15, 'raikkonen'],
+  [2025, 1, 'hadjar'],
+] as const;
+
+const NEVER_STARTED_SQL = NEVER_STARTED.map(
+  ([year, round, ref]) => `(se.session_id = ${raceSession(year, round)}
+      AND se.round_entry_id IN (SELECT xe.id FROM round_entry xe
+        JOIN team_driver xt ON xt.id = xe.team_driver_id
+        JOIN driver xd ON xd.id = xt.driver_id WHERE xd.reference = '${ref}'))`,
+).join(' OR ');
+
+/**
+ * `session_entry`, with the outcome of three groups of race entries put right. **It takes the
+ * table's name on purpose:** SQLite resolves an unqualified name in `temp` first, so every query
+ * reads the corrected rows without having to know about them. The table is `main.session_entry`.
+ *
+ * | Entries | The data says | They are | Why |
+ * |---|---|---|---|
+ * | withdrawn after running laps (22) | did not start | retired | Lauda drove two laps at Fuji in 1976 |
+ * | United States 2005, the Michelin cars (14) | did not start | retired | formula1.com lists each as DNF |
+ * | Räikkönen, Malaysia 2017; Hadjar, Australia 2025 | retired | did not start | out before the start; formula1.com lists DNS |
+ *
+ * The subqueries take no outer column, so each runs once per statement rather than once per row.
+ */
+export const SESSION_ENTRY_DDL = `CREATE TEMP VIEW session_entry AS
+SELECT
+  se.id, se.api_id, se.session_id, se.round_entry_id, se.position, se.grid, se.points,
+  se.laps_completed,
+  CASE
+    WHEN se.status = 30 AND se.laps_completed > 0 THEN 11
+    WHEN se.status = 30 AND se.session_id = ${raceSession(2005, 9)} THEN 11
+    WHEN se.status = 11 AND (${NEVER_STARTED_SQL}) THEN 30
+    ELSE se.status
+  END AS status,
+  CASE
+    WHEN se.detail = 'Retired' AND (${NEVER_STARTED_SQL}) THEN 'Did not start'
+    ELSE se.detail
+  END AS detail,
+  se.fastest_lap_rank, se.is_classified, se.is_eligible_for_points, se.time_str, se.time_ms
+FROM main.session_entry se`;
 
 /** v_entry: session_entry flattened to human-meaningful columns. */
 export const V_ENTRY_DDL = `CREATE TEMP VIEW v_entry AS
@@ -55,8 +108,42 @@ JOIN team        t   ON t.id   = td.team_id`;
 export const V_RACE_DDL = `CREATE TEMP VIEW v_race AS
 SELECT * FROM v_entry WHERE session_type = 'R'`;
 
-/** Created in order — v_race depends on v_entry. */
-export const CANONICAL_VIEWS = [V_ENTRY_DDL, V_RACE_DDL] as const;
+/**
+ * Race rows at grid slot 1 whose driver did not take the pole, as `(year, round, driver, car)`.
+ * Ten share a car with whoever qualified it and drove it later in the race; Moss's 1952 row is a
+ * second car in slot 1. Who did take each pole was read on formula1.com's starting grids.
+ */
+const NOT_THE_POLE = [
+  [1951, 4, 'fagioli', 24],
+  [1952, 8, 'moss', 32],
+  [1953, 7, 'villoresi', 1],
+  [1953, 8, 'bonetto', 32],
+  [1955, 1, 'farina', 12],
+  [1955, 1, 'trintignant', 12],
+  [1956, 2, 'castellotti', 20],
+  [1956, 8, 'castellotti', 22],
+  [1957, 5, 'brooks', 18],
+  [1964, 9, 'clark', 2],
+  [1964, 9, 'spence', 2],
+] as const;
+
+/**
+ * v_pole: the pole of every race — exactly one row each. **First place on the grid**, which is what
+ * formula1.com's totals count: a grid penalty or a sprint moves the pole with it, so it is not
+ * always the fastest qualifier's (Monaco 2012 is Webber's, not Schumacher's).
+ */
+export const V_POLE_DDL = `CREATE TEMP VIEW v_pole AS
+SELECT round_id, year, round_number, driver_ref, driver_code, forename, surname
+FROM v_race
+WHERE grid = 1
+  AND round_number IS NOT NULL
+  AND NOT (${NOT_THE_POLE.map(
+    ([year, round, ref, car]) =>
+      `(year = ${String(year)} AND round_number = ${String(round)} AND driver_ref = '${ref}' AND car_number = ${String(car)})`,
+  ).join(' OR ')})`;
+
+/** Created in order — each depends on the ones before it. */
+export const CANONICAL_VIEWS = [SESSION_ENTRY_DDL, V_ENTRY_DDL, V_RACE_DDL, V_POLE_DDL] as const;
 
 /** The names the bootstrap creates, for the readiness sentinel and for tests. */
-export const CANONICAL_VIEW_NAMES = ['v_entry', 'v_race'] as const;
+export const CANONICAL_VIEW_NAMES = ['session_entry', 'v_entry', 'v_race', 'v_pole'] as const;

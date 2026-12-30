@@ -179,13 +179,13 @@ describe('circuitSchema', () => {
     expect(parsed.success).toBe(false);
   });
 
-  /**
-   * An empty `poleSitters` beside `hasQualifying: false` is the pre-1994 state and must be
-   * expressible; the same array beside `hasQualifying: true` would be a different claim.
-   */
-  it('allows a race with results and no pole sitter', () => {
-    const race = circuitFixture.races.find((row) => !row.hasQualifying);
-    expect(race?.hasResults).toBe(true);
-    expect(race?.poleSitters).toEqual([]);
+  /** A race still to come has no pole, and that is the only way to have none. */
+  it('allows a race with no pole sitter', () => {
+    const [race] = circuitFixture.races;
+    const parsed = circuitSchema.safeParse({
+      ...circuitFixture,
+      races: [{ ...race, hasResults: false, winners: [], poleSitter: null }],
+    });
+    expect(parsed.success).toBe(true);
   });
 });

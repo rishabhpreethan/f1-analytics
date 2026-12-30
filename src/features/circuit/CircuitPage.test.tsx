@@ -54,8 +54,7 @@ function race(over: Partial<CircuitRace>): CircuitRace {
         points: 9,
       },
     ],
-    poleSitters: [],
-    hasQualifying: false,
+    poleSitter: { driverRef: 'peterson', code: null, forename: 'Ronnie', surname: 'Peterson' },
     ...over,
   };
 }
@@ -77,19 +76,15 @@ const CIRCUIT: Circuit = {
   racesWithResults: 3,
   races: [
     /* Descending by year — the order a venue page reads in, and the payload's own order. */
-    race({ year: 1990, hasResults: false, winners: [] }),
+    race({ year: 1990, hasResults: false, winners: [], poleSitter: null }),
     race({
       year: 1980,
-      hasQualifying: true,
-      poleSitters: [
-        {
-          driverRef: 'jabouille',
-          code: null,
-          forename: 'Jean-Pierre',
-          surname: 'Jabouille',
-          session: 'QB',
-        },
-      ],
+      poleSitter: {
+        driverRef: 'jabouille',
+        code: null,
+        forename: 'Jean-Pierre',
+        surname: 'Jabouille',
+      },
     }),
     /* 1974–79 are absent from this fixture on purpose: the gap is what the ribbon must show. */
     race({ year: 1973 }),
@@ -234,9 +229,10 @@ describe('the page', () => {
     expect(screen.getByText('Not yet raced')).toBeTruthy();
   });
 
-  it('names the missing qualifying record rather than leaving the pole cell blank', () => {
+  it('names the pole sitter of a race run decades before qualifying is recorded', () => {
     renderPage();
-    expect(screen.getAllByText('No qualifying data').length).toBeGreaterThan(0);
+    const row = screen.getByRole('link', { name: /^1973 / }).closest('tr');
+    expect(row?.textContent).toContain('Ronnie Peterson');
   });
 
   it('switches the leaderboard between drivers and teams', async () => {

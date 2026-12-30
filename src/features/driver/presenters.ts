@@ -41,16 +41,15 @@ export function driverRibbon(seasons: readonly DriverSeason[]): RibbonSeason[] {
 /* ---------------------------------------------------------------------- the career totals */
 
 /** Which coverage footnote a tile points at. One key per distinct *reason*, never per tile. */
-export const QUALIFYING_NOTE = 'qualifying';
 export const FASTEST_LAP_NOTE = 'fastest-lap';
 
 /**
- * §6.6.2.2 — the eight figures, and the **denominator rule** applied to the two that need it.
+ * §6.6.2.2 — the eight figures, and the **denominator rule** applied to the one that needs it.
  *
  * A coverage-limited count has three states and a boundary year can only express two:
  *
- * - denominator `0` → the figure **cannot be computed**, so the tile shows `—`. `0 poles` for
- *   Fangio is a false statement, not a low score.
+ * - denominator `0` → the figure **cannot be computed**, so the tile shows `—`. `0 fastest
+ *   laps` for Senna is a false statement, not a low score.
  * - denominator `> 0` but below the driver's starts → the figure is real and **partial**; it is
  *   shown with a marker and the footnote says how partial.
  * - denominator equal to starts → complete, and nothing is explained.
@@ -73,8 +72,7 @@ export function driverTiles(totals: DriverTotals): StatTile[] {
     {
       key: 'poles',
       label: 'Poles',
-      value: figure(totals.poles, totals.racesWithQualifying),
-      ...(covered(totals.racesWithQualifying) ? {} : { note: QUALIFYING_NOTE }),
+      value: totals.poles,
     },
     {
       key: 'fastest-laps',
@@ -99,16 +97,6 @@ export interface CoverageNote {
  */
 export function driverCoverageNotes(totals: DriverTotals): CoverageNote[] {
   const notes: CoverageNote[] = [];
-
-  if (totals.racesWithQualifying < totals.starts) {
-    notes.push({
-      key: QUALIFYING_NOTE,
-      text:
-        totals.racesWithQualifying === 0
-          ? `Qualifying results are not recorded for any of this driver's races, so a pole count cannot be given. Qualifying classifications begin in 1994 and are complete from 2003. Race results, grid positions and championship standings are complete for this career.`
-          : `Qualifying results are recorded for ${String(totals.racesWithQualifying)} of ${String(totals.starts)} starts, so the pole count covers only those. Qualifying classifications begin in 1994 and are complete from 2003. Race results, grid positions and championship standings are complete for this career.`,
-    });
-  }
 
   if (totals.racesWithFastestLapData < totals.starts) {
     notes.push({

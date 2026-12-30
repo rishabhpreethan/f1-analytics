@@ -44,16 +44,16 @@ import { entityRefSchema, roundNumberSchema } from './season';
  * ================================================================================ coverage
  *
  * **A windowed achievement carries its window as data, and the window is part of the
- * claim, not a footnote.** Measured per year against the archive (DATABASE.md traps 23, 24):
+ * claim, not a footnote.** Measured per year against the archive (DATABASE.md trap 24):
  *
  * | achievement | window | why |
  * |---|---|---|
  * | `win`, `podium`, `start` | none — `coverage: null` | race classifications are complete from 1950 |
- * | `pole` | **2003+** | qualifying exists from 1994 but is a hole, not a boundary: 1996–2002 hold 1–10 rounds of 16–17 each. A partial window would let a missing 1999 pole hold a record nobody can see |
+ * | `pole` | none | `v_pole` has one for every race run |
  * | `fastest-lap` | **2004+** | the flag is an island — 1958–59, nothing 1960–2003, then complete. The 1958–59 island is **excluded**, not merely caveated: kept, it would make 2004 read as "the first British fastest lap since 1959" |
  *
  * So the prototype's "youngest fastest lap in F1 history" is, honestly, "youngest since
- * 2004", and every event for these two achievements says so in `coverage`.
+ * 2004", and every event for it says so in `coverage`.
  *
  * ======================================================= what is deliberately not here
  *

@@ -116,7 +116,7 @@ describe('the wall — what each driver could take, and by what result', () => {
     render();
     expect(cards()).toHaveLength(8);
     await showAll();
-    expect(cards()).toHaveLength(18);
+    expect(cards()).toHaveLength(19);
     expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull();
   });
 
@@ -150,7 +150,7 @@ describe('what is not at stake, and what is not known', () => {
     render();
     expect(
       screen.getByText(
-        'No headline record is in reach for Max Verstappen, Oscar Piastri, Lando Norris and George Russell.',
+        'No headline record is in reach for Max Verstappen, Lando Norris and George Russell.',
       ),
     ).toBeTruthy();
   });
@@ -174,16 +174,10 @@ describe('what is not at stake, and what is not known', () => {
     expect(screen.getByText(/The 2027 line-ups are not in the archive yet\./)).toBeTruthy();
   });
 
-  it('says what a pole counts and where partial data starts, once each', () => {
-    render();
-    expect(screen.getAllByText(/before any grid penalty/)).toHaveLength(1);
-    expect(screen.getAllByText('Qualifying records are complete from 2003.')).toHaveLength(1);
-  });
-
-  it('says neither where no pole is at stake', () => {
-    render(only('albon'));
-    expect(screen.queryByText(/before any grid penalty/)).toBeNull();
-    expect(screen.queryByText(/complete from 2003/)).toBeNull();
+  it('carries no note about partial data: a win, a pole and a podium are complete from 1950', () => {
+    const { container } = render();
+    expect(container.textContent).not.toMatch(/complete from/);
+    expect(container.querySelector('.reign-unrecorded')).toBeNull();
   });
 });
 

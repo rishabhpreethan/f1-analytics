@@ -1,4 +1,3 @@
-import type { QualifyingSession } from '../schemas/entity';
 import type {
   Circuit,
   CircuitDriverRecord,
@@ -76,12 +75,7 @@ SELECT s.year   AS year,
        EXISTS (SELECT 1 FROM session ses
                JOIN session_entry se ON se.session_id = ses.id
                JOIN lap l ON l.session_entry_id = se.id
-               WHERE ses.round_id = r.id AND ses.type = 'R') AS hasLapData,
-       EXISTS (SELECT 1 FROM session q
-               JOIN session_entry qe ON qe.session_id = q.id
-               WHERE q.round_id = r.id
-                 AND q.type IN ('Q1','Q2','Q3','QA','QB')
-                 AND qe.position IS NOT NULL) AS hasQualifying
+               WHERE ses.round_id = r.id AND ses.type = 'R') AS hasLapData
 FROM circuit c
 JOIN round r  ON r.circuit_id = c.id
 JOIN season s ON s.id = r.season_id
@@ -141,45 +135,22 @@ JOIN driver d         ON d.id = td.driver_id
 JOIN team t           ON t.id = td.team_id
 ORDER BY ce.year, ce.round, (ce.position IS NULL), ce.position, ce.points DESC, d.surname`;
 
-/**
- * Qualifying leaders at the venue — every session type, every P1.
- *
- * **The overall pole is the P1 of the highest segment the round ran**, so this returns
- * `position = 1` for all five types and `pickPole` chooses. That is exact rather than
- * approximate: each knockout segment ranks everyone who took part in it, so Q3's P1 is
- * the overall P1 whenever a Q3 exists, and the same holds down the chain.
- *
- * Sprint qualifying (`SQ1`–`SQ3`) is deliberately absent: it sets the sprint grid, not the
- * Grand Prix grid.
- *
- * **No `CROSS JOIN` here, unlike `SQL_CIRCUIT_RESULTS`, and that is measured rather than
- * inconsistent.** The planner enters through `idx_se_position (position = 1)` — roughly
- * 5,200 rows across every session type in the archive, a fixed cost no parameter can
- * widen — and joins back to the venue's rounds. Forcing the venue-first order instead made
- * it look at `idx_se_position` once **per qualifying session** and took it from 1.2 ms to
- * **74 ms**, 60× worse. The join-order hint is a tool, not a rule.
- */
+/** The pole of every race at the venue, one row a race. `v_pole` decides who took it. */
 export const SQL_CIRCUIT_POLES = `
 WITH circuit_round AS MATERIALIZED (
-  SELECT r.id AS round_id, s.year AS year, r.number AS round
+  SELECT r.id AS round_id
   FROM circuit c
-  JOIN round r  ON r.circuit_id = c.id
-  JOIN season s ON s.id = r.season_id
+  JOIN round r ON r.circuit_id = c.id
   WHERE c.reference = @ref AND r.number IS NOT NULL
 )
-SELECT cr.year        AS year,
-       cr.round       AS round,
-       ses.type       AS sessionType,
-       d.reference    AS driverRef,
-       d.abbreviation AS code,
-       d.forename, d.surname
+SELECT p.year,
+       p.round_number AS round,
+       p.driver_ref   AS driverRef,
+       p.driver_code  AS code,
+       p.forename, p.surname
 FROM circuit_round cr
-JOIN session ses      ON ses.round_id = cr.round_id AND ses.type IN ('Q1','Q2','Q3','QA','QB')
-JOIN session_entry se ON se.session_id = ses.id AND se.position = 1
-JOIN round_entry re   ON re.id = se.round_entry_id
-JOIN team_driver td   ON td.id = re.team_driver_id
-JOIN driver d         ON d.id = td.driver_id
-ORDER BY cr.year, cr.round, d.surname`;
+CROSS JOIN v_pole p ON p.round_id = cr.round_id
+ORDER BY p.year, p.round_number`;
 
 const Q_CIRCUIT_EXISTS = prepared(SQL_CIRCUIT_EXISTS);
 const Q_CIRCUIT_PROFILE = prepared(SQL_CIRCUIT_PROFILE);
@@ -217,7 +188,6 @@ export interface CircuitRoundRow {
   entries: number;
   hasResults: number;
   hasLapData: number;
-  hasQualifying: number;
 }
 
 export interface CircuitResultRow {
@@ -237,7 +207,6 @@ export interface CircuitResultRow {
 export interface CircuitPoleRow {
   year: number;
   round: number;
-  sessionType: string;
   driverRef: string;
   code: string | null;
   forename: string;
@@ -247,26 +216,6 @@ export interface CircuitPoleRow {
 /* ------------------------------------------------------- pure builders (no database) */
 
 const roundKey = (year: number, round: number): string => `${String(year)}:${String(round)}`;
-
-const POLE_PRIORITY: readonly QualifyingSession[] = ['Q3', 'Q2', 'Q1', 'QA', 'QB'];
-
-/**
- * The round's pole sitters — the P1 rows of the **highest segment that round ran**.
- *
- * Returning a list rather than a row for the same reason `winners` is a list: `position`
- * is not a unique key within a session anywhere in this schema (trap 16), so a singular
- * field would silently pick one at the mercy of row order. No shared pole has been
- * observed; the shape is defensive about the schema, not about a known case.
- */
-export function pickPole(
-  rows: readonly CircuitPoleRow[],
-): { rows: CircuitPoleRow[]; session: QualifyingSession } | null {
-  for (const session of POLE_PRIORITY) {
-    const matching = rows.filter((row) => row.sessionType === session);
-    if (matching.length > 0) return { rows: matching, session };
-  }
-  return null;
-}
 
 /** CI-2. Attach winners and pole sitters to each round at the venue. */
 export function buildCircuitRaces(
@@ -283,17 +232,11 @@ export function buildCircuitRaces(
     winnersByRound.set(key, list);
   }
 
-  const polesByRound = new Map<string, CircuitPoleRow[]>();
-  for (const row of poles) {
-    const key = roundKey(row.year, row.round);
-    const list = polesByRound.get(key) ?? [];
-    list.push(row);
-    polesByRound.set(key, list);
-  }
+  const poleByRound = new Map(poles.map((row) => [roundKey(row.year, row.round), row]));
 
   return rounds.map((round) => {
     const key = roundKey(round.year, round.round);
-    const pole = pickPole(polesByRound.get(key) ?? []);
+    const pole = poleByRound.get(key);
     return {
       year: round.year,
       round: round.round,
@@ -311,14 +254,15 @@ export function buildCircuitRaces(
         teamName: row.teamName,
         points: row.points,
       })),
-      poleSitters: (pole?.rows ?? []).map((row) => ({
-        driverRef: row.driverRef,
-        code: row.code,
-        forename: row.forename,
-        surname: row.surname,
-        session: pole?.session ?? 'QB',
-      })),
-      hasQualifying: toBoolean(round.hasQualifying),
+      poleSitter:
+        pole === undefined
+          ? null
+          : {
+              driverRef: pole.driverRef,
+              code: pole.code,
+              forename: pole.forename,
+              surname: pole.surname,
+            },
     };
   });
 }

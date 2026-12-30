@@ -29,7 +29,7 @@ describe.skipIf(!hasDatabase)('server/db', () => {
     expect(getDb()).toBe(getDb());
   });
 
-  it('creates v_entry and v_race as temp views at bootstrap', () => {
+  it('creates the canonical views, and only those, as temp views at bootstrap', () => {
     const names = getDb()
       .prepare(`SELECT name FROM sqlite_temp_master WHERE type = 'view' ORDER BY name`)
       .all() as { name: string }[];

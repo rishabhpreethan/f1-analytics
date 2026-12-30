@@ -82,7 +82,6 @@ const DRIVER: Driver = {
     podiums: 51,
     pointsFinishes: 87,
     poles: 26,
-    racesWithQualifying: 41,
     fastestLaps: 0,
     racesWithFastestLapData: 0,
     dnfs: 61,
@@ -149,6 +148,7 @@ const DRIVER: Driver = {
       qualifyingPosition: 1,
       qualifyingSession: 'QB',
       roundHasQualifying: true,
+      isPole: false,
       hasFastestLap: false,
       roundHasFastestLapData: false,
       positionsGained: 0,
@@ -175,6 +175,7 @@ const DRIVER: Driver = {
       qualifyingPosition: null,
       qualifyingSession: null,
       roundHasQualifying: false,
+      isPole: false,
       hasFastestLap: false,
       roundHasFastestLapData: false,
       positionsGained: null,
@@ -352,16 +353,26 @@ describe('career totals — DR-2 and §6.6.2.2', () => {
   });
 
   it('shows a partial figure with a marker rather than hiding it', () => {
+    const partial = { ...DRIVER.totals, fastestLaps: 7, racesWithFastestLapData: 41 };
+    const { container } = renderPage({ driver: { ...DRIVER, totals: partial } });
+    const tiles = [...container.querySelectorAll('.stat-tile')];
+    const fastest = tiles.find((tile) => tile.textContent?.startsWith('Fastest laps'));
+    expect(fastest?.querySelector('.stat-tile-figure')?.textContent).toContain('7');
+    expect(fastest?.querySelector('.stat-tile-marker')).not.toBeNull();
+  });
+
+  /* Häkkinen's 26 include poles from 1997 to 2000, when qualifying is mostly unrecorded. */
+  it('shows poles as a plain, complete figure', () => {
     const { container } = renderPage();
     const tiles = [...container.querySelectorAll('.stat-tile')];
     const poles = tiles.find((tile) => tile.textContent?.startsWith('Poles'));
-    expect(poles?.querySelector('.stat-tile-figure')?.textContent).toContain('26');
-    expect(poles?.querySelector('.stat-tile-marker')).not.toBeNull();
+    expect(poles?.querySelector('.stat-tile-figure')?.textContent).toBe('26');
+    expect(poles?.querySelector('.stat-tile-marker')).toBeNull();
   });
 
   it('carries one footnote per distinct reason, not one per tile', () => {
     const { container } = renderPage();
-    expect(container.querySelectorAll('.stat-notes li')).toHaveLength(2);
+    expect(container.querySelectorAll('.stat-notes li')).toHaveLength(1);
   });
 
   it('never renders a career points total anywhere on the page', () => {

@@ -151,6 +151,7 @@ const ASCARI_1950_R7: DriverRaceRow[] = [
     fastestLapRank: null,
     roundHasFastestLapData: 0,
     roundHasQualifying: 0,
+    isPole: 0,
   },
   {
     year: 1950,
@@ -172,6 +173,7 @@ const ASCARI_1950_R7: DriverRaceRow[] = [
     fastestLapRank: null,
     roundHasFastestLapData: 0,
     roundHasQualifying: 0,
+    isPole: 0,
   },
 ];
 
@@ -255,6 +257,7 @@ function race(overrides: Partial<DriverRaceRow> & { round: number }): DriverRace
     fastestLapRank: null,
     roundHasFastestLapData: 0,
     roundHasQualifying: 0,
+    isPole: 0,
     ...overrides,
   };
 }
@@ -301,14 +304,23 @@ describe('buildTotals — DR-2', () => {
     expect(shared.entries).toBe(2);
   });
 
-  it('reports poles and their denominator together, because the window is holed', () => {
-    const withQualifying = collapseRaces(rows, [
-      { year: 2000, round: 1, sessionType: 'Q3', position: 1 },
-      { year: 2000, round: 2, sessionType: 'Q3', position: 4 },
-    ]);
-    const counted = buildTotals(withQualifying, rows.length, 0);
-    expect(counted.poles).toBe(1);
-    expect(counted.racesWithQualifying).toBe(2);
+  it('counts a pole from who was credited with it, never from who qualified fastest', () => {
+    const races = collapseRaces(
+      [
+        // Fastest in qualifying and penalised: Schumacher, Monaco 2012.
+        race({ round: 1, grid: 6 }),
+        // Credited, having been beaten in qualifying: Hamilton, Hungary 2007.
+        race({ round: 2, grid: 1, isPole: 1 }),
+        // Credited in a race with no qualifying classification at all: most before 2003.
+        race({ round: 3, grid: 1, isPole: 1 }),
+      ],
+      [
+        { year: 2000, round: 1, sessionType: 'Q3', position: 1 },
+        { year: 2000, round: 2, sessionType: 'Q3', position: 2 },
+      ],
+    );
+    expect(races.map((r) => r.isPole)).toEqual([false, true, true]);
+    expect(buildTotals(races, 3, 0).poles).toBe(2);
   });
 });
 
@@ -699,17 +711,6 @@ describe.skipIf(!hasDatabase)('driver queries against the live database', () => 
     const season = readDriver('button')?.seasons.find((row) => row.year === 2017);
     expect(season?.starts).toBe(1);
     expect(season?.bestFinish).toBeNull();
-  });
-
-  /**
-   * The measured coverage hole, asserted so it cannot be forgotten by whoever renders
-   * `poles`. Senna raced 161 times and this dataset holds a qualifying classification for
-   * three of them.
-   */
-  it('states the qualifying denominator honestly for a pre-1994 career', () => {
-    const totals = readDriver('senna')?.totals;
-    expect(totals?.racesWithQualifying).toBe(3);
-    expect(totals?.poles).toBeLessThanOrEqual(totals?.racesWithQualifying ?? 0);
   });
 
   /** The 1960–2003 hole in `fastest_lap_rank`, stated the same way. */

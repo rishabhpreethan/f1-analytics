@@ -147,27 +147,11 @@ export const driverTotalsSchema = z.strictObject({
    */
   pointsFinishes: z.number().int().nonnegative(),
   /**
-   * Races where the driver's **overall qualifying classification was P1**.
-   *
-   * **Coverage-limited, and severely — read `racesWithQualifying` beside it or the number
-   * is misleading.** Qualifying classification rows exist only from 1994, and the window
-   * is *holed*, not merely bounded: counted per year, rounds with any qualifying
-   * classification run 15/16 in 1994 and 17/17 in 1995, then **7, 10, 7, 3, 4, 1 and 2**
-   * of ~16 for 1996–2002, then complete from 2003. So Senna reads 0 poles and Häkkinen
-   * reads far fewer than the record shows, and that is the data, not a defect.
-   *
-   * **`grid = 1` was rejected as a substitute**, though it is populated on all 1,173
-   * races. It is a starting slot, not a qualifying result — and measured, it is not even
-   * reliably one car: **9 races carry more than one `grid = 1` row**, and 1952 R8 has two
-   * *different* cars there (Ascari's 12 and Moss's 32). Publishing it as "poles" would
-   * have produced a complete-looking number that is wrong in a way nobody could see.
+   * Races the driver was credited with pole for: **first place on the grid**, from `v_pole`, which is
+   * what formula1.com's totals count. Complete from 1950. Not the same as qualifying fastest — see
+   * `isPole` on the race row.
    */
   poles: z.number().int().nonnegative(),
-  /**
-   * How many of the driver's races have a qualifying classification at all. The
-   * denominator `poles` is honest against; see above.
-   */
-  racesWithQualifying: z.number().int().nonnegative(),
   /**
    * `session_entry.fastest_lap_rank = 1` on the driver's row.
    *
@@ -311,6 +295,12 @@ export const driverRaceSchema = z.strictObject({
   qualifyingPosition: z.number().int().positive().nullable(),
   qualifyingSession: qualifyingSessionSchema.nullable(),
   roundHasQualifying: z.boolean(),
+  /**
+   * Credited with this race's pole. **Can disagree with `qualifyingPosition === 1` in both
+   * directions**: a grid penalty or a sprint moves the pole to whoever starts first, and before 2003
+   * most races have a pole and no qualifying classification.
+   */
+  isPole: z.boolean(),
   /** `fastest_lap_rank = 1` on this driver's row for the race. */
   hasFastestLap: z.boolean(),
   /** Any entry in the race carries the flag. False for every race 1960–2003. */
