@@ -2490,15 +2490,9 @@ is absent**, because zero is a plausible-looking claim. `DR-2` asks for eight fi
 > corrected them the same day. Both are recorded rather than edited silently, because the version
 > that was wrong is the version a reader would reasonably have assumed.**
 >
-> **Poles.** This said *"`grid = 1` in the race result · 1950+ · never absent — **not** derived from
-> the qualifying session, which begins 1994; a pole is the grid slot, and the grid exists from
-> 1950."* That reasoning is clean and the data does not support it: measured, **9 races carry more
-> than one `grid = 1` row**, and 1952 R8 has two *different* cars there (Ascari's 12 and Moss's 32).
-> `grid` is a **starting slot after penalties**, not a qualifying result, and it is not reliably one
-> car. Poles therefore come from the **qualifying classification**, which exists from 1994 and is
-> **holed rather than merely bounded**: rounds with any qualifying classification run 15/16 in 1994
-> and 17/17 in 1995, then **7, 10, 7, 3, 4, 1 and 2** of ~16 for 1996–2002, then complete from 2003.
-> Senna reads 0 poles. That is the data.
+> **Poles.** First written as `grid = 1` from 1950, then withdrawn to the qualifying classification,
+> which left Senna on 0. **Since 2026-12-30 they come from `v_pole`** — first place on the grid, one
+> driver a race — which is complete from 1950 and equals formula1.com's totals (`DATABASE.md` trap 29).
 >
 > **Fastest laps.** This said **2004+**, quoting §5.1. §5.1 is right about the modern boundary and
 > silent about an island: the flag is present on **every race of 1958 and 1959** (20 races), on
@@ -2512,7 +2506,7 @@ is absent**, because zero is a plausible-looking claim. `DR-2` asks for eight fi
 | **Wins** | `position = 1` on the driver's best row for that race | 1950+ | always a figure |
 | **Podiums** | `position IN (1,2,3)` — §5.1 | 1950+ | always a figure |
 | **Points finishes** | `points > 0` for that event, **never "top 10"** — the points-paying range moved repeatedly (§5.1) | 1950+ | always a figure |
-| **Poles** | overall qualifying classification = P1. **Never `grid = 1`** — see above | 1994+, **holed** | the denominator rule below |
+| **Poles** | `v_pole` — **never a bare `grid = 1`**, see above | 1950+ | always a figure |
 | **Fastest laps** | `fastest_lap_rank = 1` | 1958–59 **and** 2004+ | the denominator rule below |
 | **DNFs** | `status IN (10, 11)` on the best row, **never `position IS NULL`** (trap 3) | 1950+ | always a figure |
 | **Championships** | a **count of titles read from `driver_championship` / `team_championship`**, `position = 1` in a **complete** season's final snapshot. **Never derived here, never from a points threshold, and the completeness gate is not a formality** — the 2026 snapshot currently ranks Antonelli first with 12 of 22 rounds unrun | 1950+ | always a figure |
@@ -2520,18 +2514,17 @@ is absent**, because zero is a plausible-looking claim. `DR-2` asks for eight fi
 ##### The denominator rule — three states, because two would be a lie
 
 A coverage-limited count has **three** states and a boundary year can only express two. The payload
-publishes the denominator beside every such figure (`racesWithQualifying`, `racesWithFastestLapData`),
-and the tile reads it:
+publishes the denominator beside the figure (`racesWithFastestLapData`), and the tile reads it:
 
 | Denominator | Tile | Why |
 |---|---|---|
-| `0` | **`—`** in `--ink-tertiary`, with a footnote marker | The figure cannot be computed at all. `0 poles` for Fangio is a **false statement**, not a low score |
-| `> 0` but `< starts` | **the figure**, with a footnote marker | The count is real and partial. Häkkinen's poles are undercounted and the footnote says by how much |
+| `0` | **`—`** in `--ink-tertiary`, with a footnote marker | The figure cannot be computed at all. `0 fastest laps` for Senna is a **false statement**, not a low score |
+| `> 0` but `< starts` | **the figure**, with a footnote marker | The count is real and partial, and the footnote says by how much: a career that spans 2004 |
 | `= starts` | **the figure**, no marker | Complete. Nothing to explain |
 
-The footnote is one sentence per distinct denominator, in §6.5.3's three-part form: *"Qualifying
-results are recorded for 41 of this driver's 161 races, so the pole count covers only those. Race
-results, grids and championship positions are complete."* **Never a `caution` colour** (§3.4.3) and
+The footnote is one sentence per distinct denominator, in §6.5.3's three-part form: *"Fastest
+laps are recorded for 41 of 161 starts, so the count covers only those. … Finishing positions and
+points are complete for this career."* **Never a `caution` colour** (§3.4.3) and
 never a `title` attribute as the only carrier.
 
 **`entries` and `races` are both shown when they differ**, and they differ for 45 drivers. Trap 17:
@@ -3310,9 +3303,8 @@ that was believed when the feature was briefed.**
    for the whole archive**, not from 1994. The `qualifying` *sessions* start in the 1990s; the
    **starting slot** does not. This doubles what the chain and the ledgers can say and it is why F7
    has no era-limited section at all.
-   ⚠ This does **not** license a pole count from `grid = 1` — `server/schemas/driver.ts` rejected
-   that, measured, because 9 races carry more than one `grid = 1` row and 1952 R8 has two different
-   cars there. A *relative* ordering of two cars in one race is a different question from a pole,
+   ⚠ This does **not** license a pole count from a bare `grid = 1`: 9 races carry more than one such
+   row. `v_pole` settles those (`DATABASE.md` trap 29). A *relative* ordering of two cars in one race is a different question from a pole,
    and the ledger publishes `tied` so the 9 cases are visible rather than silently assigned.
 2. **"Teammate" pairings are not races before about 1970.** Mean drivers per team per race by
    decade: **3.57, 2.39, 1.92, 1.76, 1.93, 2.00, 2.00, 2.00** — and the 1950s maximum is **29 cars
@@ -4138,8 +4130,8 @@ Alberto Ascari in 1953.*
    are adjectives. `most` never says *Grand Prix starts at Spa*. Ages as a record book prints them,
    `19 years, 328 days`, from `ageParts`; a fraction is never turned into a day count.
 2. **Never overclaim a windowed record.** `ever` is printed only when `coverage` is `null`. A windowed
-   record carries its window **inside** the sentence — *the youngest driver to take pole at Spa since
-   2003* — and its note and hatch beside it. Tested over every record in the real payload.
+   record carries its window **inside** the sentence — *the youngest driver to set a fastest lap since
+   2004* — and its note and hatch beside it. Tested over every record in the real payload.
 3. **State what is excluded.** `excludedNote` sizes it — *16 drivers have no recorded date of birth,
    so no youngest or oldest record can include them* — wherever an age record is shown. **It is 0 on
    the present archive** (the 16 have no race entry), so today it prints nothing, and that is correct.
@@ -4159,7 +4151,7 @@ win a Grand Prix*; *Colapinto → the first Argentine driver since Carlos Reutem
 | Plate | `EntityPortrait` band (16:9), the name (link) at `--display-xs`, up to three lines, and the photograph's credit on the plate's floor |
 | Line | the condition in `--text-2xs` caps — *With a win*, *With pole*, *With a podium*, always in that order — then the biggest record that result would take, who holds it now (`heldByLine`: *Held by*, because *Previously* is the past tense of a race not yet run), and the reign |
 | Track | `ReignTrack threatened`: solid, then dashed for the last 12px, because the race has not happened. The dashes never start before the reign does. **No track for something nobody has done** |
-| Under the wall | the drivers with no headline record in reach; what a pole counts, when a pole is shown; where partial data starts |
+| Under the wall | the drivers with no headline record in reach |
 
 - **No "if he wins".** The archive holds no pronoun for anybody, and *if Albon wins* needs a surname
   this product never derives (*Zhou Guanyu*).
@@ -4201,9 +4193,6 @@ Alonso 2022, Antonelli 2025–26).
   22 days in July 1951.
 - **`2nd holder` counts drivers who held it outright**, once a race is over. A tally that has only
   ever been shared prints no order.
-- **A pole record says what it counts**, in the row: *A pole here counts the fastest driver in qualifying, before
-  any grid penalty, so it can differ from the official record* (`DATABASE.md` trap 29). In the row
-  and not under the list, for rule 2's reason.
 - Below 1024 the claim sits above the bar, never beside it.
 
 **Seen in Chrome on 2026-12-30** at 390, 768, 1024 and 1440, light and dark, on the 2026 R23 archive:
@@ -4219,7 +4208,7 @@ sideways, and the bars grow from a fixed right edge once the section is reached.
 | No database | `DataUnavailableState` |
 | Race moved nothing (`distinct = 0`) | *Nothing in the record book moved at Spa.* / *Every record that stood before the race is still standing…* |
 | Records fell, none above the threshold | *3 small records changed hands at Spa, and none of them is a headline.* / *Each one is a record in a narrow scope …* — distinct from the line above, because "nothing moved" would be false |
-| Pre-1996 | **No lap-data state is needed and none is drawn**: no achievement reads `lap`. The windows that do bite — pole 2003+, fastest lap 2004+ — are the hatch and the note on the record itself |
+| Pre-1996 | **No lap-data state is needed and none is drawn**: no achievement reads `lap`. The one window that does bite — fastest lap 2004+ — is the hatch and the note on the record itself |
 
 ##### 6.6.7.6 The payload — what was asked for, and what landed
 
@@ -5980,3 +5969,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-10-01 | **F8 — the record book.** New **§6.6.7** (`/records` as a live view onto the record engine: one archive axis on which every record is a distance; surface 1 *what the last race changed* built, surfaces 2 *at stake* and 3 *still standing* specified), new **§7.20 `ReignTrack`**, **G-35** (a reign reaches back, from the right, with the figure counting on the bar's own ease) and **G-36** (the reign readout, G-30's snap). **§2.3 amended**: `--display-3xl` gains a second and final user, the reign figure. **First route-scoped stylesheet** — `records.css` loads with its lazy chunk (2.49 KB gz), render-blocking CSS unchanged at 21.52 KB. No colour token added or changed → no §9 run; the cap uses the existing identity tokens | designer |
 | 2026-12-30 | **F8 surface 3 — still standing.** §6.6.7.4 rewritten from specification to what was built; `ReignTrack` gains `standing` (§7.20); G-35 gains a scroll-started form. Two figures the specification would have printed were wrong and were corrected at the source: the holder count was counted per driver read rather than per race (Alonso the 25th holder of the most starts, not the 11th), and a pole record did not say it counts the fastest qualifier. No colour token added or changed → no §9 run | main session |
 | 2026-12-30 | **F8 surface 2 — at stake.** §6.6.7.3 rewritten from specification to what was built; `ReignTrack` gains `threatened` (§7.20); the payload gains `atStake.grid` (§6.6.7.6). Three lines of the specification changed because they would have been wrong or unsupported: *if he wins*, *nothing in the record book turns on Sunday*, and a season-opener judged on last year's grid without saying so. No colour token added or changed → no §9 run | main session |
+| 2026-12-30 | **Poles match Formula 1, from 1950.** §6.6.2.2: a pole is a plain figure on every driver page, no longer a dash or a partial count; the denominator rule now governs fastest laps alone. §6.6.7.3–4: the note *a pole here counts the fastest driver* is gone, because it no longer does. The circuit page names a pole sitter for every race run, and shows a dash for one that has not been. No token or motion change | main session |

@@ -15,7 +15,6 @@ _Nothing in flight._
 
 | # | Task | Status | Pushed |
 |---|---|---|---|
-| 16 | F8 records — a record engine that discovers records from the data, so new ones appear when a race lands; the `/records` hub (phase 1): what the last race changed, what's at stake next, still standing | doing | — |
 | 13 | Deferred from F4/F5/F6 (P1/P2): DR-6..9 driver team-history/circuit-form/reliability/pace, CN-5..7 team reliability/pit-crew/qualifying-pace, CI-4..6 circuit overtaking-index/pole-conversion/typical-strategy | todo | — |
 
 ## Waiting on Rishabh
@@ -52,3 +51,4 @@ _Nothing in flight._
 | 11 | F7 compare — a computed verdict decides what evidence is admissible; the teammate chain where a direct comparison would be a lie; a season lens round by round with the teammate as a dashed shadow of the same colour. Routes code-split, initial JS 225.76 → 162.35 KB. `npm audit` clean. **2366 tests** | ✅ 2026-08-23 · `main` (`cfbbcde`) |
 | 12 | Compare — the plain-language charts: result mix (100% stacked, no axis), career-relative arc, places gained, finishing strip. Found and fixed a wrong `gridVsFinish` on every driver page since F4 (trap 27) and three marks that painted a value of zero. Paid for by reclaiming the retired shade-pair tokens. **2475 tests** | ✅ 2026-08-23 · `main` (`a4f3fc3`) |
 | 17 | Imagery — 22 driver portraits, 11 car photographs and 7 team marks from Wikimedia Commons under free licences, with a generated credits surface carrying photographer, licence and source. A reproducible sourcing pipeline in `scripts/`. **2573 tests** | ✅ 2026-09-12 · `main` (`2e9071a`) |
+| 16 | F8 records — a record engine that discovers records from the data; `/records` shows what the last race changed, what is at stake next, and the 15 records still standing. Race data to the end of 2026 | ✅ 2026-12-30 · `main` (`078cc4a`) |
