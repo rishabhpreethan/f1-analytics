@@ -128,8 +128,8 @@ export function PhotographCredits({ focusPlate, onClose }: PhotographCreditsProp
             {ALL_IMAGES.length} images ship with this archive — {PHOTOGRAPHS.length} driver
             portraits, {CARS.length} cars and {LOGOS.length} team marks. Every one is free-licensed
             or in the public domain, and the licences that ask for a photographer, a licence and a
-            link back get all three, here. The other 859 drivers and 203 teams carry a monogram, and
-            that is the shipping form rather than a gap.
+            link back get all three, here. Every other driver and team carries a monogram, and that
+            is the shipping form rather than a gap.
           </p>
         </div>
 

@@ -203,7 +203,7 @@ export function PlacesGained({ entities, channels }: PlacesGainedProps) {
               <strong>
                 {unmeasured.map((row) => row.surname).join(', ')} has no measurable race here.
               </strong>{' '}
-              155 of the 818 drivers who started a Grand Prix were never classified in one they
+              About one in six drivers who started a Grand Prix was never classified in one they
               started from a grid slot. The row is left empty rather than drawn at zero, which would
               say he finished exactly where he started every time.
             </span>
