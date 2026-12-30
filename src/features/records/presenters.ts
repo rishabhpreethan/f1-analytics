@@ -363,19 +363,23 @@ export interface AxisTick {
   year: number;
   /** 0…1 along the axis. */
   at: number;
-  /** The last tick is the latest race, labelled as such. */
+  /** The last tick is the latest race. */
   isNow: boolean;
 }
 
+/** Years a tick must keep from the end tick, so the two labels never touch. */
+const END_CLEARANCE_YEARS = { full: 9, compact: 16 };
+
 /**
- * Decades at full width; four ticks when compact (< 768px), because at 358px a decade is 47px and
- * `2020` beside `2026` would collide. A decade tick within four years of the end is dropped for the
- * same reason — the end tick is the one that matters.
+ * Decades at full width; four ticks when compact (< 768px). The end tick is the one that matters,
+ * so a tick too close to it is dropped. The clearance is set by the narrowest axis each set is
+ * drawn on: 405px (the list at 1024) for decades, 212px (the list at 390) for the compact set.
  */
 export function archiveTicks(asOf: Pick<RaceRef, 'date' | 'year'>, compact: boolean): AxisTick[] {
   const step = compact ? 25 : 10;
+  const clearance = compact ? END_CLEARANCE_YEARS.compact : END_CLEARANCE_YEARS.full;
   const ticks: AxisTick[] = [];
-  for (let year = ARCHIVE_START; year <= asOf.year - 4; year += step) {
+  for (let year = ARCHIVE_START; year <= asOf.year - clearance; year += step) {
     ticks.push({ year, at: axisPosition(year, asOf), isNow: false });
   }
   ticks.push({ year: asOf.year, at: 1, isNow: true });

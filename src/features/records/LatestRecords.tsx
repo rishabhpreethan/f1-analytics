@@ -386,7 +386,6 @@ function ReignAxis({ asOf }: { asOf: RaceRef }) {
       compact: compact.some((tick) => tick.year === year),
     }));
   }, [asOf]);
-  const where = circuitShort(asOf.circuit);
 
   return (
     <span className="reign-axis" aria-hidden="true">
@@ -400,7 +399,7 @@ function ReignAxis({ asOf }: { asOf: RaceRef }) {
           data-edge={tick.at === 0 ? 'start' : tick.isNow ? 'end' : 'mid'}
           style={{ '--at': `${String(tick.at * 100)}%` } as CSSProperties}
         >
-          {tick.isNow ? `${capitalise(where)} ${String(tick.year)}` : tick.year}
+          {tick.year}
         </span>
       ))}
     </span>

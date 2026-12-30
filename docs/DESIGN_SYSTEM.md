@@ -4103,7 +4103,7 @@ order). Two columns ≥1024 (`minmax(0,1fr) auto`, 48px gap, aligned to the bott
 | Figure | label `The record had stood for` / `Nobody had done it for` in `--text-2xs` caps; the value `73` in Archivo 700 tabular, `--accent-ink`, `--display-xl` → `--display-2xl` ≥768 → `--display-3xl` ≥1440 (§2.3 amendment); unit `years` at `--display-sm` `--ink-tertiary`. Right-aligned ≥1024 so it stands over the bar's right end — the race |
 | Plot | a 40px pin band, then the `ReignTrack` (hero bar `--reign-hero-h`: **16px < 768, 24px ≥768**), then the axis 12px below. **No horizontal padding anywhere in it** — every position is a percentage of the track |
 | Pin | at `left: var(--reign-start)`, a 1px `--accent-mark` rule down to the track, `1953` (mono `--text-xs` 600 ink) over `Alberto Ascari` (`--text-xs` secondary). Hangs left of its rule past 60% so it cannot run off the right edge |
-| Axis | ticks every decade ≥768; `1950 · 1975 · 2000 · now` below 768, because at 358px `2020` beside `2026` collides. Both sets are in the DOM and CSS chooses. A decade within four years of the end is dropped. The last tick is the race — `Spa 2026`, in `--ink-primary` 600, right-aligned on the edge; each tick a 1×6px `--border-strong` mark 8px above its label |
+| Axis | ticks every decade ≥768; `1950 · 1975 · 2000 · now` below 768, because at 358px `2020` beside `2026` collides. Both sets are in the DOM and CSS chooses. A decade within nine years of the end is dropped (16 when compact): the narrowest full axis is the list's 405px at 1024. The last tick is the race's **year** alone, in `--ink-primary` 600, right-aligned on the edge — the place name was drawn at first, and in a browser `Spa 2026` ran into `2020` at every width from 768 up; each tick a 1×6px `--border-strong` mark 8px above its label |
 | Readout | G-36, mouse and pen only, `cursor: crosshair` on a fine pointer |
 
 **Format of a reign** (`formatReign`) — **always floored**, never rounded to nearest, because the
@@ -4113,7 +4113,7 @@ figure is a claim and 55.8 years has not stood 56: whole years from 20 up (`73`)
 **The list** — every other shown record, on a `--surface-raised` panel (1px `--border-subtle`,
 `--radius-lg`, 16px / 24px ≥768 padding), eyebrow *Everything else that fell at Spa*, then a head row
 carrying the axis and one `<li>` per record. **The head and every row are one grid rule** —
-`minmax(0,1fr) 80px` below 1024 (text spanning; plot | figure), `minmax(0,5fr) minmax(0,7fr) 88px`
+`minmax(0,1fr) 96px` below 1024 (at 80px `16.9 years` touched the cap) (text spanning; plot | figure), `minmax(0,5fr) minmax(0,7fr) 88px`
 above (text | plot | figure) — so the head's axis and each row's track are one column by construction,
 and it is a grid rather than a flex parent because a `grid-area` inside flex is silently ignored (the
 CR-007 130px axis defect). Each row: the claim at `--text-base` 500 ink; the holder (link) and the
@@ -4224,14 +4224,12 @@ route uses is imported by the route.
 
 ##### 6.6.7.9 What is untested, by construction
 
-jsdom performs no layout and no compositing. **None of the following has been seen**: that the 73-year
-bar spans ~96% of the plot and Ascari's pin sits 4.5% in; that the pin, the figure and the readout
-label never collide (at 390, 768, 1440); that the `Spa 2026` end label does not collide with `2020`
-at 768; that the hero bar actually grows from the right and the count lands with it; that the cap's
-Mercedes teal reads in light mode (the brand colour is 1.8:1 against a light surface — it is an
-identity mark beside a name, but whether a 4px sliver of it reads is an eye question); that the hatch
-reads as texture rather than noise; that the `:has()` dimming feels like focus rather than flicker;
-and that the route-scoped stylesheet arrives with no flash of unstyled content.
+jsdom performs no layout and no compositing, so none of this is asserted by a test. **Seen in Chrome
+on 2026-12-30** at 390, 768, 1024 and 1440, light and dark, on the 2026 R10 archive: the 73-year bar
+and Ascari's pin sit where the axis says; the hero bar grows from the right with the count; the hatch
+reads as texture; the Mercedes cap reads in light mode; no axis labels touch and no width scrolls
+sideways. **Not checked:** the readout label against the pin, the `:has()` dimming as an effect, and
+whether the route-scoped stylesheet arrives with no flash of unstyled content.
 
 ---
 

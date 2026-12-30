@@ -292,7 +292,7 @@ describe('the axis', () => {
   it('labels decades at full width and ends on the latest race', () => {
     const ticks = archiveTicks(AS_OF, false);
     expect(ticks.map((tick) => tick.year)).toEqual([
-      1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020, 2026,
+      1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026,
     ]);
     expect(ticks.at(-1)).toMatchObject({ at: 1, isNow: true });
   });
@@ -301,9 +301,15 @@ describe('the axis', () => {
     expect(archiveTicks(AS_OF, true).map((tick) => tick.year)).toEqual([1950, 1975, 2000, 2026]);
   });
 
-  it('drops a decade tick within four years of the end', () => {
-    const ticks = archiveTicks({ year: 2022, date: '2022-11-20' }, false);
-    expect(ticks.map((tick) => tick.year)).not.toContain(2020);
+  /* The narrowest full axis is the list's at 1024px: 405px, so a year is ~5.4px. The end label is
+   * 27px, right-aligned; a decade label is 27px, centred. Clear of each other from nine years. */
+  it('keeps every decade label clear of the end label on the narrowest full axis', () => {
+    for (let year = 2020; year <= 2040; year += 1) {
+      const ticks = archiveTicks({ year, date: `${String(year)}-12-06` }, false);
+      const last = ticks.at(-2);
+      if (last === undefined) throw new Error('no decade tick');
+      expect((1 - last.at) * 405).toBeGreaterThan(27 + 27 / 2);
+    }
   });
 });
 

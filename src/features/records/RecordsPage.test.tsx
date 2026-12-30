@@ -139,10 +139,10 @@ describe('the hero — the longest reign that ended', () => {
     const { container } = render(RECORDS_FIXTURE);
     const axis = container.querySelector('.reign-hero .reign-axis');
     const now = axis?.querySelector('[data-now="true"]');
-    expect(now?.textContent).toBe('Spa 2026');
+    expect(now?.textContent).toBe('2026');
     expect(now?.getAttribute('data-edge')).toBe('end');
     expect(axis?.querySelectorAll('[data-compact="true"]')).toHaveLength(4);
-    expect(axis?.querySelectorAll('[data-full="true"]')).toHaveLength(9);
+    expect(axis?.querySelectorAll('[data-full="true"]')).toHaveLength(8);
   });
 });
 

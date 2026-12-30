@@ -605,7 +605,7 @@
   .reign-list-head,
   .reign-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 80px;
+    grid-template-columns: minmax(0, 1fr) 96px;
     column-gap: calc(var(--spacing) * 4);
   }
 
