@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { invalidateMemo } from '../cache/memo';
+import type * as Config from '../config';
 import { __resetDb } from '../db';
 import { buildArchive, readCompare } from './compare';
 import { readCompareSeasons } from './compareSeason';
@@ -10,6 +11,7 @@ import { readDriverIndex, readTeamIndex } from './directory';
 import { readDriver } from './drivers';
 import { readLatestCompletedRound, readLatestSeasonProgress, readNextScheduledRound } from './meta';
 import { writePartRunSeasonDatabase } from './partRunSeason.fixture';
+import { raceSchema } from '../schemas/race';
 import { readRace } from './race';
 import { readSeason, readSeasonList, readStandingsProgression } from './seasons';
 import { readTeam } from './teams';
@@ -27,7 +29,7 @@ const fixture = vi.hoisted(() => ({ dir: '' }));
 
 // `config.ts` reads `F1_DB_PATH` once at load, so the path is replaced there and nothing else is.
 vi.mock('../config', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../config')>()),
+  ...(await importOriginal<typeof Config>()),
   get DB_PATH() {
     return `${fixture.dir}/part-run.db`;
   },
@@ -88,6 +90,7 @@ describe('the calendar of a season in progress', () => {
   it('opens a future race with no results rather than an empty classification', () => {
     const race = readRace(2002, 3);
     expect(race).toMatchObject({ hasResults: false, classification: [], raceLaps: null });
+    expect(raceSchema.safeParse(race).error?.issues ?? []).toEqual([]);
   });
 });
 

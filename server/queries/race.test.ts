@@ -572,15 +572,6 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
     expect(readRaceStints(2021, 12)?.durations.stops).toBe(0);
   });
 
-  it('a scheduled future round has no results, and says so rather than sending []', () => {
-    const race = readRace(2026, 22);
-    expect(race).not.toBeNull();
-    expect(race?.hasResults).toBe(false);
-    expect(race?.classification).toEqual([]);
-    expect(race?.raceLaps).toBeNull();
-    expect(raceSchema.safeParse(race).error?.issues ?? []).toEqual([]);
-  });
-
   it('returns null for a round the season does not hold, so the route can 404', () => {
     expect(readRace(2026, 40)).toBeNull();
     expect(readRaceLaps(2026, 40)).toBeNull();
@@ -602,7 +593,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
          WHERE ses.type = 'R'`,
       )
       .get() as { nulls: number; pitLane: number; total: number };
-    expect(row).toMatchObject({ nulls: 0, pitLane: 267, total: 26_093 });
+    expect(row).toMatchObject({ nulls: 0, pitLane: 266, total: 26_379 });
   });
 
   it('no race lap row has a NULL time, and none is deleted — the two nullable fields', () => {
@@ -616,7 +607,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
       .get() as { total: number; nullTime: number; nullPosition: number; deleted: number };
     // Stated as measurements rather than as "should be 0": the schema tolerates all three
     // and the comments claim these counts.
-    expect(row).toMatchObject({ total: 627_025, nullTime: 0, nullPosition: 16, deleted: 0 });
+    expect(row).toMatchObject({ total: 642_571, nullTime: 0, nullPosition: 16, deleted: 0 });
   });
 
   /**
@@ -742,7 +733,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
       }
     }
     expect(statesDeficit).toBe(7279);
-    expect(bareWord).toBe(363);
+    expect(bareWord).toBe(443);
   });
 
   /**
@@ -774,7 +765,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
     // rows, 2026 R1 Stroll and 2026 R7 Albon, both below the 90% distance threshold.
     expect(Object.fromEntries([...tally].sort())).toEqual({
       'Lapped | classified=0': 2,
-      'Lapped | classified=1': 361,
+      'Lapped | classified=1': 441,
       'Not classified | classified=0': 171,
       'Not classified | classified=1': 1,
       'states a figure | classified=0': 26,
@@ -839,7 +830,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
       )
       .get() as { n: number; winnerIsMax: number; minDeficit: number };
 
-    expect(row.n).toBe(362);
+    expect(row.n).toBe(442);
     expect(row.winnerIsMax).toBe(row.n);
     // A deficit of zero or less would mean rendering `+0 Laps` for a lapped car.
     expect(row.minDeficit).toBeGreaterThanOrEqual(1);
@@ -862,7 +853,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
       )
       .get() as { n: number; finishers: number; withTime: number };
 
-    expect(row.n).toBe(1162);
+    expect(row.n).toBe(1175);
     expect(row.finishers).toBe(row.n);
     expect(row.withTime).toBe(row.n);
   });
@@ -870,10 +861,10 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
   /**
    * **The invariant the negative-gap defect violated**, stated as data rather than as
    * behaviour: a full-distance finisher's time is never below the winner's, so the one
-   * subtraction the selector still performs cannot go negative — while **537 non-finishers
+   * subtraction the selector still performs cannot go negative — while **668 non-finishers
    * carry a time**, which is why that subtraction must never be reached for them.
    */
-  it('no finisher’s time is below the winner’s, and 537 non-finishers carry a time anyway', () => {
+  it('no finisher’s time is below the winner’s, and 668 non-finishers carry a time anyway', () => {
     const row = getDb()
       .prepare(
         `WITH lead AS (
@@ -896,11 +887,11 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
     };
 
     expect(row.finisherBelowLeader).toBe(0);
-    expect(row.nonFinishersWithTime).toBe(537);
+    expect(row.nonFinishersWithTime).toBe(668);
     // The two halves of the defect: the visible one that was reported, and the larger
     // invisible one a `delta < 0` guard would have left in place.
-    expect(row.wouldReadNegative).toBe(165);
-    expect(row.wouldReadPlausible).toBe(372);
+    expect(row.wouldReadNegative).toBe(216);
+    expect(row.wouldReadPlausible).toBe(452);
   });
 
   it('the weekend list is schedule metadata, and practice carries almost nothing', () => {

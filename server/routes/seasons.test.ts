@@ -109,16 +109,16 @@ describe.skipIf(!hasDatabase)('the season routes — against the data', () => {
     expect(parsed.success && parsed.data.seasons).toHaveLength(77);
   });
 
-  it('GET /api/seasons/2026 returns the partial current season', async () => {
+  it('GET /api/seasons/2026 returns the whole of the latest season', async () => {
     const res = await app.request('/api/seasons/2026');
     expect(res.status).toBe(200);
     const parsed = seasonSchema.safeParse(await bodyOf(res));
     expect(parsed.success).toBe(true);
     if (!parsed.success) return;
-    expect(parsed.data.scheduledRounds).toBe(22);
-    expect(parsed.data.completedRounds).toBe(10);
-    expect(parsed.data.cancelledRounds).toHaveLength(2);
-    expect(parsed.data.isComplete).toBe(false);
+    expect(parsed.data.scheduledRounds).toBe(23);
+    expect(parsed.data.completedRounds).toBe(23);
+    expect(parsed.data.cancelledRounds).toHaveLength(1);
+    expect(parsed.data.isComplete).toBe(true);
   });
 
   it('GET /api/seasons/1950 returns a complete season with no team standings', async () => {

@@ -83,7 +83,7 @@ export function writePartRunSeasonDatabase(file: string): void {
        VALUES (?, ?, 1, ?, ?, ?, ?)`,
     );
     const addSession = db.prepare(
-      `INSERT INTO session (id, round_id, type, number, timestamp) VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO session (id, round_id, type, number, timestamp, timezone) VALUES (?, ?, ?, ?, ?, 'UTC')`,
     );
     const addEntry = db.prepare(
       `INSERT INTO round_entry (id, round_id, team_driver_id, car_number) VALUES (?, ?, ?, ?)`,

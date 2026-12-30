@@ -341,7 +341,7 @@ describe.skipIf(!hasDatabase)('directory queries against the live database', () 
   });
 
   it('lists every driver, team and circuit in the archive', () => {
-    expect(readDriverIndex().drivers).toHaveLength(881);
+    expect(readDriverIndex().drivers).toHaveLength(886);
     expect(readTeamIndex().teams).toHaveLength(214);
     expect(readCircuitIndex().circuits).toHaveLength(78);
   });
@@ -363,11 +363,12 @@ describe.skipIf(!hasDatabase)('directory queries against the live database', () 
    */
   it('includes the entities that never raced, with the counts that identify them', () => {
     const drivers = readDriverIndex().drivers;
-    expect(drivers.filter((row) => row.races === 0)).toHaveLength(63);
+    expect(drivers.filter((row) => row.races === 0)).toHaveLength(66);
     expect(readTeamIndex().teams.filter((row) => row.races === 0)).toHaveLength(9);
-    expect(readCircuitIndex().circuits.filter((row) => row.racesWithResults === 0)).toHaveLength(1);
+    // Every circuit in the data has now held a race. Madrid was the last one waiting.
+    expect(readCircuitIndex().circuits.filter((row) => row.racesWithResults === 0)).toEqual([]);
 
-    // The two groups behind the 63, named so a refresh that changes either is visible.
+    // The two groups behind the 66, named so a refresh that changes either is visible.
     for (const ref of ['ecclestone', 'langes', 'amati', 'desire_wilson']) {
       expect(drivers.find((row) => row.ref === ref)?.races).toBe(0);
     }
@@ -482,20 +483,19 @@ describe.skipIf(!hasDatabase)('directory queries against the live database', () 
   );
 
   /**
-   * **The 66-vs-35 trap, asserted against the whole archive rather than a sample.**
+   * **The 66-vs-36 trap, asserted against the whole archive rather than a sample.**
    *
    * `SELECT count(DISTINCT driver_id) FROM driver_championship WHERE position = 1` returns
-   * 66, because that table is a per-round snapshot. The published answer is 35, and 17 for
+   * 66, because that table is a per-round snapshot. The published answer is 36, and 17 for
    * constructors. If either of these numbers moves without the database moving, a gate has
    * been removed.
    */
   it('publishes titles, not championship leads', () => {
     const drivers = readDriverIndex().drivers;
-    expect(drivers.filter((row) => row.championships > 0)).toHaveLength(35);
+    expect(drivers.filter((row) => row.championships > 0)).toHaveLength(36);
     expect(readTeamIndex().teams.filter((row) => row.championships > 0)).toHaveLength(17);
 
-    // The record, spot-checked where a reader would notice: seven each, and Mercedes on
-    // eight rather than the nine an ungated query gives it from the 2026 standings.
+    // The record, spot-checked where a reader would notice.
     const titlesOf = (ref: string) => drivers.find((row) => row.ref === ref)?.championships;
     expect(titlesOf('michael_schumacher')).toBe(7);
     expect(titlesOf('hamilton')).toBe(7);
@@ -503,22 +503,22 @@ describe.skipIf(!hasDatabase)('directory queries against the live database', () 
     const teams = readTeamIndex().teams;
     const teamTitlesOf = (ref: string) => teams.find((row) => row.ref === ref)?.championships;
     expect(teamTitlesOf('ferrari')).toBe(16);
-    expect(teamTitlesOf('mercedes')).toBe(8);
+    expect(teamTitlesOf('mercedes')).toBe(9);
     expect(teamTitlesOf('mclaren')).toBe(10);
   });
 
   /**
    * The populations the index exists to let a page stratify by. Each is a fact about the
-   * sport that a redesign will put on screen, so each is pinned: **116 of 881 drivers ever
+   * sport that a redesign will put on screen, so each is pinned: **116 of 886 drivers ever
    * won a race and 47 of 214 teams did**, which is why a list sorted on wins alone is
    * mostly zeroes and why `bestChampionshipPosition` is published beside them.
    */
   it('measures the populations a page can group by', () => {
     const drivers = readDriverIndex().drivers;
     expect(drivers.filter((row) => row.wins > 0)).toHaveLength(116);
-    expect(drivers.filter((row) => row.races > 0)).toHaveLength(818);
-    expect(drivers.filter((row) => row.races === 1)).toHaveLength(172);
-    expect(drivers.filter((row) => row.bestChampionshipPosition !== null)).toHaveLength(383);
+    expect(drivers.filter((row) => row.races > 0)).toHaveLength(820);
+    expect(drivers.filter((row) => row.races === 1)).toHaveLength(173);
+    expect(drivers.filter((row) => row.bestChampionshipPosition !== null)).toHaveLength(386);
 
     const teams = readTeamIndex().teams;
     expect(teams.filter((row) => row.wins > 0)).toHaveLength(47);
@@ -528,10 +528,10 @@ describe.skipIf(!hasDatabase)('directory queries against the live database', () 
     const circuits = readCircuitIndex().circuits;
     expect(
       circuits.filter((row) => row.lastScheduledYear !== null && row.lastScheduledYear >= 2026),
-    ).toHaveLength(22);
+    ).toHaveLength(23);
     expect(
       circuits.filter((row) => row.lastScheduledYear !== null && row.lastScheduledYear < 2025),
-    ).toHaveLength(53);
+    ).toHaveLength(52);
   });
 
   /**

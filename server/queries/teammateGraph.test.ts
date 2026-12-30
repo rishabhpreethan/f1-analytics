@@ -169,13 +169,13 @@ describe.skipIf(!hasDatabase)('the teammate graph against the live database', ()
     __resetDb();
   });
 
-  it('holds 777 drivers, 4,678 pairings and one component of 759', () => {
+  it('holds 779 drivers, 4,681 pairings and one component of 761', () => {
     const graph = readTeammateGraph();
-    expect(graph.refs.length).toBe(777);
-    expect(graph.edgeCount).toBe(4678);
+    expect(graph.refs.length).toBe(779);
+    expect(graph.edgeCount).toBe(4681);
     const sizes = componentSizes(graph);
-    expect(sizes[0]).toBe(759);
-    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(777);
+    expect(sizes[0]).toBe(761);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(779);
   });
 
   /**
@@ -200,7 +200,7 @@ describe.skipIf(!hasDatabase)('the teammate graph against the live database', ()
       for (const e of list) if (e.rated === 0) unmeasured += 1;
     }
     /* Each pairing appears once per endpoint. */
-    expect(unmeasured / 2).toBe(2419);
+    expect(unmeasured / 2).toBe(2420);
   });
 
   it('finds a chain every link of which is measured, for two drivers 68 years apart', () => {

@@ -192,7 +192,7 @@ describe.skipIf(!hasDatabase)('entity index routes against the live database', (
   });
 
   it.each([
-    ['drivers', driverListSchema, 'drivers', 881],
+    ['drivers', driverListSchema, 'drivers', 886],
     ['teams', teamListSchema, 'teams', 214],
     ['circuits', circuitListSchema, 'circuits', 78],
   ] as const)(

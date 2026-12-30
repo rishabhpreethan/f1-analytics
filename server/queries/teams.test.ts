@@ -139,8 +139,7 @@ describe('buildTeamSeasons — a win is a race, a podium is a place', () => {
   });
 
   /**
-   * The gate that keeps this dataset's in-progress 2026 from handing Mercedes a tenth
-   * constructors' title.
+   * The gate that keeps a season in progress from handing its leader a title.
    */
   it('awards a title only when the season is complete', () => {
     const championships: TeamChampionshipRow[] = [
@@ -203,14 +202,14 @@ describe.skipIf(!hasDatabase)('team queries against the live database', () => {
   });
 
   /**
-   * The record, with the completeness gate applied. **Mercedes is the test that matters**:
-   * without the gate this dataset's in-progress 2026 snapshot would make it 9.
+   * The record, with the completeness gate applied. Mercedes' ninth is 2026, which counts
+   * only because all 23 rounds are run; a leader mid-season is `partRunSeason.test.ts`.
    */
   it.each([
     ['ferrari', 16],
     ['mclaren', 10],
     ['williams', 9],
-    ['mercedes', 8],
+    ['mercedes', 9],
     ['red_bull', 6],
   ])('%s holds %i constructors titles', (ref, titles) => {
     expect(readTeam(ref)?.totals.championships).toBe(titles);

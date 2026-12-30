@@ -510,14 +510,14 @@ describe.skipIf(!hasDatabase)('the career lens against the live database', () =>
   /**
    * The figures the diverging bar is drawn from, against the record.
    *
-   * Verstappen **+1.22 over 210** of 243 races and Fangio **+0.49 over 41** of 51 are the two
+   * Verstappen **+1.33 over 222** of 256 races and Fangio **+0.49 over 41** of 51 are the two
    * ends of what this metric has to survive: a modern career with near-complete data, and a
-   * 1950s one with shared drives in it. The mean alone would say they are 1.2 places apart;
+   * 1950s one with shared drives in it. The mean alone would say they are 0.8 places apart;
    * the denominators are what make the two claims comparable at all.
    */
   it.each([
-    ['max_verstappen', 210, 1.2238, 100, 41, 69],
-    ['hamilton', 358, 0.7626, 157, 88, 113],
+    ['max_verstappen', 222, 1.3288, 108, 42, 72],
+    ['hamilton', 370, 0.773, 162, 92, 116],
     ['senna', 108, -0.2963, 32, 33, 43],
     ['fangio', 41, 0.4878, 18, 7, 16],
   ])('publishes %s grid-to-finish with its denominator', (ref, counted, mean, up, down, held) => {
@@ -531,7 +531,7 @@ describe.skipIf(!hasDatabase)('the career lens against the live database', () =>
   });
 
   /**
-   * **The empty state, on a real driver.** 155 of the 818 drivers with a race were never
+   * **The empty state, on a real driver.** 155 of the 820 drivers with a race were never
    * classified in one they started from the grid, and the picker offers all of them — Alex
    * Soler-Roig entered 6 and finished none. A bar drawn on `meanPositionsGained` has to render
    * that as "no measurement", never as a zero-length bar at the origin, which would read as
@@ -614,21 +614,22 @@ describe.skipIf(!hasDatabase)('the career lens against the live database', () =>
     }
   });
 
-  it('marks 2026 as a season still being run, and 1950 as finished', () => {
+  /** A season still being run is `partRunSeason.test.ts`; the live data ends with a finale. */
+  it('marks the first and the last season as finished', () => {
     const hamilton = readCompare(['hamilton'])?.entities[0];
     const current = hamilton?.seasons.find((s) => s.year === 2026);
-    expect(current?.championshipPositionIsFinal).toBe(false);
+    expect(current?.championshipPositionIsFinal).toBe(true);
     const archive = buildArchive();
     expect(archive.find((s) => s.year === 1950)?.isComplete).toBe(true);
-    expect(archive.find((s) => s.year === 2026)?.isComplete).toBe(false);
+    expect(archive.find((s) => s.year === 2026)?.isComplete).toBe(true);
   });
 
   /** `GET /api/seasons` is newest-first; a year axis is not. */
-  it('publishes the archive oldest-first, with 2026 at 22 numbered rounds', () => {
+  it('publishes the archive oldest-first, with 2026 at 23 numbered rounds', () => {
     const archive = buildArchive();
     expect(archive[0]?.year).toBe(1950);
     expect(archive.at(-1)?.year).toBe(2026);
-    expect(archive.at(-1)?.rounds).toBe(22);
+    expect(archive.at(-1)?.rounds).toBe(23);
     expect(archive).toHaveLength(77);
   });
 

@@ -410,10 +410,10 @@ describe.skipIf(!hasDatabase)('the season lens against the live database', () =>
     expect(years).not.toContain(1952);
   });
 
-  it('publishes 22 numbered rounds for 2026, not 24 calendar rows (trap 15)', () => {
+  it('publishes 23 numbered rounds for 2026, not 24 calendar rows (trap 15)', () => {
     const lens = lensFor(2026, ['hamilton']);
-    expect(lens?.rounds).toHaveLength(22);
-    expect(lens?.complete).toBe(false);
+    expect(lens?.rounds).toHaveLength(23);
+    expect(lens?.complete).toBe(true);
   });
 
   it('marks a finished season finished', () => {
@@ -478,15 +478,19 @@ describe.skipIf(!hasDatabase)('the season lens against the live database', () =>
   });
 
   /**
-   * ⚠ **Iwasa is not Verstappen's 2026 team-mate on this lens, and that is correct.** His only Red
-   * Bull appearances that season are two FP1 sessions, and practice holds no result at all
-   * (trap 2). Reading `round_entry` would have invented a third car for round 7 and broken the
-   * seat model there.
+   * ⚠ **Iwasa is not Verstappen's 2026 team-mate on this lens, and that is correct.** Every Red
+   * Bull appearance that season (rounds 7, 13, 19 and 23) is an FP1 session, and practice holds no
+   * result at all (trap 2). Reading `round_entry` would have invented a third car for those rounds
+   * and broken the seat model there. The seat itself did change hands: Lawson, rounds 12 to 14.
    */
   it('does not admit a practice-only entry as a car beside the principal', () => {
     const entrant = lensFor(2026, ['max_verstappen'])?.entrants[0];
-    expect(entrant?.seat.occupant.slice(0, 10)).toEqual(new Array<string>(10).fill('hadjar'));
-    expect(entrant?.seat.carsBeside.slice(0, 10)).toEqual(new Array<number>(10).fill(1));
+    expect(entrant?.seat.occupant).toEqual([
+      ...new Array<string>(11).fill('hadjar'),
+      ...new Array<string>(3).fill('lawson'),
+      ...new Array<string>(9).fill('hadjar'),
+    ]);
+    expect(entrant?.seat.carsBeside).toEqual(new Array<number>(23).fill(1));
   });
 
   /** A works team of the 1950s has no single other seat, and the count says so. */
@@ -495,12 +499,6 @@ describe.skipIf(!hasDatabase)('the season lens against the live database', () =>
     expect(entrant?.seat.occupant.every((ref) => ref === null)).toBe(true);
     expect(entrant?.seat.carsBeside[0]).toBe(6);
     expect(entrant?.seat.segments).toEqual([{ ref: null, label: '', fromRound: 1, toRound: 8 }]);
-  });
-
-  it('leaves the rounds a season has not run as nulls after the ones it has', () => {
-    const entrant = lensFor(2026, ['hamilton'])?.entrants[0];
-    expect(entrant?.points.slice(0, 10).every((value) => value !== null)).toBe(true);
-    expect(entrant?.points.slice(10).every((value) => value === null)).toBe(true);
   });
 
   it('gives byte-identical payloads on two calls', () => {
