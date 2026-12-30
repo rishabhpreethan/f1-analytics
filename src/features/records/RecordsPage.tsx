@@ -4,6 +4,7 @@ import { DataUnavailableState } from '@/components/ui/DataUnavailableState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { formatIsoDate } from '@/lib/format';
+import { AtStake } from './AtStake';
 import { LatestRecords } from './LatestRecords';
 import { latestLead, raceTitle } from './presenters';
 import { StandingRecords } from './StandingRecords';
@@ -96,6 +97,8 @@ export function RecordsPage({ data, pending, error, onRetry }: RecordsPageProps)
         excludedNoBirthDate={data.excludedNoBirthDate}
         counts={data.latestCounts}
       />
+
+      <AtStake atStake={data.atStake} asOf={asOf} />
 
       <StandingRecords
         records={data.standing}

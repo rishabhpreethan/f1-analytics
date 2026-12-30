@@ -27,7 +27,7 @@ import {
   REIGN_PIN_ATTR,
   reignReadout,
   useReignMount,
-  useStandingReigns,
+  useReignReveal,
 } from './records';
 import { dur, ease } from './tokens';
 
@@ -144,9 +144,9 @@ describe('G-35 — a reign reaches back', () => {
   });
 });
 
-describe('G-35 below the fold — the records still standing', () => {
+describe('G-35 below the fold', () => {
   function Standing({ rows = 2 }: { rows?: number }) {
-    const { scope } = useStandingReigns<HTMLDivElement>([rows]);
+    const { scope } = useReignReveal<HTMLDivElement>([rows]);
     return (
       <div ref={scope}>
         {Array.from({ length: rows }, (_, i) => (

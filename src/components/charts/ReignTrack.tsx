@@ -41,6 +41,11 @@ export interface ReignTrackProps {
   /** 0…1 — where a windowed record's coverage begins. `null` = the whole archive is recorded. */
   unrecordedUntil?: number | null;
   size: 'hero' | 'row';
+  /**
+   * The race that would end this reign has not been run. The bar stops short and the last 12px to
+   * the cap are dashed. A modifier and not a mode: a reign and an absence can both be at stake.
+   */
+  threatened?: boolean;
   /** `--team-*` / `--ramp-*` identity token for the cap. `null` draws it in `--accent-mark`. */
   identity?: string | null;
 }
@@ -50,6 +55,7 @@ export function ReignTrack({
   mode,
   unrecordedUntil = null,
   size,
+  threatened = false,
   identity = null,
 }: ReignTrackProps) {
   const style = {
@@ -61,7 +67,13 @@ export function ReignTrack({
   } as CSSProperties;
 
   return (
-    <span className="reign-track" data-size={size} style={style} aria-hidden="true">
+    <span
+      className="reign-track"
+      data-size={size}
+      data-threatened={threatened ? 'true' : undefined}
+      style={style}
+      aria-hidden="true"
+    >
       <span className="reign-rail" />
       {unrecordedUntil !== null && unrecordedUntil > 0 && <span className="reign-unrecorded" />}
       {start !== null && (
@@ -71,6 +83,7 @@ export function ReignTrack({
           data-motion={size === 'hero' ? REIGN_HERO_BAR_ATTR : REIGN_BAR_ATTR}
         />
       )}
+      {threatened && start !== null && <span className="reign-open" />}
       <span className="reign-cap" data-motion={REIGN_CAP_ATTR} />
     </span>
   );

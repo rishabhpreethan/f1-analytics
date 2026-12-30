@@ -137,6 +137,7 @@
     line-height: var(--text-display-sm--line-height);
   }
 
+  .records-stakes,
   .records-standing {
     display: flex;
     flex-direction: column;
@@ -482,6 +483,31 @@
     right: var(--reign-cap-w);
   }
 
+  /*
+   * At stake: the race has not been run, so the bar stops short and dashes cover the last 12px. The
+   * dashes open with a gap, so the solid part ends where the known part does.
+   */
+  .reign-track[data-threatened='true'] {
+    --reign-open-w: 12px;
+  }
+
+  .reign-track[data-threatened='true'] .reign-bar {
+    right: calc(var(--reign-cap-w) + var(--reign-gap) + var(--reign-open-w));
+  }
+
+  .reign-open {
+    position: absolute;
+    top: var(--reign-over);
+    right: calc(var(--reign-cap-w) + var(--reign-gap));
+    /* Never before the reign itself: one younger than 12px is dashed from its own start. */
+    left: max(
+      var(--reign-start, 0%),
+      calc(100% - var(--reign-cap-w) - var(--reign-gap) - var(--reign-open-w))
+    );
+    height: var(--reign-h);
+    background: repeating-linear-gradient(90deg, transparent 0 2px, var(--accent-mark) 2px 4px);
+  }
+
   /* Where the reign ended, in the new holder's colour — beside the name above it (§3.3a.1). */
   .reign-cap {
     position: absolute;
@@ -798,6 +824,88 @@
 
   .reign-more {
     align-self: flex-start;
+  }
+
+  /* ======================================================================== at stake */
+
+  /* A wall and not a table: one plate a driver, 1 / 2 / 3 / 4 across. */
+  .stake-wall {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--spacing) * 4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 48rem) {
+    .stake-wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .stake-wall {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 90rem) {
+    .stake-wall {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .stake-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--surface-raised);
+    overflow: hidden;
+  }
+
+  .stake-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 4);
+    padding: calc(var(--spacing) * 4);
+  }
+
+  .stake-driver {
+    margin: 0;
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: var(--text-display-xs);
+    font-stretch: var(--font-stretch-display);
+    font-weight: 700;
+    line-height: var(--text-display-xs--line-height);
+  }
+
+  .stake-line {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 1);
+  }
+
+  .stake-outcome {
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-2xs);
+    font-weight: var(--text-2xs--font-weight);
+    letter-spacing: var(--text-2xs--letter-spacing);
+    line-height: var(--text-2xs--line-height);
+    text-transform: uppercase;
+  }
+
+  /* The credit sits on the floor of the plate, so a row of plates ends on one line. */
+  .stake-body .credits-links {
+    margin-top: auto;
+  }
+
+  .stake-body .credits-trigger {
+    text-align: left;
   }
 
   /* ========================================================================= the skeleton */

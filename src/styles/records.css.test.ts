@@ -106,6 +106,18 @@ describe('the one geometric idea — percentages of a padless track', () => {
     expect(standing).not.toMatch(/--reign-gap/);
   });
 
+  it('a threatened reign stops short, and the dashes fill exactly what it left', () => {
+    expect(body(".reign-track[data-threatened='true']")).toMatch(/--reign-open-w:\s*12px/);
+    expect(body(".reign-track[data-threatened='true'] .reign-bar")).toMatch(
+      /right:\s*calc\(var\(--reign-cap-w\) \+ var\(--reign-gap\) \+ var\(--reign-open-w\)\)/,
+    );
+    const open = body('.reign-open');
+    expect(open).toMatch(/right:\s*calc\(var\(--reign-cap-w\) \+ var\(--reign-gap\)\)/);
+    /* Never before the reign: one younger than 12px is dashed from its own start. */
+    expect(open).toMatch(/left:\s*max\(\s*var\(--reign-start, 0%\)/);
+    expect(open).not.toMatch(/width:/);
+  });
+
   it('the cap takes the identity colour and falls back to the pole ink', () => {
     expect(body('.reign-cap')).toMatch(/var\(--identity,\s*var\(--accent-mark\)\)/);
   });

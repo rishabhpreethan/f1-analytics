@@ -1194,7 +1194,7 @@ sentence has been **withdrawn** — see G-28.
 
 | **G-33** | **The finishing strip's dots arrive in race order** | `gsap.from` + `stagger`, Eases | season-lens mount, once per season | each dot `scale: 0 → 1` **about its own centre**, `dur.fast` / `ease.enter`, `stagger.bar` through `staggerAmount`, from `'start'` — so the season plays out in the order it was raced. **Neither G-27 nor G-28 fits, and the reason is the test for whether a new ID is warranted at all:** G-27 grows a mark from an axis and needs a mark with an *extent*, which a dot has none of — scaling one along an axis would invent a length the datum does not have. G-28 wipes a clip rect across a plot, which is right for a continuous mark whose shape is the reading and wrong for a scatter, where it would say the marks are one object. Scaling about its own centre is admissible **because it encodes nothing**: a dot's size is not a value and its position never moves. `dur.fast` rather than `dur.chart` because twenty-two marks at 400ms each would still be landing after the eye had read the row. Centring is done with **negative margins, never a base `translate`** — GSAP owns `transform` here and a base transform is one more thing the tween has to parse and preserve | **not created.** Authored `from` (MR-2), so every dot is at full size in the DOM from frame one |
 
-| **G-35** | **A reign reaches back** — the record book's opener | `gsap.timeline` + `gsap.from` / `gsap.to` on a proxy (G-17's count-up pattern), Eases | `/records` mount, once per race (deps: `asOf.year`, `asOf.round`, list length — **never** the "show all" disclosure) | one timeline, three tracks. **(1)** every identity cap `scaleY: 0 → 1` about its centre, `dur.fast` / `ease.enter`, at 0 — the reign *ends* first. **(2)** the hero bar `scaleX: 0 → 1`, `transformOrigin: 'right'`, `dur.reveal` / `ease.mech`, at `REIGN_BAR_DELAY` (0.08s), **while the figure counts 0 → its value on the same ease over `0.08 + dur.reveal`**, so the number is the length of the bar at every frame rather than a second animation beside it; the start pin (`1953 · Alberto Ascari`) `opacity 0 → 1`, `dur.fast`, timed to land as the bar reaches it. **(3)** the list's bars on G-27's terms from the right — `dur.chart`, `ease.mech`, `stagger.bar` through `staggerAmount`, from `0.08 + dur.base`. **`'right'` is the claim, not a preference**: a reign is anchored at the race that ended it and reaches back to the year it was set, the same reason `CoverageRuler` grows from now into the past; left-to-right would say the record was set at the moment of the animation. Hero total **0.80s**, inside §4.2's 1100ms entrance budget. No `ScrollTrigger` (§4.6.1 rule 2) | **not created.** Authored `from` (MR-2): bars at full extent, the figure already its final value, the pin visible, from frame one. `src/lib/motion/records.test.tsx` asserts no tween exists under `reduce`. **Below the fold** (`useStandingReigns`, *still standing*) the list's bars and caps run on the same terms from a `ScrollTrigger` at `top 88%`, once: a mount animation there would end before anybody saw it |
+| **G-35** | **A reign reaches back** — the record book's opener | `gsap.timeline` + `gsap.from` / `gsap.to` on a proxy (G-17's count-up pattern), Eases | `/records` mount, once per race (deps: `asOf.year`, `asOf.round`, list length — **never** the "show all" disclosure) | one timeline, three tracks. **(1)** every identity cap `scaleY: 0 → 1` about its centre, `dur.fast` / `ease.enter`, at 0 — the reign *ends* first. **(2)** the hero bar `scaleX: 0 → 1`, `transformOrigin: 'right'`, `dur.reveal` / `ease.mech`, at `REIGN_BAR_DELAY` (0.08s), **while the figure counts 0 → its value on the same ease over `0.08 + dur.reveal`**, so the number is the length of the bar at every frame rather than a second animation beside it; the start pin (`1953 · Alberto Ascari`) `opacity 0 → 1`, `dur.fast`, timed to land as the bar reaches it. **(3)** the list's bars on G-27's terms from the right — `dur.chart`, `ease.mech`, `stagger.bar` through `staggerAmount`, from `0.08 + dur.base`. **`'right'` is the claim, not a preference**: a reign is anchored at the race that ended it and reaches back to the year it was set, the same reason `CoverageRuler` grows from now into the past; left-to-right would say the record was set at the moment of the animation. Hero total **0.80s**, inside §4.2's 1100ms entrance budget. No `ScrollTrigger` (§4.6.1 rule 2) | **not created.** Authored `from` (MR-2): bars at full extent, the figure already its final value, the pin visible, from frame one. `src/lib/motion/records.test.tsx` asserts no tween exists under `reduce`. **Below the fold** (`useReignReveal`, *still standing*) the list's bars and caps run on the same terms from a `ScrollTrigger` at `top 88%`, once: a mount animation there would end before anybody saw it |
 | **G-36** | **The reign readout** | `gsap.quickSetter` (G-30) | `pointermove` over the hero plot, mouse and pen only — a finger dragging on a phone is a scroll | a 1px `--accent-mark` rule and its label, **one element**, moved by one `quickSetter(el, 'x', 'px')` — it **snaps, never follows** (G-30's reason: a lagging readout reports the wrong year). The label reads the year under the pointer and, inside the reign, how old the record was there — `1974 · 21 years in`. The label hangs left of the rule past 72% of the width. Arrival is a CSS `opacity` transition at `dur.fast`; `@media (pointer: coarse)` removes it | position was never tweened, so nothing changes; the opacity transition is removed by chokepoint 1 and the readout appears instantly |
 
 > **G-27's anchor is the axis, and a diverging bar's axis is zero** _(added 2026-08-23, §6.6.6.14 C)_.
@@ -4042,7 +4042,7 @@ sibling *above* `ComparePage`, which carries the page's `h1`. `ComparePage` now 
 slot and renders it under the masthead — where the sentence also reads better, being about the
 comparison below it. Reachable only through a hand-edited URL, and wrong on every one of them.
 
-#### 6.6.7 F8 — the record book, `/records` _(specified 2026-10-01; surfaces 1 and 3 built, surface 2 specified)_
+#### 6.6.7 F8 — the record book, `/records` _(specified 2026-10-01; all three surfaces built)_
 
 **Four plans for this page were rejected** — a leaderboard of totals, seventeen category boards, a
 76-year lifespan timeline as the whole page — and Rishabh's last word on them was *"still an old
@@ -4144,27 +4144,39 @@ Alberto Ascari in 1953.*
    so no youngest or oldest record can include them* — wherever an age record is shown. **It is 0 on
    the present archive** (the 16 have no race entry), so today it prints nothing, and that is correct.
 
-##### 6.6.7.3 Surface 2 — what's at stake at the next race _(specified, not built)_
+##### 6.6.7.3 Surface 2 — what's at stake at the next race _(built 2026-12-30)_
 
 The forward-looking surface: what a fan wants to know before a race weekend. Each stake is
-`{ driver, outcome: 'win' | 'pole' | 'podium', record }` and a `(driver, outcome)` pair can carry
-several, ranked. The engine's Hungaroring output, for the record: *Albon wins → the first Thai win ever*;
-*Colapinto wins → the first Argentine win since Carlos Reutemann in 1981* (not the brief's
-"youngest Argentine winner" — the engine wins that argument); *Lawson wins → the first New Zealander
-since Denny Hulme, 1974*; *Alonso takes pole → the oldest polesitter since 2003*.
+`{ driver, outcome: 'win' | 'pole' | 'podium', record }`: what the engine would announce if that
+result came in. At the Hungaroring in July 2026, *Albon, with a win → the first Thai driver ever to
+win a Grand Prix*; *Colapinto → the first Argentine driver since Carlos Reutemann in 1981*;
+*Lawson → the first New Zealander since Denny Hulme in 1974*.
 
-- **A wall of drivers, not a table.** One plate per driver on the grid, `EntityPortrait` band shape
-  (16:9) across the top — 22 of 22 current drivers have a photograph — with the 3px identity bar, the
-  name in `--display-xs`, then up to three outcome lines, each a conditional in the voice of a
-  preview: `IF HE WINS` (`--text-2xs` caps) → *the first Thai driver ever to win a Grand Prix*, and a
-  **row-size `ReignTrack` in a third state: threatened** — the reign drawn solid to a **dashed** last
-  12px before the cap position, because the race has not happened. Plates sorted by their strongest
-  stake; 1 / 2 / 3 / 4 columns at 0 / 768 / 1024 / 1440.
-- **Drivers with nothing at stake** are listed, not dropped, in one line under the wall — *Nothing in
-  the record book turns on Sunday for …* — which needs the grid from the payload (§6.6.7.6).
-- **Between seasons** `atStake.race` is `null`: one sentence where the wall would be — *There is no
-  next race in the archive yet. The stakes return when the 2027 calendar arrives.* A designed state,
-  never an error.
+| Part | Spec |
+|---|---|
+| Head | `h2` *At stake at the Hungarian Grand Prix*; the lead says the date and **whose line-up was judged** — *… on 26 Jul 2026, judged on the line-up at Spa.* |
+| Wall | one plate a driver, 1 / 2 / 3 / 4 across at 0 / 768 / 1024 / 1440, biggest stake first. The first 8, then *Show all 18 drivers*: all 18 are 10,400px tall at 390 |
+| Plate | `EntityPortrait` band (16:9), the name (link) at `--display-xs`, up to three lines, and the photograph's credit on the plate's floor |
+| Line | the condition in `--text-2xs` caps — *With a win*, *With pole*, *With a podium*, always in that order — then the biggest record that result would take, who holds it now (`heldByLine`: *Held by*, because *Previously* is the past tense of a race not yet run), and the reign |
+| Track | `ReignTrack threatened`: solid, then dashed for the last 12px, because the race has not happened. The dashes never start before the reign does. **No track for something nobody has done** |
+| Under the wall | the drivers with no headline record in reach; what a pole counts, when a pole is shown; where partial data starts |
+
+- **No "if he wins".** The archive holds no pronoun for anybody, and *if Albon wins* needs a surname
+  this product never derives (*Zhou Guanyu*).
+- **"No headline record is in reach for …", never "nothing in the record book turns on it".** The
+  engine cuts at a significance threshold, so a smaller record can be in reach of any of them.
+- **A season's first race is judged on last season's grid**, because the archive has no entry list
+  until a race is run. The lead then adds *The 2027 line-ups are not in the archive yet.*
+- **Nobody is the first since themselves.** `recordClaim` drops the name when the last to do it was
+  the same driver: *the first Thai driver to finish on the podium since 2020*.
+- **Between seasons** `atStake.race` is `null` and the section is one sentence — *There is no next
+  race in the archive yet. The stakes return when the 2027 calendar arrives.* Never an error.
+
+**Seen in Chrome on 2026-12-30** on the July 2026 archive, which has a next race, at 390, 768, 1024
+and 1440, light and dark; and the between-seasons sentence on the 2026 R23 archive at 1440, light. **Not
+seen:** the wall for a season's first race, checked by its test and by the API on a scratch copy with
+one 2027 round. The band crop cuts some faces at the mouth (Lawson, Lindblad), as it does in the
+comparison tray (§7.17.2).
 
 ##### 6.6.7.4 Surface 3 — still standing _(built 2026-12-30)_
 
@@ -4178,18 +4190,18 @@ Alonso 2022, Antonelli 2025–26).
 |---|---|
 | Head | `h2` *Still standing* at `--display-sm`; the lead in `.records-lead` — *15 all-time records as they stand today. The longest-held has not changed hands for 76 years.* Both figures from the payload |
 | Panel, axis, row grid | the first section's, unchanged: `.reign-list-panel`, `ReignAxis`, `.reign-list-head` / `.reign-row` |
-| Claim | `standingClaim` — `recordClaim`, plus the number a tally stands at: *The most wins by any driver: 106.* The number is held to the word before it by a no-break space, because at 390px it dropped to a line alone |
+| Claim | `countedClaim` — `recordClaim`, plus the number a tally stands at: *The most wins by any driver: 106.* The number is held to the word before it by a no-break space, because at 390px it dropped to a line alone |
 | Holder line | the holder (link) · *held since 1951*, and everyone level with them · the predecessor (`displacedLine`) |
 | Bar | `mode="standing"` — solid, and **run into the cap with no gap**, because the reign has not ended. The cap is the colour of the team the holder took it with |
 | Figure | how long it has been held (`formatReign`, floored) over `2nd holder` at `--text-xs`. **A stack, not a wrap**: `11.7 years` is a few px wider than its column, and a wrapping row put the unit on a line of its own at 1440 |
-| Motion | G-35's bars and caps, from the right, started when the section scrolls in (`useStandingReigns`) |
+| Motion | G-35's bars and caps, from the right, started when the section scrolls in (`useReignReveal`) |
 
 - **"Held since", never "set in".** The race on a standing record is when the holder first took it and
   the value is what it stands at today: Fagioli took the oldest podium in May 1950 and was 53 years,
   22 days in July 1951.
 - **`2nd holder` counts drivers who held it outright**, once a race is over. A tally that has only
   ever been shared prints no order.
-- **A pole record says what it counts**, in the row: *Counts the fastest driver in qualifying, before
+- **A pole record says what it counts**, in the row: *A pole here counts the fastest driver in qualifying, before
   any grid penalty, so it can differ from the official record* (`DATABASE.md` trap 29). In the row
   and not under the list, for rule 2's reason.
 - Below 1024 the claim sits above the bar, never beside it.
@@ -4218,7 +4230,7 @@ sideways, and the bars grow from a fixed right edge once the section is reached.
 | race name | ✅ `race.name` on every race | the `h1` |
 | `round.race_number` (1159 for Spa) — an edition number for the dateline | ✗ | the dateline carries no `No. 1,159`; requested again |
 | a year the scope opened, for `first-ever` | ✗ (`racesWithout` instead) | `first-ever` draws no bar |
-| the current grid, so a driver with nothing at stake is still listed | ✗ | surface 2's "nothing at stake" line cannot be built from the payload |
+| the current grid, so a driver with nothing at stake is still listed | ✅ `atStake.grid` (2026-12-30) | — |
 | a circuit short name | ✗ | `CIRCUIT_SHORT` in `presenters.ts` |
 
 Unused for now and worth using later: `achievers` (*the youngest of 29 winners here*), `racesWithout`
@@ -5470,7 +5482,7 @@ once.
 
 `src/components/charts/ReignTrack.tsx`. One row of the 1950 → latest-race archive axis: the rail, an
 optional hatch, the reign and the cap (§6.6.7.0 tabulates the marks). Props: `start` (0…1 or `null`),
-`mode` (`reign` · `gap` · `first` · `standing`), `unrecordedUntil` (0…1 or `null`), `size` (`hero` · `row`),
+`mode` (`reign` · `gap` · `first` · `standing`), `unrecordedUntil` (0…1 or `null`), `size` (`hero` · `row`), `threatened`,
 `identity` (an identity token for the cap). `aria-hidden` — its owner says the reign in words.
 
 - **Positions are percentages of the track, and the track carries no horizontal padding.** This is
@@ -5484,7 +5496,8 @@ optional hatch, the reign and the cap (§6.6.7.0 tabulates the marks). Props: `s
 - **Heights:** hero 16px (< 768) / 24px, cap proud by 8px each side; row 8px, cap proud by 4px.
 - **Motion:** G-35 (`data-motion="reign-hero-bar"` / `"reign-bar"` / `"reign-cap"`).
 - **`standing`** (§6.6.7.4) is a reign that has not ended: solid, with no cap gap.
-- **Surface 2 adds one more mode, `threatened`** (§6.6.7.3). Nothing else about it changes.
+- **`threatened`** (§6.6.7.3) is a modifier and not a mode, because a reign and an absence can both be
+  at stake: the bar stops 12px short and `.reign-open` dashes the rest, never from before the start.
 
 ---
 
@@ -5966,3 +5979,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-09-12 | **§7.19 the team imagery layer, and §7.18 extended to three sets.** 11 of 214 teams have a car and 7 a mark, so the layer is **present or absent and has no placeholder** — the split from §7.17, whose monogram exists because the portrait slot is *structural* and always filled. A 2:1 plate drawn empty for the other 203 would announce a gap on 95% of the pages to decorate 5%. ⚠ The corollary is a layout rule: the masthead's second column is gated on a **predicate**, because a component returning `null` is still a real element and passing it unconditionally would squeeze 203 names into `1fr` of `1fr + 26rem` beside an empty column — invisible to jsdom. **The cars are a set where the portraits are a collection**: one photographer, one event, one angle, and every file exactly 2:1, so `--car-aspect: 2 / 1` crops nothing and `--car-crop: center` replaces the portrait layer's `top center`, which would cut a side-on car's tyres off. **`--mark-plate: #FFFFFF` is declared once and is theme-independent**, and that is measured rather than styled: all six mark SVGs use fixed fills not `currentColor` and several are solid black (invisible on dark), Red Bull's PNG is colour-type 2 with no `tRNS` chunk so it carries its own opaque white rectangle, and `invert()` is unavailable because it turns Haas's red cyan — altering a trademark. Marks are capped on **both** axes (160×28, auto sizes) rather than boxed, because the seven run 0.91:1 to **14.3:1** and a square would draw the Williams wordmark 4px tall; the same arithmetic is why there is no mark and no car in an index row. **The credits reader was drivers-only and the 11 cars are CC BY-SA 4.0**, so extending it was blocking rather than tidy: the panel is now `The imagery` — **40** images, **22** contributors, **7** licences, three sections, `Contributors` because six marks credit a team and not a photographer. **`licenceUrl` is nullable** (public domain has no deed) and renders as text; a test asserts no anchor in the panel lacks an `href`. §7.17's held surfaces are **wired**: the driver masthead portrait is the product's one `eager`/`fetchPriority=high` image with a visible credit line beside it, and the driver index rows carry photographs lazily. ⛔ **The first cut of the mark plate shipped collapsed** — `width/height: auto` under a `max-height` cap, inside a flex box, against two SVGs that declare a `viewBox` and no `width`/`height` and therefore have a min-content contribution of **zero**. Rishabh measured it at 0×0 in a 26×48 plate on `/teams/mclaren`; it is `PLAN.md`'s dock-rail rule — *a glyph is never a flexible box* — a second time, and the same family of error (an absolutely positioned replaced element given `inset` plus `auto` sizes, which CSS 2.2 §10.3.8 resolves from the intrinsic width while ignoring `right`) was sitting unseen in the credits panel's mark plate. Both fixed; `entity-page.css.test.ts` now asserts the **invariant** that every auto-width image rule in the file declares `flex: none`, rather than one check on one selector, because the failure is *partial* — the four marks that declare `width`/`height` rendered fine, so it presents as *"some logos work"*. **Measured: render-blocking CSS 21.29 → 21.53 KB / 25 (86.1%)**, initial JS 167.50 → 170.20 KB / 250 (68.1%). Suite **2565 tests / 107 files**; `npm run validate:palette` **PASS**, unchanged (§9.2.10). `entity-page.css.test.ts` is new and asserts rule bodies, which only became possible when `vite.config.ts`'s `test.css.include` gained the file — the item §7.17.2 reported and did not make; both of its headline assertions were proved to fail when what they assert is removed. **Untested by construction and listed in §7.19.8**: whether the car is centred in its plate, whether a white plate reads as a badge or a hole on the dark theme, whether the Williams wordmark is legible at 160×11, and whether the two-column masthead balances at 1024 | designer |
 | 2026-10-01 | **F8 — the record book.** New **§6.6.7** (`/records` as a live view onto the record engine: one archive axis on which every record is a distance; surface 1 *what the last race changed* built, surfaces 2 *at stake* and 3 *still standing* specified), new **§7.20 `ReignTrack`**, **G-35** (a reign reaches back, from the right, with the figure counting on the bar's own ease) and **G-36** (the reign readout, G-30's snap). **§2.3 amended**: `--display-3xl` gains a second and final user, the reign figure. **First route-scoped stylesheet** — `records.css` loads with its lazy chunk (2.49 KB gz), render-blocking CSS unchanged at 21.52 KB. No colour token added or changed → no §9 run; the cap uses the existing identity tokens | designer |
 | 2026-12-30 | **F8 surface 3 — still standing.** §6.6.7.4 rewritten from specification to what was built; `ReignTrack` gains `standing` (§7.20); G-35 gains a scroll-started form. Two figures the specification would have printed were wrong and were corrected at the source: the holder count was counted per driver read rather than per race (Alonso the 25th holder of the most starts, not the 11th), and a pole record did not say it counts the fastest qualifier. No colour token added or changed → no §9 run | main session |
+| 2026-12-30 | **F8 surface 2 — at stake.** §6.6.7.3 rewritten from specification to what was built; `ReignTrack` gains `threatened` (§7.20); the payload gains `atStake.grid` (§6.6.7.6). Three lines of the specification changed because they would have been wrong or unsupported: *if he wins*, *nothing in the record book turns on Sunday*, and a season-opener judged on last year's grid without saying so. No colour token added or changed → no §9 run | main session |

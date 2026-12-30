@@ -2,10 +2,11 @@ import { type CSSProperties, useId, useMemo } from 'react';
 import { Link } from 'react-router';
 import { ReignTrack } from '@/components/charts/ReignTrack';
 import { identityToken } from '@/lib/entityColor';
-import { useStandingReigns } from '@/lib/motion/records';
+import { useReignReveal } from '@/lib/motion/records';
 import {
   axisPosition,
   capitalise,
+  countedClaim,
   displacedLine,
   excludedNote,
   formatReign,
@@ -17,7 +18,6 @@ import {
   measureNote,
   noteSentence,
   rankStanding,
-  standingClaim,
   standingLead,
   yearOf,
 } from './presenters';
@@ -40,7 +40,7 @@ export interface StandingRecordsProps {
 export function StandingRecords({ records, asOf, excludedNoBirthDate }: StandingRecordsProps) {
   const headingId = useId();
   const ranked = useMemo(() => rankStanding(records), [records]);
-  const { scope } = useStandingReigns<HTMLElement>([asOf.year, asOf.round, ranked.length]);
+  const { scope } = useReignReveal<HTMLElement>([asOf.year, asOf.round, ranked.length]);
   if (ranked.length === 0) return null;
   const note = hasAgeRecord(ranked) ? excludedNote(excludedNoBirthDate) : null;
 
@@ -81,7 +81,7 @@ function StandingRow({ record, asOf }: { record: StandingRecord; asOf: RecordRac
   return (
     <li className="reign-row">
       <div className="reign-row-text">
-        <p className="reign-row-claim">{`${capitalise(standingClaim(record))}.`}</p>
+        <p className="reign-row-claim">{`${capitalise(countedClaim(record))}.`}</p>
         <p className="reign-row-meta">
           <Link className="reign-holder-link" to={`/drivers/${record.holder.ref}`}>
             {record.holder.name}

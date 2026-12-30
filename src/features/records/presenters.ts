@@ -3,6 +3,8 @@ import type {
   RecordRace,
   RecordRef,
   RecordScope,
+  RecordStake,
+  RecordsPayload,
   RecordValue,
   StandingRecord,
 } from './types';
@@ -212,7 +214,11 @@ export function recordClaim(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): s
         : `the first ${subject} ${verb} in the record since ${String(event.coverage.since)}`;
     case 'first-since': {
       if (event.displaced !== null) {
-        return `the first ${subject} ${verb} since ${event.displaced.holder.name} in ${String(yearOf(event.displaced.since))}`;
+        const { holder, since } = event.displaced;
+        /* The last to do it can be the driver themselves: *the first Thai driver … since Alexander
+         * Albon* is true of Albon and absurd. The year is the fact that is left. */
+        const by = holder.ref === event.holder.ref ? '' : `${holder.name} in `;
+        return `the first ${subject} ${verb} since ${by}${String(yearOf(since))}`;
       }
       if (event.gapYears !== undefined && asOf !== undefined) {
         return `the first ${subject} ${verb} since ${String(asOf.year - event.gapYears)}`;
@@ -454,8 +460,8 @@ export function rankStanding(records: readonly StandingRecord[]): StandingRecord
  * The claim, with the number a tally stands at. An age is already in `recordClaim`; a `most` is
  * only a claim about somebody until the count is beside it.
  */
-export function standingClaim(record: StandingRecord): string {
-  const claim = recordClaim(record);
+export function countedClaim(record: RecordEvent, asOf?: Pick<RaceRef, 'year'>): string {
+  const claim = recordClaim(record, asOf);
   /* A no-break space: at 390px `…since 2004: 70` left the number alone on the second line. */
   return record.value.count === undefined ? claim : `${claim}:\u00a0${String(record.value.count)}`;
 }
@@ -463,6 +469,13 @@ export function standingClaim(record: StandingRecord): string {
 /** How long the holder has had it, to the latest race. Floored by `formatReign`. */
 export function heldYears(record: StandingRecord, asOf: Pick<RaceRef, 'date'>): number {
   return Math.max(0, fractionalYear(asOf.date) - fractionalYear(record.race.date));
+}
+
+/** `Prost, Senna and Clark`. Everyone, always: a list cut short would hide a name. */
+function listNames(people: readonly Ref[]): string {
+  const names = people.map((person) => person.name);
+  const last = names.pop() ?? '';
+  return names.length === 0 ? last : `${names.join(', ')} and ${last}`;
 }
 
 /**
@@ -475,9 +488,7 @@ export function heldYears(record: StandingRecord, asOf: Pick<RaceRef, 'date'>): 
 export function heldSince(record: StandingRecord): string {
   const since = `held since ${String(yearOf(record.race.date))}`;
   if (record.coHolders.length === 0) return since;
-  const names = record.coHolders.map((holder) => holder.name);
-  const last = names.pop() ?? '';
-  return `${since}, level with ${names.length === 0 ? last : `${names.join(', ')} and ${last}`}`;
+  return `${since}, level with ${listNames(record.coHolders)}`;
 }
 
 export function ordinal(n: number): string {
@@ -499,7 +510,7 @@ export function holderOrder(record: StandingRecord): string | null {
  */
 export function measureNote(record: Pick<RecordEvent, 'achievement'>): string | null {
   return record.achievement === 'pole'
-    ? 'Counts the fastest driver in qualifying, before any grid penalty, so it can differ from the official record.'
+    ? 'A pole here counts the fastest driver in qualifying, before any grid penalty, so it can differ from the official record.'
     : null;
 }
 
@@ -510,4 +521,83 @@ export function standingLead(
   const one = records.length === 1;
   const { figure, unit } = formatReign(Math.max(...records.map((r) => heldYears(r, asOf))));
   return `${String(records.length)} all-time ${one ? 'record as it stands' : 'records as they stand'} today. The longest-held has not changed hands for ${figure} ${unit}.`;
+}
+
+/* ================================================================================ at stake */
+
+type Outcome = RecordStake['outcome'];
+
+/**
+ * The condition, in the order a fan ranks them. **No "if he wins"**: the archive holds no pronoun
+ * for anybody, and *if Albon wins* needs a surname this product never derives (*Zhou Guanyu*).
+ */
+const OUTCOME_LABEL: Record<Outcome, string> = {
+  win: 'With a win',
+  pole: 'With pole',
+  podium: 'With a podium',
+};
+const OUTCOMES: readonly Outcome[] = ['win', 'pole', 'podium'];
+
+export interface StakeCard {
+  driver: Ref;
+  team: Ref;
+  /** One line per result, in `OUTCOMES` order: the most significant record that result would take. */
+  lines: { label: string; record: RecordEvent }[];
+}
+
+/** One card per driver with something at stake, the driver with the most significant one first. */
+export function stakeCards(entries: readonly RecordStake[]): StakeCard[] {
+  const ranked = [...entries].sort((a, b) => b.record.significance - a.record.significance);
+  const drivers = [...new Set(ranked.map((entry) => entry.driver.ref))];
+  return drivers.flatMap((ref) => {
+    const own = ranked.filter((entry) => entry.driver.ref === ref);
+    const [first] = own;
+    if (first === undefined) return [];
+    const lines = OUTCOMES.flatMap((outcome) => {
+      const best = own.find((entry) => entry.outcome === outcome);
+      return best === undefined ? [] : [{ label: OUTCOME_LABEL[outcome], record: best.record }];
+    });
+    return [{ driver: first.driver, team: first.record.team, lines }];
+  });
+}
+
+/**
+ * Who holds it now — for a claim that does not already name them. `displacedLine` says *Previously*,
+ * which is the past tense of a race that has not been run.
+ */
+export function heldByLine(record: RecordEvent): string | null {
+  const holder = record.displaced;
+  if (holder === null || record.kind === 'first-since' || record.kind === 'equal') return null;
+  const base = `Held by ${holder.holder.name} since ${String(yearOf(holder.since))}`;
+  const age = formatAge(holder.value);
+  if (age !== null) return `${base}, aged ${age}.`;
+  return holder.value.count === undefined
+    ? `${base}.`
+    : `${base}, with ${String(holder.value.count)}.`;
+}
+
+/**
+ * ⚠ The stakes are judged on whoever was entered in the last race run. At a season's first race
+ * that is the previous year's grid, and somebody on it may have moved or left, so it is said.
+ */
+export function stakesLead(race: RaceRef, asOf: RaceRef, date: string): string {
+  const lead = `The biggest record each driver would take with a win, pole or a podium on ${date}, judged on the line-up at ${circuitShort(asOf.circuit)}.`;
+  return race.year === asOf.year
+    ? lead
+    : `${lead} The ${String(race.year)} line-ups are not in the archive yet.`;
+}
+
+/**
+ * The drivers with no card. **"No headline record", not "nothing in the record book"**: the engine
+ * cuts at a significance threshold, so a smaller record can be in reach of any of them.
+ */
+export function quietLine(stakes: RecordsPayload['atStake']): string | null {
+  const staked = new Set(stakes.entries.map((entry) => entry.driver.ref));
+  if (staked.size === 0) return 'No headline record is in reach for anybody on the grid.';
+  const quiet = stakes.grid.map((entry) => entry.driver).filter((d) => !staked.has(d.ref));
+  return quiet.length === 0 ? null : `No headline record is in reach for ${listNames(quiet)}.`;
+}
+
+export function noNextRace(asOf: Pick<RaceRef, 'year'>): string {
+  return `There is no next race in the archive yet. The stakes return when the ${String(asOf.year + 1)} calendar arrives.`;
 }

@@ -134,7 +134,7 @@ describe('the hero — the longest reign that ended', () => {
   it('credits the portrait beside it, because CC BY asks for visible attribution', () => {
     render(RECORDS_FIXTURE);
     expect(
-      screen.getByRole('button', { name: /Photograph of .* Open the imagery credits/ }),
+      within(news()).getByRole('button', { name: /Photograph of .* Open the imagery credits/ }),
     ).toBeTruthy();
   });
 
@@ -250,7 +250,7 @@ describe('modes the latest race does not exercise (§1.0b — the enum is the ch
   it('a windowed hero hatches what it cannot see', () => {
     const { container } = render({ ...RECORDS_FIXTURE, latest: [pick(POLE)] });
     expect(container.querySelector('.reign-hero .reign-unrecorded')).not.toBeNull();
-    expect(screen.getByRole('heading', { level: 3 }).textContent).not.toMatch(/\bever\b/);
+    expect(within(news()).getByRole('heading', { level: 3 }).textContent).not.toMatch(/\bever\b/);
   });
 });
 
@@ -292,13 +292,15 @@ describe('the states', () => {
   });
 });
 
-describe('the second section', () => {
-  it('follows the news with every all-time record still standing', () => {
+describe('the sections below the news', () => {
+  it('previews the next race, then lists every all-time record still standing', () => {
     render(RECORDS_FIXTURE);
     const standing = screen.getByRole('region', { name: 'Still standing' });
     expect(within(standing).getAllByRole('listitem')).toHaveLength(15);
-    expect(
-      news().compareDocumentPosition(standing) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const stakes = screen.getByRole('region', { name: 'At stake at the Hungarian Grand Prix' });
+    const follows = (a: HTMLElement, b: HTMLElement) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(news(), stakes)).toBe(true);
+    expect(follows(stakes, standing)).toBe(true);
   });
 });
