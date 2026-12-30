@@ -37,13 +37,13 @@ for the visual layer.
 └───────────────────────────┬──────────────────────────────────────────────┘
                             │  better-sqlite3, opened READONLY
 ┌───────────────────────────┴──────────────────────────────────────────────┐
-│  data/f1.db — SQLite, 66 MB, pre-seeded, gitignored, never written       │
+│  data/f1.db — SQLite, 70 MB, pre-seeded, gitignored, never written       │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Why a server at all
 
-The database is 66 MB. Shipping it to the browser (sql.js / wa-sqlite) is not viable on mobile
+The database is 70 MB. Shipping it to the browser (sql.js / wa-sqlite) is not viable on mobile
 data, and lap queries over 717k rows want a real query planner. The server exists solely to turn
 SQL into JSON.
 
@@ -283,7 +283,7 @@ same schemas.
 | `GET /api/seasons/:year/races/:round` | ✅ **F3** — round + circuit metadata, the weekend's session list, the full classification, and **two availability flags**. No `lap` access beyond one short-circuiting `EXISTS`, so the reduced page is cheap |
 | `GET /api/seasons/:year/races/:round/laps` | ✅ **F3** — per-driver lap traces (position + time, `isDeleted` **exposed, not filtered**) plus the session's pace summary. Fetched only when `availability.hasLapData` |
 | `GET /api/seasons/:year/races/:round/stints` | ✅ **F3** — pit stops + derived stint boundaries + the duration distribution. Fetched only when `availability.hasPitData` |
-| `GET /api/drivers` | ✅ **F7** — all **881** drivers: slug, name, `code` (null for 774), nationality, country code, the season span, and the **rankable career figures** — `races`, `starts`, `wins`, `podiums`, `championships`, `bestChampionshipPosition`. **No query parameters** — 22.6 KB gzipped, memoised, sorted and filtered client-side. `championships` is P1 in the **final** standing of a **complete** season, never a mid-season lead. **Gained `colorTeamRef` in F7** — most starts, ties to the most recent — because `/compare`'s picker has to make a bay recognisable before it is filled and cannot ask the comparison endpoint about a driver who is not in the comparison yet |
+| `GET /api/drivers` | ✅ **F7** — all **886** drivers: slug, name, `code` (null for 766), nationality, country code, the season span, and the **rankable career figures** — `races`, `starts`, `wins`, `podiums`, `championships`, `bestChampionshipPosition`. **No query parameters** — 22.6 KB gzipped, memoised, sorted and filtered client-side. `championships` is P1 in the **final** standing of a **complete** season, never a mid-season lead. **Gained `colorTeamRef` in F7** — most starts, ties to the most recent — because `/compare`'s picker has to make a bay recognisable before it is filled and cannot ask the comparison endpoint about a driver who is not in the comparison yet |
 | `GET /api/drivers/:reference` | ✅ **F4** — profile, career totals, season-by-season with every team of a split season, and one row per **race** (not per classification row) carrying grid, finish, qualifying position and places gained. DR-1 … DR-5. ⚠ **`gridVsFinish`, `qualifyingVsRace.meanDelta`, per-race `positionsGained` and season `bestFinish` all changed value on 2026-08-23** — they were measured against `session_entry.position` on unclassified rows, which is a retirement order (`DATABASE.md` trap 27). Senna's mean places gained moved from −4.99 to −0.30 |
 | `GET /api/teams` | ✅ **F7** — all **214** teams: slug, name, nationality, country code, the season span, and `races`, `wins`, `podiums`, `championships`, `bestChampionshipPosition`. 4.6 KB gzipped. Same conventions as the driver index; `podiums` counts **places** (a 1–2 is two) where the driver field counts races |
 | `GET /api/teams/:reference` | ✅ **F5** — profile, honours, and one row per season with the constructors' standing, the lineup and the intra-team race-points split. CN-1 … CN-4 |

@@ -100,7 +100,7 @@ Do not reinstate this, and do not raise it at a gate.
 
 ### 4.2 The database is an input, never an artefact
 
-- `data/f1.db` (~66 MB) is **gitignored**. Never commit it or any raw seed file.
+- `data/f1.db` (~70 MB) is **gitignored**. Never commit it or any raw seed file.
 - A fresh clone has no database. The missing-DB case must give a clear actionable error.
 - Opened **read-only**. The application never writes. Any write path is a defect.
 - `private/` holds local-only seed tooling and notes — **gitignored, never committed**.
@@ -119,10 +119,10 @@ Full list: `docs/DATABASE.md` §7 — **27 traps as of 2026-08-23, and the count
 | Trap | Rule |
 |---|---|
 | `session.has_time_data` is **unreliable in both directions** | Test for the existence of `lap` rows instead — never gate on the flag |
-| **Practice data is empty** | 423 FP1 sessions hold 698 entries total, no times. **Do not build practice features.** |
+| **Practice data is empty** | 423 FP1 sessions hold 982 entries total, no session times; lap times exist for 2025 and 2026 only. **Do not build practice features.** |
 | **Points are not summable across eras** | 24 point systems; some eras counted only best-N results. Read `driver_championship`, or use rate metrics. Summing raw points is a **defect**. |
 | `position IS NULL` ≠ DNF | Use `is_classified` / the `status` enum (decoded in `DATABASE.md` §3) |
-| `lap` has **717,764 rows** | Every query bounded by session/driver/lap range |
+| `lap` has **756,296 rows** | Every query bounded by session/driver/lap range |
 | Invalidated laps | `AND l.is_deleted = 0` in every pace metric |
 | `base_team` and `penalty` are **empty** | No lineage or penalty features |
 | 202 of 214 teams have **no brand colour** | Fallback ramp required |
@@ -160,7 +160,7 @@ Also binding:
 |---|---|
 | Node | ✅ **22 LTS installed — `v22.23.2`** (Latest LTS Jod), npm 10.9.8, `nvm alias default 22.23.2` set. Floor is `>=22.22.0` (`ARCHITECTURE.md` §2.1). `better-sqlite3@12.11.1` builds and loads on it; `npm audit` → **0 vulnerabilities**. Ignore `/opt/homebrew/opt/node@22` — that keg is **mislabelled and contains v23.7.0**. **`better-sqlite3` remains the specced driver**; `node:sqlite` is a recorded future consideration only, deliberately not acted on in F0 (§10 #16) |
 | ⚠️ **Node in agent shells — CHECK, don't assume** | **Run `node -v` first.** If it reports `v22.x`, you are fine. If it reports `v20.18.2`, this session inherited a PATH pinning `~/.nvm/versions/node/v20.18.2/bin` from before the install, and **every agent touching `node`/`npm` must first run:** `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 22.23.2`. Never conclude from a bare `node -v` that Node 22 is missing — it is installed (verified 2026-08-04). A Claude Code restart normally fixes this, since it re-inherits PATH from an interactive shell, where `default -> 22.23.2` applies. The `.nvmrc` that F0 T1 commits helps humans but does **not** auto-switch a non-interactive shell — which is why T1 asserting `node -v ≥ v22.22.0` and **stopping** is load-bearing, not ceremonial |
-| Database | ✅ `data/f1.db` present — 19 tables, 717,764 laps, results through **2026 R10** |
+| Database | ✅ `data/f1.db` present — 19 tables, 756,296 laps, results through **2026 R23**, the finale (dump of 2026-12-11) |
 | Git remote | `github.com/rishabhpreethan/f1-analytics` — **public** |
 | GitHub auth | must be active as `rishabhpreethan`; the `rishabh-zupple` account has read-only access here |
 | **Playwright MCP** | ✅ registered (local project scope), and **available to the main session only.** Its tools are **not propagated into subagent tool sets** — a `designer` run confirmed this: its deferred-tool list held only `WebFetch`/`WebSearch`, and six `ToolSearch` variations returned nothing. So **an agent cannot screenshot anything.** If a visual check is needed, the main session drives the browser, or Rishabh looks. Do not re-add the server; it is registered and connected. |
@@ -226,10 +226,10 @@ The upstream-attribution constraint was **removed** 2026-08-04 — §4.1 is a to
 it, re-extend the blocklist, or raise it. Reasoning for any older decision is in
 `docs/archive/PLAN-F0-archive.md`; read a section, never the file.
 
-**2026 has 22 numbered rounds, not 24** — 24 calendar rows, 2 cancelled carrying `number IS NULL`
-(Bahrain 2026-04-12, Saudi Arabian 2026-04-19). A season's round count is `max(number)`, **never
-`count(*)`** (`docs/DATABASE.md` trap 15). ✅ **Corrected in the docs 2026-08-06** and verified by query;
-the code was always right. Do not "correct" it back.
+**2026 has 23 numbered rounds, not 24** — 24 calendar rows, 1 cancelled carrying `number IS NULL`
+(Saudi Arabian 2026-04-19). A season's round count is `max(number)`, **never `count(*)`**
+(`docs/DATABASE.md` trap 15). It read 22 until the refresh of 2026-12-30: Bahrain, cancelled in April,
+was run at Sepang on 4 October as round 16. Verified by query. Do not "correct" it back.
 
 Still open: team logos where brand colours collide is an accepted idea for F1.
 

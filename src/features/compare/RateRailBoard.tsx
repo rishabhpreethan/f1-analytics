@@ -215,8 +215,8 @@ export function RateRailBoard({ entities, channels }: RateRailBoardProps) {
             <strong>No total appears on this page.</strong> The championship has run under 24
             different points systems and six eras counted only a driver&rsquo;s best results, so a
             career points figure is not one quantity. A season also grew from 8.4 rounds in the
-            1950s to 21.9 in the 2020s, which makes a win count a measure of opportunity before it
-            is a measure of a driver.
+            1950s to 22 in the 2020s, which makes a win count a measure of opportunity before it is
+            a measure of a driver.
           </span>
         </li>
         <li className="season-note">

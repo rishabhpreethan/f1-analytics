@@ -50,7 +50,7 @@ export function DriverPage({ driver, pending, error, onRetry }: DriverPageProps)
       {error?.code === 'NOT_FOUND' ? (
         <StateCard icon={<Users />} tone="neutral" as="h2" title="No such driver" code="NOT_FOUND">
           <p>
-            There is no driver at this address. The record holds 881 drivers from 1950 onwards, and
+            There is no driver at this address. The record holds 886 drivers from 1950 onwards, and
             a driver is addressed by their reference — the same slug that appears in a race
             classification link.
           </p>

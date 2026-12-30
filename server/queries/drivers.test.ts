@@ -505,9 +505,9 @@ describe('buildSeasons — DR-3, and the mid-season team change', () => {
   });
 
   /**
-   * The gate that is live rather than defensive. This dataset's 2026 snapshot ranks a
-   * leader first with 12 of 22 rounds unrun; without the completeness test that leader
-   * would hold a championship on the profile page.
+   * The gate matters for most of every year. A snapshot taken mid-season ranks a leader
+   * first with rounds still to run; without the completeness test that leader would hold a
+   * championship on the profile page.
    */
   it('awards a title only when the season is complete', () => {
     const complete = buildSeasons(
@@ -582,8 +582,8 @@ describe.skipIf(!hasDatabase)('driver queries against the live database', () => 
     ['clark', { races: 72, starts: 72, wins: 25, podiums: 32, championships: 2 }],
     ['ascari', { races: 32, starts: 32, wins: 13, podiums: 17, championships: 2 }],
     ['michael_schumacher', { races: 308, starts: 307, wins: 91, podiums: 155, championships: 7 }],
-    ['hamilton', { races: 390, starts: 390, wins: 106, podiums: 207, championships: 7 }],
-    ['max_verstappen', { races: 243, starts: 243, wins: 71, podiums: 130, championships: 4 }],
+    ['hamilton', { races: 403, starts: 403, wins: 106, podiums: 209, championships: 7 }],
+    ['max_verstappen', { races: 256, starts: 256, wins: 76, podiums: 141, championships: 4 }],
   ])('%s matches the record', (ref, expected) => {
     const totals = readDriver(ref)?.totals;
     expect(totals).toMatchObject(expected);
@@ -653,8 +653,8 @@ describe.skipIf(!hasDatabase)('driver queries against the live database', () => 
    * which is the partition the caption depends on.
    */
   it.each([
-    ['max_verstappen', { racesCounted: 210, unclassified: 33, mean: 1.2238, races: 243 }],
-    ['hamilton', { racesCounted: 358, unclassified: 32, mean: 0.7626, races: 390 }],
+    ['max_verstappen', { racesCounted: 222, unclassified: 34, mean: 1.3288, races: 256 }],
+    ['hamilton', { racesCounted: 370, unclassified: 33, mean: 0.773, races: 403 }],
     ['senna', { racesCounted: 108, unclassified: 53, mean: -0.2963, races: 161 }],
     ['fangio', { racesCounted: 41, unclassified: 10, mean: 0.4878, races: 51 }],
   ])('%s gains places over classified finishes only', (ref, expected) => {
@@ -720,30 +720,18 @@ describe.skipIf(!hasDatabase)('driver queries against the live database', () => 
   });
 
   /**
-   * The completeness gate, against the live in-progress season rather than a fixture.
-   * Whoever leads 2026 after round 10 of 22 must not hold a championship.
+   * The gate opening. Its closed half — a leader mid-season holds nothing — is
+   * `partRunSeason.test.ts`, because the live data does not always hold a season in progress.
    */
-  it('does not crown the leader of the season in progress', () => {
-    const leaders = getDb()
-      .prepare(
-        `WITH last_snapshot AS (
-           SELECT year, max(round_number * 1000 + session_number) AS k
-           FROM driver_championship GROUP BY year)
-         SELECT d.reference AS ref, dc.year AS year
-         FROM driver_championship dc
-         JOIN last_snapshot ls ON ls.year = dc.year
-           AND (dc.round_number * 1000 + dc.session_number) = ls.k
-         JOIN driver d ON d.id = dc.driver_id
-         WHERE dc.position = 1 AND dc.year = (SELECT max(year) FROM driver_championship)`,
-      )
-      .all() as { ref: string; year: number }[];
-    expect(leaders.length).toBeGreaterThan(0);
-    for (const leader of leaders) {
-      const season = readDriver(leader.ref)?.seasons.find((row) => row.year === leader.year);
-      expect(season?.position).toBe(1);
-      // The season is in progress, so the standing is real and the title is not.
-      if (season?.isSeasonComplete === false) expect(season.isChampion).toBe(false);
-    }
+  it('crowns the leader of the last season once it is over', () => {
+    const antonelli = readDriver('antonelli');
+    expect(antonelli?.seasons.find((row) => row.year === 2026)).toMatchObject({
+      position: 1,
+      points: 442,
+      isSeasonComplete: true,
+      isChampion: true,
+    });
+    expect(antonelli?.totals.championships).toBe(1);
   });
 
   it('produces a payload that passes its own schema for a spread of eras', () => {

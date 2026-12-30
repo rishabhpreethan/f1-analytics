@@ -289,15 +289,15 @@ describe.skipIf(!hasDatabase)('server/queries/seasons — against the data', () 
     expect(seasons.at(-1)?.year).toBe(1950);
   });
 
-  /** REQUIREMENTS.md §2.2 / §2.5, and trap 15: 24 round rows, 22 numbered. */
-  it('counts 2026 as 22 rounds, 10 complete, 2 cancelled — never count(*)', () => {
+  /** REQUIREMENTS.md §2.2 / §2.5, and trap 15: 24 round rows, 23 numbered. */
+  it('counts 2026 as 23 rounds, all complete, 1 cancelled — never count(*)', () => {
     const season = readSeasonList().seasons.find((s) => s.year === 2026);
     expect(season).toEqual({
       year: 2026,
-      rounds: 22,
-      completedRounds: 10,
-      cancelledRounds: 2,
-      isComplete: false,
+      rounds: 23,
+      completedRounds: 23,
+      cancelledRounds: 1,
+      isComplete: true,
       hasTeamStandings: true,
     });
   });
@@ -433,24 +433,21 @@ describe.skipIf(!hasDatabase)('server/queries/seasons — against the data', () 
     expect(shared).toEqual(['1951 R4', '1956 R1', '1957 R5']);
   });
 
-  it('separates the two cancelled 2026 rounds from the numbered calendar', () => {
+  it('separates the cancelled 2026 round from the numbered calendar', () => {
     const season = readSeason(2026);
-    expect(season?.rounds).toHaveLength(22);
-    expect(season?.cancelledRounds.map((r) => r.name)).toEqual([
-      'Bahrain Grand Prix',
-      'Saudi Arabian Grand Prix',
-    ]);
-    expect(season?.rounds.some((r) => r.name === 'Bahrain Grand Prix')).toBe(false);
+    expect(season?.rounds).toHaveLength(23);
+    expect(season?.cancelledRounds.map((r) => r.name)).toEqual(['Saudi Arabian Grand Prix']);
+    expect(season?.rounds.some((r) => r.name === 'Saudi Arabian Grand Prix')).toBe(false);
   });
 
-  it('renders a future round as scheduled, not as missing data', () => {
-    const round11 = readSeason(2026)?.rounds.find((r) => r.round === 11);
-    expect(round11).toMatchObject({
-      name: 'Hungarian Grand Prix',
-      hasResults: false,
-      hasLapData: false,
-      winners: [],
-    });
+  /**
+   * A cancelled round can come back. Bahrain was cancelled in April and run in October at
+   * Sepang, which moved every later round up one — so a 2026 round number noted before the
+   * refresh of 2026-12-11 may now name a different race.
+   */
+  it('gives the rescheduled Bahrain Grand Prix round 16, at Sepang', () => {
+    const round16 = readSeason(2026)?.rounds.find((r) => r.round === 16);
+    expect(round16).toMatchObject({ date: '2026-10-04', circuitRef: 'sepang', hasResults: true });
   });
 
   /** Trap 1: 0 of the 484 races before 1990 have lap rows, whatever the flag says. */
@@ -469,7 +466,7 @@ describe.skipIf(!hasDatabase)('server/queries/seasons — against the data', () 
       readSeason(2026)
         ?.rounds.filter((r) => r.hasSprint)
         .map((r) => r.round),
-    ).toEqual([2, 4, 5, 9, 12, 16]);
+    ).toEqual([2, 4, 5, 9, 12, 17]);
     expect(readSeason(2020)?.rounds.some((r) => r.hasSprint)).toBe(false);
   });
 
@@ -490,7 +487,9 @@ describe.skipIf(!hasDatabase)('server/queries/seasons — against the data', () 
   it('gives one progression point per round, not one per session', () => {
     const progression = readStandingsProgression(2026);
     // 2026 writes a snapshot after Q1, Q2, Q3 and the race. One round, one point.
-    expect(progression?.rounds.map((r) => r.round)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(progression?.rounds.map((r) => r.round)).toEqual(
+      Array.from({ length: 23 }, (_, index) => index + 1),
+    );
     for (const driver of progression?.drivers ?? []) {
       const rounds = driver.progression.map((p) => p.round);
       expect(new Set(rounds).size).toBe(rounds.length);
@@ -507,12 +506,6 @@ describe.skipIf(!hasDatabase)('server/queries/seasons — against the data', () 
         }
       }
     }
-  });
-
-  it('stops the progression at the last completed round of a season in progress', () => {
-    const progression = readStandingsProgression(2026);
-    expect(progression?.rounds.at(-1)?.round).toBe(10);
-    expect(progression?.rounds.at(-1)?.name).toBe('Belgian Grand Prix');
   });
 
   it('has no team progression before 1958 and some in 1958', () => {
