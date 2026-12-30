@@ -1,4 +1,11 @@
-import type { RecordEvent, RecordRace, RecordRef, RecordScope, RecordValue } from './types';
+import type {
+  RecordEvent,
+  RecordRace,
+  RecordRef,
+  RecordScope,
+  RecordValue,
+  StandingRecord,
+} from './types';
 
 type RaceRef = RecordRace;
 type Ref = RecordRef;
@@ -434,4 +441,73 @@ export function cutNote(counts: LatestCounts): string | null {
 /** Most significant first — the engine's order, made explicit so a payload's order is not trusted. */
 export function rankLatest(events: readonly RecordEvent[]): RecordEvent[] {
   return [...events].sort((a, b) => b.significance - a.significance);
+}
+
+/* ============================================================================ still standing */
+
+/** Longest-held first — the payload's order, made explicit so it is not trusted. */
+export function rankStanding(records: readonly StandingRecord[]): StandingRecord[] {
+  return [...records].sort((a, b) => a.race.date.localeCompare(b.race.date));
+}
+
+/**
+ * The claim, with the number a tally stands at. An age is already in `recordClaim`; a `most` is
+ * only a claim about somebody until the count is beside it.
+ */
+export function standingClaim(record: StandingRecord): string {
+  const claim = recordClaim(record);
+  /* A no-break space: at 390px `…since 2004: 70` left the number alone on the second line. */
+  return record.value.count === undefined ? claim : `${claim}:\u00a0${String(record.value.count)}`;
+}
+
+/** How long the holder has had it, to the latest race. Floored by `formatReign`. */
+export function heldYears(record: StandingRecord, asOf: Pick<RaceRef, 'date'>): number {
+  return Math.max(0, fractionalYear(asOf.date) - fractionalYear(record.race.date));
+}
+
+/**
+ * `held since 1951`, and everyone level with the holder.
+ *
+ * ⚠ **"Held since", never "set in".** The race on a standing record is when the holder first took
+ * it and the value is what it stands at today, and the two are usually different days: Fagioli took
+ * the oldest podium in May 1950 and was 53 years, 22 days in July 1951.
+ */
+export function heldSince(record: StandingRecord): string {
+  const since = `held since ${String(yearOf(record.race.date))}`;
+  if (record.coHolders.length === 0) return since;
+  const names = record.coHolders.map((holder) => holder.name);
+  const last = names.pop() ?? '';
+  return `${since}, level with ${names.length === 0 ? last : `${names.join(', ')} and ${last}`}`;
+}
+
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  const suffix = teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${String(n)}${suffix}`;
+}
+
+/** `null` for a tally that has only ever been shared: nobody has held it, so nobody is first. */
+export function holderOrder(record: StandingRecord): string | null {
+  return record.lineageLength === 0 ? null : `${ordinal(record.lineageLength)} holder`;
+}
+
+/**
+ * What the archive counts, where the sport counts something else. A pole here is the fastest
+ * driver in qualifying; the official one goes to whoever is given first place on the grid. At
+ * Monaco in 2012 those were Schumacher and Webber, and Hamilton's total is 108 here against an
+ * official 105. Printed in the row, because a footnote is read after the claim is believed.
+ */
+export function measureNote(record: Pick<RecordEvent, 'achievement'>): string | null {
+  return record.achievement === 'pole'
+    ? 'Counts the fastest driver in qualifying, before any grid penalty, so it can differ from the official record.'
+    : null;
+}
+
+export function standingLead(
+  records: readonly StandingRecord[],
+  asOf: Pick<RaceRef, 'date'>,
+): string {
+  const one = records.length === 1;
+  const { figure, unit } = formatReign(Math.max(...records.map((r) => heldYears(r, asOf))));
+  return `${String(records.length)} all-time ${one ? 'record as it stands' : 'records as they stand'} today. The longest-held has not changed hands for ${figure} ${unit}.`;
 }

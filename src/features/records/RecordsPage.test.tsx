@@ -54,6 +54,9 @@ const render = (
 
 afterEach(cleanup);
 
+/** The first section. The page has two lists, and these tests are about the news. */
+const news = () => screen.getByRole('region', { name: 'What the Belgian Grand Prix changed' });
+
 const ASCARI = '2026-10:antonelli:win:first-since:nat=Italian|circuit=spa';
 const POLE = '2026-10:antonelli:pole:youngest:circuit=spa';
 const pick = (id: string) => LATEST_FIXTURE.find((event) => event.id === id) as RecordEvent;
@@ -149,7 +152,7 @@ describe('the hero — the longest reign that ended', () => {
 describe('the list — every other record, on the same axis', () => {
   it('lists the rest in significance order, each as a sentence', () => {
     render(RECORDS_FIXTURE);
-    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    const items = within(within(news()).getByRole('list')).getAllByRole('listitem');
     expect(items).toHaveLength(5);
     expect(items[0]?.textContent).toMatch(
       /^The youngest driver ever to win at Spa, aged 19 years, 328 days\./,
@@ -164,8 +167,8 @@ describe('the list — every other record, on the same axis', () => {
   });
 
   it('colours each cap by that row’s own holder — Hamilton’s Ferrari, Lindblad’s RB', () => {
-    const { container } = render(RECORDS_FIXTURE);
-    const identities = [...container.querySelectorAll<HTMLElement>('.reign-row .reign-track')].map(
+    render(RECORDS_FIXTURE);
+    const identities = [...news().querySelectorAll<HTMLElement>('.reign-row .reign-track')].map(
       (track) => track.style.getPropertyValue('--identity'),
     );
     expect(identities).toContain('var(--team-ferrari)');
@@ -173,8 +176,8 @@ describe('the list — every other record, on the same axis', () => {
   });
 
   it('draws one row bar per record', () => {
-    const { container } = render(RECORDS_FIXTURE);
-    expect(container.querySelectorAll(`[data-motion="${REIGN_BAR_ATTR}"]`)).toHaveLength(5);
+    render(RECORDS_FIXTURE);
+    expect(news().querySelectorAll(`[data-motion="${REIGN_BAR_ATTR}"]`)).toHaveLength(5);
   });
 
   it('hatches what the real windowed pole record cannot see, and says why (rule 2)', () => {
@@ -200,7 +203,7 @@ describe('the list — every other record, on the same axis', () => {
   it('states a no-birth-date exclusion when there is one and an age record is shown (rule 3)', () => {
     render({ ...RECORDS_FIXTURE, excludedNoBirthDate: 16 });
     expect(
-      screen.getByText(
+      within(news()).getByText(
         '16 drivers have no recorded date of birth, so no youngest or oldest record can include them.',
       ),
     ).toBeTruthy();
@@ -218,9 +221,9 @@ describe('the list — every other record, on the same axis', () => {
       significance: 10 - index / 10,
     }));
     render({ ...RECORDS_FIXTURE, latest: [pick(ASCARI), ...many] });
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(within(news()).getByRole('list')).getAllByRole('listitem')).toHaveLength(6);
     await userEvent.click(screen.getByRole('button', { name: 'Show all 13 records from Spa' }));
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(12);
+    expect(within(within(news()).getByRole('list')).getAllByRole('listitem')).toHaveLength(12);
   });
 });
 
@@ -261,7 +264,7 @@ describe('the states', () => {
     expect(screen.getAllByText('Nothing in the record book moved at Spa.').length).toBeGreaterThan(
       0,
     );
-    expect(screen.queryByRole('list')).toBeNull();
+    expect(within(news()).queryByRole('list')).toBeNull();
   });
 
   it('a race whose records all fell below the threshold says so, rather than "nothing moved"', () => {
@@ -286,5 +289,16 @@ describe('the states', () => {
     expect(screen.getByText('INTERNAL')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /Try again/ }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the second section', () => {
+  it('follows the news with every all-time record still standing', () => {
+    render(RECORDS_FIXTURE);
+    const standing = screen.getByRole('region', { name: 'Still standing' });
+    expect(within(standing).getAllByRole('listitem')).toHaveLength(15);
+    expect(
+      news().compareDocumentPosition(standing) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

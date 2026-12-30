@@ -15,9 +15,10 @@ import { REIGN_BAR_ATTR, REIGN_CAP_ATTR, REIGN_HERO_BAR_ATTR } from '@/lib/motio
  *    holder's mark stood (`reign`); **outlined** when what stood was an *absence* — nobody did it
  *    for N years (`gap`), or nobody ever had (`first`). Solid and outline are the monochrome
  *    system's two weights (§3.6.1), so the distinction needs no colour and survives every CVD
- *    simulation by construction.
+ *    simulation by construction. A record that still **stands** (`standing`) is a reign with no
+ *    end: solid, and run into the cap with no gap between them.
  *  - **the cap** — a short vertical bar at the right edge, in the **new** holder's identity colour.
- *    It is where the reign ended, and it is the only hue on the track: colour beside a name (the
+ *    It is where the reign ended — or, for a standing record, who holds it now — and the only hue on the track: colour beside a name (the
  *    holder is named directly above it), which is the one role §3.3a.1 lets a brand colour have.
  *
  * And, for a windowed record, **the unrecorded span** — a hatch from 1950 to the window's start.
@@ -36,7 +37,7 @@ import { REIGN_BAR_ATTR, REIGN_CAP_ATTR, REIGN_HERO_BAR_ATTR } from '@/lib/motio
 export interface ReignTrackProps {
   /** 0…1 along the archive axis, or `null` for a reign the record cannot draw. */
   start: number | null;
-  mode: 'reign' | 'gap' | 'first';
+  mode: 'reign' | 'gap' | 'first' | 'standing';
   /** 0…1 — where a windowed record's coverage begins. `null` = the whole archive is recorded. */
   unrecordedUntil?: number | null;
   size: 'hero' | 'row';

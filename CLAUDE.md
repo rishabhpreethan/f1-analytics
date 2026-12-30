@@ -114,7 +114,7 @@ deliberate security posture (`ARCHITECTURE.md` §7), not an omission.
 
 ## 5. Data traps that cause silent, shipped bugs
 
-Full list: `docs/DATABASE.md` §7 — **27 traps as of 2026-08-23, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
+Full list: `docs/DATABASE.md` §7 — **29 traps as of 2026-12-30, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
 
 | Trap | Rule |
 |---|---|
@@ -193,7 +193,7 @@ misled an agent once, and this section has since gone stale twice more.*
 
 ### ➡️ Open work
 
-1. **`docs/DATABASE.md` §7 holds 27 traps.** Never trust a count quoted outside that table.
+1. **`docs/DATABASE.md` §7 holds 29 traps.** Never trust a count quoted outside that table.
 2. **CR-004 is half-solved and must not be marked done.** Each colliding pair has exactly one team
    mark — Haas but not Cadillac, Alpine but not RB. Ferrari, Cadillac, Aston Martin and Racing Bulls
    have no free logo; those four are above the threshold of originality or too new.

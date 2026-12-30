@@ -1,4 +1,4 @@
-import { gsap } from './gsap';
+import { gsap, ScrollTrigger } from './gsap';
 import { staggerAmount } from './scroll';
 import { dur, ease, stagger } from './tokens';
 import { useMotion, type MotionHandle } from './useMotion';
@@ -46,6 +46,19 @@ const sel = (value: string) => `[data-motion="${value}"]`;
 
 /** The cap, bar and count share a start; the bar starts a beat after the cap has landed. */
 export const REIGN_BAR_DELAY = 0.08;
+
+/** A list's bars reaching back from now — G-27's terms, from the right. */
+const reignGrowth = (count: number) => ({
+  scaleX: 0,
+  transformOrigin: 'right',
+  duration: dur.chart,
+  ease: ease.mech,
+  stagger: {
+    each: stagger.bar.each,
+    from: stagger.bar.from,
+    amount: staggerAmount(count, stagger.bar.each),
+  },
+});
 
 export function useReignMount<T extends HTMLElement = HTMLElement>(
   deps: React.DependencyList,
@@ -112,23 +125,39 @@ export function useReignMount<T extends HTMLElement = HTMLElement>(
       }
 
       if (bars.length > 0) {
-        tl.from(
-          bars,
-          {
-            scaleX: 0,
-            transformOrigin: 'right',
-            duration: dur.chart,
-            ease: ease.mech,
-            stagger: {
-              each: stagger.bar.each,
-              from: stagger.bar.from,
-              amount: staggerAmount(bars.length, stagger.bar.each),
-            },
-          },
-          REIGN_BAR_DELAY + dur.base,
-        );
+        tl.from(bars, reignGrowth(bars.length), REIGN_BAR_DELAY + dur.base);
       }
 
+      return undefined;
+    },
+  });
+}
+
+/**
+ * **G-35 below the fold — the records still standing.** The list's bars and caps on G-35's terms,
+ * started when the section scrolls in rather than on mount: this list is a screen or more down, so
+ * a mount animation would be over before anybody saw it (§4.6.1 rule 2 bars a trigger only from
+ * what is on screen at first paint). `'top 88%'`, once, as `useAxisAnchoredBars`.
+ *
+ * Still from the right. These reigns have not ended, so *now* is where every one of them touches.
+ */
+export function useStandingReigns<T extends HTMLElement = HTMLElement>(
+  deps: React.DependencyList,
+): MotionHandle<T> {
+  return useMotion<T>({
+    deps,
+    animate: ({ root, q, tl }) => {
+      const caps = q(sel(REIGN_CAP_ATTR));
+      const bars = q(sel(REIGN_BAR_ATTR));
+      if (bars.length === 0) return undefined;
+
+      tl.from(
+        caps,
+        { scaleY: 0, transformOrigin: 'center', duration: dur.fast, ease: ease.enter },
+        0,
+      );
+      tl.from(bars, reignGrowth(bars.length), REIGN_BAR_DELAY);
+      ScrollTrigger.create({ trigger: root, start: 'top 88%', once: true, animation: tl });
       return undefined;
     },
   });

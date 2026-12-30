@@ -120,6 +120,29 @@
     }
   }
 
+  /* The second section's heading. The first has none on screen: the masthead is its heading. */
+  .records-section-head {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 2);
+  }
+
+  .records-section-title {
+    margin: 0;
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    font-size: var(--text-display-sm);
+    font-stretch: var(--font-stretch-display);
+    font-weight: 700;
+    line-height: var(--text-display-sm--line-height);
+  }
+
+  .records-standing {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 6);
+  }
+
   .records-latest {
     display: flex;
     flex-direction: column;
@@ -454,6 +477,11 @@
     background-color: transparent;
   }
 
+  /* A record still standing has no end, so nothing is kept clear: it runs into the cap. */
+  .reign-bar[data-mode='standing'] {
+    right: var(--reign-cap-w);
+  }
+
   /* Where the reign ended, in the new holder's colour — beside the name above it (§3.3a.1). */
   .reign-cap {
     position: absolute;
@@ -743,6 +771,20 @@
     color: var(--ink-primary);
     font-size: var(--text-display-xs);
     line-height: var(--text-display-xs--line-height);
+  }
+
+  /* A standing row's figure over `2nd holder`. A stack, not a wrap: `11.7 years` is wider than the
+   * column by a few px, and a wrapping row breaks the unit onto a line of its own. */
+  .reign-row-held {
+    grid-area: fig;
+  }
+
+  .reign-row-order {
+    margin: 0;
+    color: var(--ink-tertiary);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    text-align: right;
   }
 
   .reign-row-unit {

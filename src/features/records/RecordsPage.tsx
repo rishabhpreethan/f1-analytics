@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { formatIsoDate } from '@/lib/format';
 import { LatestRecords } from './LatestRecords';
 import { latestLead, raceTitle } from './presenters';
+import { StandingRecords } from './StandingRecords';
 import type { RecordsPayload } from './types';
 
 /**
@@ -94,6 +95,12 @@ export function RecordsPage({ data, pending, error, onRetry }: RecordsPageProps)
         asOf={asOf}
         excludedNoBirthDate={data.excludedNoBirthDate}
         counts={data.latestCounts}
+      />
+
+      <StandingRecords
+        records={data.standing}
+        asOf={asOf}
+        excludedNoBirthDate={data.excludedNoBirthDate}
       />
     </div>
   );
