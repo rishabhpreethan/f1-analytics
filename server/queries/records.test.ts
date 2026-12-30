@@ -271,4 +271,23 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
     }
     expect(payload.standing).toHaveLength(15);
   });
+
+  /*
+   * Counted outside the engine, by walking the result rows and asking who was alone at the top
+   * after each race. When
+   * somebody takes one of these records the figure for it goes up by one.
+   */
+  it('counts the holders of a record as an independent walk of the results does', () => {
+    const holders = (kind: string, achievement: string) =>
+      readRecords().standing.find((s) => s.kind === kind && s.achievement === achievement)
+        ?.lineageLength;
+    expect(holders('oldest', 'podium')).toBe(1); // Fagioli, from the first race
+    expect(holders('oldest', 'win')).toBe(2); // Farina, Fagioli
+    expect(holders('oldest', 'start')).toBe(2); // Étancelin, Chiron
+    expect(holders('youngest', 'start')).toBe(7); // the engine said 12
+    expect(holders('youngest', 'podium')).toBe(11); // 13
+    expect(holders('most', 'win')).toBe(9);
+    expect(holders('most', 'podium')).toBe(12); // 13
+    expect(holders('most', 'start')).toBe(11); // 25
+  });
 });

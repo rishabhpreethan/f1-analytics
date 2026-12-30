@@ -68,9 +68,12 @@ interface AgeHolding {
   value: RecordValue;
   since: string;
   race: RecordRace;
-  lineage: number;
   created: RawEvent | null;
 }
+
+/** The three kinds of record that stand until somebody beats them. */
+const STANDING_KINDS = ['youngest', 'oldest', 'most'] as const;
+type StandingKind = (typeof STANDING_KINDS)[number];
 
 interface MostHolding {
   holder: RecordRef;
@@ -78,8 +81,19 @@ interface MostHolding {
   count: number;
   since: string;
   race: RecordRace;
-  lineage: number;
   created: RawEvent | null;
+}
+
+/**
+ * The driver who last held a record **outright**, and how many have. Counted once a race is
+ * complete, never per result: inside a race each driver is read in turn, so a grid walked from
+ * its youngest to its oldest would otherwise credit every one of them with the oldest start. A
+ * shared lead changes nothing — the count moves when one driver is alone at the top and was not
+ * the last to be.
+ */
+interface Outright {
+  ref: string | null;
+  holders: number;
 }
 
 export interface Cell {
@@ -89,6 +103,8 @@ export interface Cell {
   youngest: AgeHolding | null;
   oldest: AgeHolding | null;
   most: MostHolding | null;
+  /** All-time cells only: a standing record is the one thing that prints it. */
+  outright: Record<StandingKind, Outright>;
   counts: Map<string, number>;
   names: Map<string, string>;
   achievers: Set<string>;
@@ -351,6 +367,11 @@ export function commit(ctx: Context, events: readonly RawEvent[]): void {
       youngest: null,
       oldest: null,
       most: null,
+      outright: {
+        youngest: { ref: null, holders: 0 },
+        oldest: { ref: null, holders: 0 },
+        most: { ref: null, holders: 0 },
+      },
       counts: new Map(),
       names: new Map(),
       achievers: new Set(),
@@ -374,7 +395,6 @@ export function commit(ctx: Context, events: readonly RawEvent[]): void {
       value: ageValue(age),
       since: race.date,
       race,
-      lineage: (cell.youngest?.lineage ?? 0) + 1,
       created: eventOfKind(events, 'youngest'),
     };
   }
@@ -392,7 +412,6 @@ export function commit(ctx: Context, events: readonly RawEvent[]): void {
         value: ageValue(age),
         since: race.date,
         race,
-        lineage: (cell.oldest?.lineage ?? 0) + 1,
         created: eventOfKind(events, 'oldest'),
       };
     }
@@ -402,7 +421,7 @@ export function commit(ctx: Context, events: readonly RawEvent[]): void {
   cell.counts.set(ref, count);
   cell.names.set(ref, result.driverName);
   if (cell.most === null) {
-    cell.most = { holder, team, count, since: race.date, race, lineage: 1, created: null };
+    cell.most = { holder, team, count, since: race.date, race, created: null };
   } else if (cell.most.holder.ref === ref) {
     cell.most.count = count;
   } else if (count > cell.most.count) {
@@ -412,13 +431,44 @@ export function commit(ctx: Context, events: readonly RawEvent[]): void {
       count,
       since: race.date,
       race,
-      lineage: cell.most.lineage + 1,
       created: eventOfKind(events, 'most'),
     };
   }
 
   cell.achievers.add(ref);
   cell.last = { holder, date: race.date, scopeRacesBefore: ctx.scopeRacesBefore };
+}
+
+/** The one driver alone at the top of a tally, or `null` when two or more are level. */
+function soleLeader(cell: Cell): string | null {
+  let leader: string | null = null;
+  let best = 0;
+  for (const [ref, count] of cell.counts) {
+    if (count > best) {
+      best = count;
+      leader = ref;
+    } else if (count === best) {
+      leader = null;
+    }
+  }
+  return leader;
+}
+
+/** Called once a race's results are all committed — see `Outright`. */
+function countOutrightHolders(state: EngineState): void {
+  for (const cell of state.slots.get('all')?.cells ?? []) {
+    if (cell === undefined) continue;
+    const now: Record<StandingKind, string | null> = {
+      youngest: cell.youngest?.holder.ref ?? null,
+      oldest: cell.oldest?.holder.ref ?? null,
+      most: soleLeader(cell),
+    };
+    for (const kind of STANDING_KINDS) {
+      const ref = now[kind];
+      if (ref === null || ref === cell.outright[kind].ref) continue;
+      cell.outright[kind] = { ref, holders: cell.outright[kind].holders + 1 };
+    }
+  }
 }
 
 /** Every (achievement, scope) context a result touches in a race, with its prior scope count. */
@@ -498,6 +548,7 @@ export function runEngine(races: readonly RaceInput[]): EngineResult {
       }
     });
     countScopeRaces(input.race, input.results, slotsByResult);
+    countOutrightHolders(state);
     eventsByRace.set(raceId(input.race), events);
   }
 
@@ -525,6 +576,7 @@ export function whatIf(
 
 export interface Standing {
   event: RawEvent;
+  /** Drivers who have held it outright, the current one included. 0 = only ever shared. */
   lineageLength: number;
   coHolders: RecordRef[];
 }
@@ -548,7 +600,7 @@ export function standingRecords(state: EngineState): Standing[] {
         kind,
         value: h.value,
       },
-      lineageLength: h.lineage,
+      lineageLength: cell.outright[kind].holders,
       coHolders: [],
     });
     if (cell.youngest !== null) out.push(fromAge('youngest', cell.youngest));
@@ -568,7 +620,7 @@ export function standingRecords(state: EngineState): Standing[] {
           kind: 'most',
           value: { count: most.count },
         },
-        lineageLength: most.lineage,
+        lineageLength: cell.outright.most.holders,
         coHolders,
       });
     }

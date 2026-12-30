@@ -18,7 +18,7 @@ vi.hoisted(() => {
   });
 });
 
-import { gsap } from './gsap';
+import { gsap, ScrollTrigger } from './gsap';
 import {
   REIGN_BAR_ATTR,
   REIGN_BAR_DELAY,
@@ -27,6 +27,7 @@ import {
   REIGN_PIN_ATTR,
   reignReadout,
   useReignMount,
+  useStandingReigns,
 } from './records';
 import { dur, ease } from './tokens';
 
@@ -140,6 +141,49 @@ describe('G-35 — a reign reaches back', () => {
     stubMedia('reduce');
     const { container } = render(<Reigns count="16.8" />);
     expect(container.querySelector('[data-reign-count]')?.textContent).toBe('16.8');
+  });
+});
+
+describe('G-35 below the fold — the records still standing', () => {
+  function Standing({ rows = 2 }: { rows?: number }) {
+    const { scope } = useStandingReigns<HTMLDivElement>([rows]);
+    return (
+      <div ref={scope}>
+        {Array.from({ length: rows }, (_, i) => (
+          <span key={i}>
+            <span data-motion={REIGN_BAR_ATTR} />
+            <span data-motion={REIGN_CAP_ATTR} />
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  it('waits for the section to scroll in, once, and grows from the right', () => {
+    stubMedia('no-preference');
+    const before = ScrollTrigger.getAll().length;
+    render(<Standing />);
+    const [trigger] = ScrollTrigger.getAll().slice(before);
+    expect(trigger?.vars).toMatchObject({ start: 'top 88%', once: true });
+    const bars = tweenOf(REIGN_BAR_ATTR);
+    expect(bars?.vars.scaleX).toBe(0);
+    expect(bars?.vars.transformOrigin).toBe('right');
+    expect(bars?.vars.duration).toBe(dur.chart);
+  });
+
+  it('creates nothing under reduced motion, so every bar is at its full length', () => {
+    stubMedia('reduce');
+    const before = ScrollTrigger.getAll().length;
+    render(<Standing />);
+    expect(ScrollTrigger.getAll()).toHaveLength(before);
+    expect(tweenOf(REIGN_BAR_ATTR)).toBeUndefined();
+  });
+
+  it('creates no trigger for a section with no rows', () => {
+    stubMedia('no-preference');
+    const before = ScrollTrigger.getAll().length;
+    render(<Standing rows={0} />);
+    expect(ScrollTrigger.getAll()).toHaveLength(before);
   });
 });
 

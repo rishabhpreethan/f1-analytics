@@ -100,6 +100,12 @@ describe('the one geometric idea — percentages of a padless track', () => {
     expect(outline).toMatch(/border:\s*var\(--size-rule\) solid var\(--accent-mark\)/);
   });
 
+  it('a record still standing runs into the cap — the 2px gap means a reign ended', () => {
+    const standing = body(".reign-bar[data-mode='standing']");
+    expect(standing).toMatch(/right:\s*var\(--reign-cap-w\);/);
+    expect(standing).not.toMatch(/--reign-gap/);
+  });
+
   it('the cap takes the identity colour and falls back to the pole ink', () => {
     expect(body('.reign-cap')).toMatch(/var\(--identity,\s*var\(--accent-mark\)\)/);
   });
