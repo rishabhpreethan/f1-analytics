@@ -134,14 +134,14 @@ export function useReignMount<T extends HTMLElement = HTMLElement>(
 }
 
 /**
- * **G-35 below the fold — the records still standing.** The list's bars and caps on G-35's terms,
- * started when the section scrolls in rather than on mount: this list is a screen or more down, so
+ * **G-35 below the fold.** A lower section's bars and caps on G-35's terms,
+ * started when the section scrolls in rather than on mount: it is a screen or more down, so
  * a mount animation would be over before anybody saw it (§4.6.1 rule 2 bars a trigger only from
  * what is on screen at first paint). `'top 88%'`, once, as `useAxisAnchoredBars`.
  *
- * Still from the right. These reigns have not ended, so *now* is where every one of them touches.
+ * Still from the right: *now* is where every reign on the page is anchored.
  */
-export function useStandingReigns<T extends HTMLElement = HTMLElement>(
+export function useReignReveal<T extends HTMLElement = HTMLElement>(
   deps: React.DependencyList,
 ): MotionHandle<T> {
   return useMotion<T>({

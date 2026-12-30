@@ -129,6 +129,22 @@ describe('rule 1 — a sentence a person would say', () => {
     ).toBe('the first driver ever to win for Aston Martin');
   });
 
+  it('never says a driver is the first since themselves', () => {
+    const own = event({
+      kind: 'first-since',
+      achievement: 'podium',
+      scope: { kind: 'nationality', nationality: 'Thai', countryCode: 'THA' },
+      holder: { ref: 'albon', name: 'Alexander Albon' },
+      displaced: {
+        holder: { ref: 'albon', name: 'Alexander Albon' },
+        value: {},
+        since: '2020-11-29',
+        stoodYears: 5.7,
+      },
+    });
+    expect(recordClaim(own)).toBe('the first Thai driver to finish on the podium since 2020');
+  });
+
   it('a first-since with no named predecessor still states a year, from the gap', () => {
     expect(recordClaim(event({ kind: 'first-since', gapYears: 52 }), AS_OF)).toBe(
       'the first driver to win at Spa since 1974',

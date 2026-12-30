@@ -19,6 +19,8 @@ import { SIGNIFICANCE_THRESHOLD } from './significance';
  * they drove for there. The brief said "the drivers in the latest season", and that is
  * wrong in one specific way: a driver dropped mid-season is in the latest season and cannot
  * win the next round. The latest race's entry list is the grid as the archive last saw it.
+ * It is published as `atStake.grid`, because it is an assumption: at a season's first race it is
+ * the previous year's drivers, and a surface has to be able to say so.
  *
  * ================================================================== one outcome, one record
  *
@@ -51,7 +53,7 @@ export function buildAtStake(
   next: RecordRace | null,
 ): RecordsPayload['atStake'] {
   const last = engine.races.at(-1);
-  if (next === null || last === undefined) return { race: null, entries: [] };
+  if (next === null || last === undefined) return { race: null, grid: [], entries: [] };
 
   const entries: (RecordStake & { sig: ReturnType<typeof score> })[] = [];
   for (const driver of last.results) {
@@ -71,6 +73,10 @@ export function buildAtStake(
   entries.sort((a, b) => compareScored(a.sig, b.sig));
   return {
     race: next,
+    grid: last.results.map((r) => ({
+      driver: { ref: r.driverRef, name: r.driverName },
+      team: { ref: r.teamRef, name: r.teamName },
+    })),
     entries: entries.map(({ driver, outcome, record }) => ({ driver, outcome, record })),
   };
 }

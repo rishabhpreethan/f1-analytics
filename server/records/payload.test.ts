@@ -64,7 +64,16 @@ describe('buildRecordsPayload', () => {
 
   it('designs the between-seasons state: no next race is a null race and no entries, not an error', () => {
     const { atStake } = buildRecordsPayload(engine, null, 0);
-    expect(atStake).toEqual({ race: null, entries: [] });
+    expect(atStake).toEqual({ race: null, grid: [], entries: [] });
+  });
+
+  /* A driver with nothing at stake is said, not dropped, so the payload names everyone judged. */
+  it('names every driver judged, with their team, whether or not they have a stake', () => {
+    const { atStake } = buildRecordsPayload(engine, next, 0);
+    const entered = engine.races.at(-1)?.results.map((r) => r.driverRef);
+    expect(atStake.grid.map((g) => g.driver.ref)).toEqual(entered);
+    expect(atStake.grid[0]?.team).toEqual({ ref: 'ferrari', name: 'FERRARI' });
+    for (const { driver } of atStake.entries) expect(entered).toContain(driver.ref);
   });
 
   it('lists the standing records oldest first', () => {

@@ -14,7 +14,8 @@ import type { RecordEvent, RecordsPayload } from './types';
  * A fixture typed from a brief would have shipped the brief's version.
  *
  * `lineageLength` was regenerated from the same July data on 2026-12-30, when the engine stopped
- * counting drivers mid-race; every other field came out identical.
+ * counting drivers mid-race; every other field came out identical. `atStake.grid` was added from
+ * the same data the same day.
  *
  * Regenerate it, never edit it by hand.
  */
@@ -477,6 +478,93 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         name: 'Hungaroring',
       },
     },
+    grid: [
+      {
+        driver: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+        team: { ref: 'mercedes', name: 'Mercedes' },
+      },
+      {
+        driver: { ref: 'leclerc', name: 'Charles Leclerc' },
+        team: { ref: 'ferrari', name: 'Ferrari' },
+      },
+      {
+        driver: { ref: 'max_verstappen', name: 'Max Verstappen' },
+        team: { ref: 'red_bull', name: 'Red Bull' },
+      },
+      {
+        driver: { ref: 'hamilton', name: 'Lewis Hamilton' },
+        team: { ref: 'ferrari', name: 'Ferrari' },
+      },
+      {
+        driver: { ref: 'piastri', name: 'Oscar Piastri' },
+        team: { ref: 'mclaren', name: 'McLaren' },
+      },
+      {
+        driver: { ref: 'hadjar', name: 'Isack Hadjar' },
+        team: { ref: 'red_bull', name: 'Red Bull' },
+      },
+      {
+        driver: { ref: 'norris', name: 'Lando Norris' },
+        team: { ref: 'mclaren', name: 'McLaren' },
+      },
+      {
+        driver: { ref: 'bortoleto', name: 'Gabriel Bortoleto' },
+        team: { ref: 'audi', name: 'Audi' },
+      },
+      {
+        driver: { ref: 'arvid_lindblad', name: 'Arvid Lindblad' },
+        team: { ref: 'rb', name: 'RB F1 Team' },
+      },
+      {
+        driver: { ref: 'colapinto', name: 'Franco Colapinto' },
+        team: { ref: 'alpine', name: 'Alpine F1 Team' },
+      },
+      {
+        driver: { ref: 'gasly', name: 'Pierre Gasly' },
+        team: { ref: 'alpine', name: 'Alpine F1 Team' },
+      },
+      { driver: { ref: 'lawson', name: 'Liam Lawson' }, team: { ref: 'rb', name: 'RB F1 Team' } },
+      {
+        driver: { ref: 'hulkenberg', name: 'Nico Hülkenberg' },
+        team: { ref: 'audi', name: 'Audi' },
+      },
+      {
+        driver: { ref: 'bearman', name: 'Oliver Bearman' },
+        team: { ref: 'haas', name: 'Haas F1 Team' },
+      },
+      {
+        driver: { ref: 'albon', name: 'Alexander Albon' },
+        team: { ref: 'williams', name: 'Williams' },
+      },
+      {
+        driver: { ref: 'sainz', name: 'Carlos Sainz' },
+        team: { ref: 'williams', name: 'Williams' },
+      },
+      {
+        driver: { ref: 'ocon', name: 'Esteban Ocon' },
+        team: { ref: 'haas', name: 'Haas F1 Team' },
+      },
+      {
+        driver: { ref: 'bottas', name: 'Valtteri Bottas' },
+        team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
+      },
+      {
+        driver: { ref: 'alonso', name: 'Fernando Alonso' },
+        team: { ref: 'aston_martin', name: 'Aston Martin' },
+      },
+      {
+        driver: { ref: 'stroll', name: 'Lance Stroll' },
+        team: { ref: 'aston_martin', name: 'Aston Martin' },
+      },
+      {
+        driver: { ref: 'perez', name: 'Sergio Pérez' },
+        team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
+      },
+      {
+        driver: { ref: 'russell', name: 'George Russell' },
+        team: { ref: 'mercedes', name: 'Mercedes' },
+      },
+    ],
     entries: [
       {
         driver: {
