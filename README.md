@@ -21,7 +21,7 @@ dependency tree audits clean.
 
 ## The database
 
-The application reads one local SQLite file at **`data/f1.db`** (~66 MB).
+The application reads one local SQLite file at **`data/f1.db`** (~70 MB).
 
 **That file is supplied separately and is not part of this repository** — `data/` is gitignored, so a
 fresh clone does not have it. Put the file at `data/f1.db`, relative to the project root, or point

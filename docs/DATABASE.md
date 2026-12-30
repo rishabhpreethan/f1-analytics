@@ -3,7 +3,12 @@
 **Authoritative schema reference for all agents.** If a query or feature contradicts this
 document, this document wins — or the document is wrong and must be corrected in the same PR.
 
-`data/f1.db` — SQLite, **66.4 MB**, 18 tables, seasons **1950–2026**.
+`data/f1.db` — SQLite, **69.7 MB**, 18 tables, seasons **1950–2026**, complete through the 2026
+finale (6 December). Loaded from the dump of 2026-12-11.
+
+> **Counts quoted in code comments are from the July 2026 data** (2026 round 10) unless they say
+> otherwise. They explain why the code is shaped as it is and are not kept current; this document
+> and the tests are.
 DDL lives in `db/schema.sql`. The database is **read-only at runtime** and **never committed**.
 
 ---
@@ -79,7 +84,7 @@ Joined via `session.point_system_id`.
 `id`, `api_id`, `reference` (slug), `name`, `locality`, `country`, `country_code`,
 `latitude`, `longitude`, `altitude`, `wikipedia`.
 
-#### `driver` — 881 rows
+#### `driver` — 886 rows
 `id`, `api_id`, `reference` (slug — `max_verstappen`), `forename`, `surname`, `abbreviation`
 (`VER`), `permanent_car_number`, `date_of_birth`, `nationality`, `country_code`, `wikipedia`.
 
@@ -95,7 +100,7 @@ Joined via `session.point_system_id`.
   AlphaTauri → RB). `base_team` itself is **empty (0 rows)**, so the ids do not resolve — treat
   lineage as unavailable and do not build features on it.
 
-#### `team_driver` — 3,627 rows
+#### `team_driver` — 3,640 rows
 `id`, `api_id`, `season_id`, `team_id`, `driver_id`, `role`. Resolves driver↔team↔season,
 including mid-season team changes. `role` is an undocumented enum — do not display it.
 
@@ -116,37 +121,41 @@ including mid-season team changes. `role` is an undocumented enum — do not dis
 
 | Type | Meaning | Sessions | Entries | With laps | Years |
 |---|---|---|---|---|---|
-| `R` | Race | 1,173 | 26,093 | **578** | 1950–2026 |
+| `R` | Race | 1,173 | 26,379 | **591** | 1950–2026 |
 | `QB` | Legacy single qualifying | 1,325 | 2,488 | 112 | 1950–2005 |
-| `Q1` `Q2` `Q3` | Modern qualifying segments | 423 each | 8,587 / 6,271 / 3,981 | 409 / 409 / 408 | 2006–2026 |
-| `SR` | Sprint race | 30 | 568 | 28 | 2021–2026 |
-| `SQ1` `SQ2` `SQ3` | Sprint qualifying | 24 each | 424 / 319 / 210 | 21 each | 2023–2026 |
+| `Q1` `Q2` `Q3` | Modern qualifying segments | 423 each | 8,872 / 6,481 / 4,112 | 421 / 421 / 420 | 2006–2026 |
+| `SR` | Sprint race | 30 | 612 | 30 | 2021–2026 |
+| `SQ1` `SQ2` `SQ3` | Sprint qualifying | 24 each | 469 / 352 / 230 | 23 each | 2023–2026 |
 | `QA` | 2005 aggregate qualifying | 12 | 223 | 12 | 2005 |
 | `QO` | 2003–04 one-lap qualifying | 34 | **0** | 0 | 2003–2004 |
-| `FP1` `FP2` `FP3` | Practice | 423 / 399 / 393 | **698 / 489 / 491** | **34 / 24 / 24** | 2006–2026 |
+| `FP1` `FP2` `FP3` | Practice | 423 / 399 / 393 | **982 / 749 / 753** | **47 / 36 / 36** | 2006–2026 |
 
 > ### ⚠ `has_time_data` IS UNRELIABLE
-> It disagrees with reality in **both** directions: `R` is flagged on 442 sessions but **578**
-> actually have lap rows; `FP1` is flagged on 116 but only **34** do.
+> It disagrees with reality in **both** directions: `R` is flagged on 442 sessions but **591**
+> actually have lap rows; `FP1` is flagged on 116 but only **47** do.
 >
 > **Never gate a feature on this flag.** Test for the existence of `lap` rows instead
 > (`EXISTS (SELECT 1 FROM lap …)`).
 
 > ### ⚠ PRACTICE IS NOT A USABLE DATASET
-> 423 FP1 sessions hold **698 entries between them**, and `session_entry.time_ms` is **NULL for
+> 423 FP1 sessions hold **982 entries between them**, and `session_entry.time_ms` is **NULL for
 > every practice row**. Practice carries position, `laps_completed` and `fastest_lap_rank` only.
 > **Do not build practice features.** Treat practice as schedule metadata.
+>
+> **2025 and 2026 are the exception, and only at lap level**: 24 of 24 and 22 of 23 FP1 sessions
+> have `lap` rows with times (one weekend of 2023 does too; nothing else before 2025). That is two
+> seasons of 77, so the rule stands. Changing it is a product decision, not a query.
 
-#### `round_entry` — 27,522 rows
+#### `round_entry` — 27,847 rows
 `id`, `api_id`, `round_id`, `team_driver_id`, `car_number`. A car's entry into a weekend.
 
-#### `session_entry` — 50,842 rows — **the central fact table**
+#### `session_entry` — 52,702 rows — **the central fact table**
 | Column | Notes |
 |---|---|
 | `id`, `api_id` | |
 | `session_id` | → `session` |
 | `round_entry_id` | → `round_entry` (the path to driver and team) |
-| `position` | finishing position when classified. ⚠ **Never NULL on a race row** — on the 9,683 unclassified ones it is the order the cars *stopped*, minimum 5. Gate on `is_classified`; see trap 27, which this row's earlier wording caused |
+| `position` | finishing position when classified. ⚠ **Never NULL on a race row** — on the 9,728 unclassified ones it is the order the cars *stopped*, minimum 5. Gate on `is_classified`; see trap 27, which this row's earlier wording caused |
 | `grid` | starting position; `0` means pit-lane start |
 | `points` | points from **this session** |
 | `laps_completed` | |
@@ -159,7 +168,7 @@ including mid-season team changes. `role` is an undocumented enum — do not dis
 
 ### 2.4 Lap level
 
-#### `lap` — 717,764 rows — **the largest table**
+#### `lap` — 756,296 rows — **the largest table**
 | Column | Notes |
 |---|---|
 | `id`, `api_id` | |
@@ -172,9 +181,9 @@ including mid-season team changes. `role` is an undocumented enum — do not dis
 | `is_deleted` | **lap invalidated** — MUST be excluded from every pace metric |
 
 > **Every query touching `lap` must be bounded** by session, driver, or lap range. Index is
-> `(session_entry_id, number)`. An unbounded scan of 717k rows is a defect.
+> `(session_entry_id, number)`. An unbounded scan of 756k rows is a defect.
 
-#### `pit_stop` — 12,700 rows
+#### `pit_stop` — 13,303 rows
 `id`, `api_id`, `session_entry_id`, `lap_id`, `number`, `duration_str`, `duration_ms`,
 `local_timestamp`.
 
@@ -183,7 +192,7 @@ stationary time, some pit-lane transit) — never compare durations across decad
 
 ### 2.5 Championships
 
-#### `driver_championship` — 36,091 rows · `team_championship` — 14,205 rows
+#### `driver_championship` — 37,365 rows · `team_championship` — 14,799 rows
 `id`, `driver_id`|`team_id`, `season_id`, `round_id`, `session_id`, `year`, `round_number`,
 `session_number`, `points`, `position`, `win_count`, `highest_finish`, `is_eligible`,
 `adjustment_type`.
@@ -195,13 +204,13 @@ cheapest table in the schema and the right source for any standings chart.
 To get final standings for a season, take the max `(round_number, session_number)` pair — see §6.
 
 > ⚠ **"After each points-scoring session" understates it.** From 2026 the table carries a snapshot
-> after **Q1, Q2 and Q3 as well**, which change nothing: 962 rows for 2026 against ~484 round-ends.
+> after **Q1, Q2 and Q3 as well**, which change nothing: 2,236 rows for 2026 against 527 driver-rounds.
 > A per-round progression must take `max(session_number)` **within each round** — §6.5. Verified by
-> query: `session_number → session.type` maps to `R` (34,347 rows), `SR` (597) and `Q1`/`Q2`/`Q3`
-> (218 each, all 2026).
+> query: `session_id → session.type` maps to `R` (35,147 rows), `SR` (643) and `Q1`/`Q2`/`Q3`
+> (525 each, all 2026).
 
 **`is_eligible = 0` means the entity holds no ranked position**, not that it was ineligible to
-score. It is exactly co-extensive with `position IS NULL` on 13,701 of the 13,718 null-position
+score. It is exactly co-extensive with `position IS NULL` on 13,702 of the 13,719 null-position
 rows; the other 17 are 1997 Michael Schumacher, excluded by adjustment while `is_eligible` stayed 1.
 Every `is_eligible = 0` row carries `points = 0`.
 
@@ -220,7 +229,7 @@ snapshots**, and that is the load-bearing fact. Verified row by row:
 2020 Racing Point would read 180. Do not join this table to compute a standing; join it, if at
 all, only to explain one. `adjustment_type` itself is an undocumented enum (trap 14) and must not
 be displayed; derive `excluded` (adjusted **and** `position IS NULL`) versus `adjusted` from the
-row instead. Note that `position IS NULL` **on its own is not an adjustment** — 13,701 rows have
+row instead. Note that `position IS NULL` **on its own is not an adjustment** — 13,702 rows have
 one simply because the entity scored nothing.
 
 ### 2.6 Empty tables
@@ -231,17 +240,17 @@ one simply because the entity scored nothing.
 
 ## 3. The `status` enum — decoded
 
-Not documented in the data. Decoded here by grouping `status` against `detail` across all 50,842
+Not documented in the data. Decoded here by grouping `status` against `detail` across all 52,702
 entries. **Use `detail` for display; use `status` for grouping.**
 
 | `status` | Meaning | Rows | Representative `detail` values |
 |---|---|---|---|
-| `0` | **Finished** (full distance) | 11,021 | `Finished` |
-| `1` | **Lapped** (classified, down laps) | 7,822 | `+1 Lap`, `+2 Laps`, `+3 Laps` … |
-| `10` | **Accident / collision** | 2,694 | `Accident`, `Collision`, `Spun off`, `Collision damage` |
-| `11` | **Mechanical retirement** | 7,002 | `Engine`, `Gearbox`, `Suspension`, `Retired`, +86 more |
-| `20` | **Disqualified** | 175 | `Disqualified`, `Excluded`, `Underweight` |
-| `30` | **Did not start / withdrew** | 372 | `Withdrew`, `Did not start` |
+| `0` | **Finished** (full distance) | 12,186 | `Finished` |
+| `1` | **Lapped** (classified, down laps) | 7,906 | `+1 Lap`, `+2 Laps`, `+3 Laps` … |
+| `10` | **Accident / collision** | 2,690 | `Accident`, `Collision`, `Spun off`, `Collision damage` |
+| `11` | **Mechanical retirement** | 7,076 | `Engine`, `Gearbox`, `Suspension`, `Retired`, +86 more |
+| `20` | **Disqualified** | 178 | `Disqualified`, `Excluded`, `Underweight` |
+| `30` | **Did not start / withdrew** | 373 | `Withdrew`, `Did not start` |
 | `40` | **Did not qualify** | 8 | `Did not qualify`, `107% Rule` |
 
 Derived groupings the app should use:
@@ -253,7 +262,7 @@ Derived groupings the app should use:
 - **Never started** → `status IN (30, 40)` — **exclude from "starts" counts**
 
 > This table was reverse-engineered from data, not from a specification. Re-verify after any
-> database refresh. `status = 20` contains 2 rows whose `detail` is `Finished` — disqualification
+> database refresh. `status = 20` contains 4 rows whose `detail` is `Finished` — disqualification
 > after classification. Treat `status` as authoritative over `detail` for grouping.
 
 ---
@@ -279,7 +288,7 @@ Derived groupings the app should use:
 | 1990s | 162 | 65 (from 1996) |
 | 2000s | 174 | **174** |
 | 2010s | 198 | **198** |
-| 2020s | 155 | 141 (remainder are future rounds) |
+| 2020s | 155 | 154 (the other is the cancelled 2026 Saudi Arabian Grand Prix) |
 
 **Requirement:** every lap-dependent surface must detect absence and explain it, never render an
 empty chart. See `REQUIREMENTS.md` NV-8.
@@ -467,7 +476,7 @@ ORDER BY dc.position;
 
 The index endpoints need "how many championships has each driver won" across the whole archive.
 **Do not write `WHERE position = 1` against these tables** — that is trap 25, and it answers a
-different question (who has ever *led* a championship: 66 drivers, not 35).
+different question (who has ever *led* a championship: 66 drivers, not 36).
 
 Take every season's final snapshot, return the placings, and apply the completeness gate **in
 application code**, because whether a season is finished is not in this table:
@@ -483,7 +492,7 @@ FROM driver_championship dc
 JOIN last_snapshot ls
   ON ls.year = dc.year AND (dc.round_number * 1000 + dc.session_number) = ls.k
 JOIN driver d ON d.id = dc.driver_id
-WHERE dc.position IS NOT NULL;  -- 1,664 rows of 3,128; a null placing is neither a title
+WHERE dc.position IS NOT NULL;  -- 1,667 rows of 3,131; a null placing is neither a title
                                 -- nor a career best
 ```
 
@@ -492,7 +501,7 @@ WHERE dc.position IS NOT NULL;  -- 1,664 rows of 3,128; a null placing is neithe
 `bestChampionshipPosition` is `min(position)` over the same filtered rows. Dropping the
 completeness filter is not a rounding error — it awards the current season's leader a title.
 
-Verified: 35 drivers and 17 teams, matching `totals.championships` on every profile endpoint.
+Verified: 36 drivers and 17 teams, matching `totals.championships` on every profile endpoint.
 
 ### 6.7 Stints from pit stops
 
@@ -611,26 +620,26 @@ count quoted outside this table** — read §7 itself.
 | 12 | `is_cancelled` rounds | Not a data gap; render distinctly |
 | 13 | Future rounds in the current season | Not missing data; render as scheduled |
 | 14 | Undocumented enums (`role`, `eligibility`, `adjustment_type`) | Do not display |
-| 15 | Cancelled rounds have `round.number IS NULL` | All `is_cancelled = 1` rounds (2 rows, both 2026) carry a NULL `number`, so `ORDER BY r.number` sorts them **first** and they are not addressable by round number. Every round-number query needs `AND r.number IS NOT NULL`. A season's numbered-round count is `max(number)`, not `count(*)` — 2026 has 24 `round` rows but 22 numbered rounds. **On the data as it stands the equivalence is exact in both directions** — 0 rounds are cancelled-and-numbered, 0 are uncancelled-and-unnumbered, and `is_cancelled` is non-NULL on all 1,173 rows — so `AND r.number IS NOT NULL` excludes **exactly** the cancelled rounds and a redundant `AND r.is_cancelled = 0` is unnecessary. **Nothing in the schema enforces this**, so verify it after every refresh (§9) before relying on the number filter alone. |
-| 16 | **`position = 1` is not unique within a race** | **Three races have two winners**, and a query written as `... AND position = 1` with `.get()` instead of `.all()` silently keeps whichever row the planner returned first. They are shared drives, where two drivers shared one car and both were classified P1 with the win's points split between them: **1951 R4 French GP** (Fangio 5, Fagioli 4), **1956 R1 Argentine GP** (Fangio 5, Musso 4), **1957 R5 British GP** (Moss 5, Brooks 4). Counted directly: `GROUP BY round_id HAVING count(*) > 1` over `position = 1` returns exactly three `round_id` values across all 1,173 races. Any "winner of this round" field is therefore a **list**, and any per-race win tally must decide explicitly whether a shared drive is one win or two. The same shape can apply to any position, so a "who finished Nth" lookup carries the same rule. |
+| 15 | Cancelled rounds have `round.number IS NULL` | All `is_cancelled = 1` rounds (1 row, 2026) carry a NULL `number`, so `ORDER BY r.number` sorts them **first** and they are not addressable by round number. Every round-number query needs `AND r.number IS NOT NULL`. A season's numbered-round count is `max(number)`, not `count(*)` — 2026 has 24 `round` rows but 23 numbered rounds. **A round number is not stable while its season is being run**: Bahrain was cancelled in April 2026, then run at Sepang on 4 October as round 16, which moved every later round up one. **On the data as it stands the equivalence is exact in both directions** — 0 rounds are cancelled-and-numbered, 0 are uncancelled-and-unnumbered, and `is_cancelled` is non-NULL on all 1,173 rows — so `AND r.number IS NOT NULL` excludes **exactly** the cancelled rounds and a redundant `AND r.is_cancelled = 0` is unnecessary. **Nothing in the schema enforces this**, so verify it after every refresh (§9) before relying on the number filter alone. |
+| 16 | **`position = 1` is not unique within a race** | **Three races have two winners**, and a query written as `... AND position = 1` with `.get()` instead of `.all()` silently keeps whichever row the planner returned first. They are shared drives, where two drivers shared one car and both were classified P1 with the win's points split between them: **1951 R4 French GP** (Fangio 5, Fagioli 4), **1956 R1 Argentine GP** (Fangio 5, Musso 4), **1957 R5 British GP** (Moss 5, Brooks 4). Counted directly: `GROUP BY round_id HAVING count(*) > 1` over `position = 1` returns exactly three `round_id` values across all 1,172 races run. Any "winner of this round" field is therefore a **list**, and any per-race win tally must decide explicitly whether a shared drive is one win or two. The same shape can apply to any position, so a "who finished Nth" lookup carries the same rule. |
 | 17 | **`driver.reference` is not unique within a race either** | Trap 16's root cause with a different consequence, and it bites a **key** rather than a query. 40 races between 1950 and 1964 classify the same driver **twice or three times** — 1950 R7 lists Ascari twice, 1953 R2 lists Linden and Stevenson three times each — so `key={row.driverRef}` in a React list is wrong on 40 pages and renders fine on every other one. Counted directly, **`(driver_ref, car_number)` is unique in all 1,173 races** while `driver_ref` alone is not, so that pair is the identity of a classification row. **None of the 40 races has a `lap` row**, verified by query, which is what makes it safe for a lap-scale payload to key by `driver_ref` alone — and that safety is a fact about the dump, so re-verify it after a refresh rather than inferring it from the 1996 lap boundary. |
-| 18 | **`fastest_lap_rank` is incomplete _and_ disagrees with `lap`** | Do not use it to find a session's fastest lap; take `min(l.time_ms)` over `l.is_deleted = 0`. Measured: **578** race sessions hold lap rows but only **465** carry an entry with `fastest_lap_rank = 1`, so **133 sessions with lap data have no flagged fastest lap at all**, and 20 carry the flag with no lap rows. Worse, on **5 of the 445** sessions where both exist, the flagged driver's own fastest lap is **not** the session minimum — 2011 R9 by 1.517 s, 2015 R9 by 0.483 s, 2025 R2 by 0.385 s, 2012 R9 by 0.053 s, 2021 R3 by 0.016 s. `lap.is_entry_fastest_lap` is likewise absent on 2,785 race entries that have lap rows. The `lap` table is the authority; the flags are not. |
-| 19 | **`lap.is_deleted` is empty on every race lap — the filter is a no-op today** | `is_deleted = 1` on **2,199 of 717,764** lap rows and on **none of the 627,025 race lap rows**; all 2,199 are practice and qualifying, 2023 onward. So `AND l.is_deleted = 0` (trap 8) currently changes no race result, and **that is exactly why it must stay in every pace metric**: it is a no-op that one refresh can make load-bearing, and a metric that has to remember to add it later will not. It also means any UI that promises to mark invalidated laps will show nothing on a race page — state that rather than implying the feature works. |
+| 18 | **`fastest_lap_rank` is incomplete _and_ disagrees with `lap`** | Do not use it to find a session's fastest lap; take `min(l.time_ms)` over `l.is_deleted = 0`. Measured: **591** race sessions hold lap rows but only **478** carry an entry with `fastest_lap_rank = 1`, so **133 sessions with lap data have no flagged fastest lap at all**, and 20 carry the flag with no lap rows. Worse, on **5 of the 458** sessions where both exist, the flagged driver's own fastest lap is **not** the session minimum — 2011 R9 by 1.517 s, 2015 R9 by 0.483 s, 2025 R2 by 0.385 s, 2012 R9 by 0.053 s, 2021 R3 by 0.016 s. `lap.is_entry_fastest_lap` is likewise absent on 2,787 race entries that have lap rows. The `lap` table is the authority; the flags are not. |
+| 19 | **`lap.is_deleted` is empty on every race lap — the filter is a no-op today** | `is_deleted = 1` on **3,306 of 756,296** lap rows and on **none of the 642,571 race lap rows**; all 3,306 are practice and qualifying, 2023 onward. So `AND l.is_deleted = 0` (trap 8) currently changes no race result, and **that is exactly why it must stay in every pace metric**: it is a no-op that one refresh can make load-bearing, and a metric that has to remember to add it later will not. It also means any UI that promises to mark invalidated laps will show nothing on a race page — state that rather than implying the feature works. |
 | 20 | **`session.timestamp` carries a midnight-UTC placeholder, not a time** | Every one of the 5,130 `session` rows has a non-NULL `timestamp`, and **before 2005 every one is exactly `00:00:00+00:00`** — a date with a zero time. Through 2021 only the **race** carries a real time (2010: 19 of 19 races do, 0 of 19 FP1s do); **from 2022 all 860 sessions do.** So publishing the raw value prints "FP1 · 00:00" on every practice session before 2022. Test the time component (`substr(timestamp, 12, 8) = '00:00:00'` → unknown) rather than a year threshold, which would be wrong in the other direction for 2005–2021. The test is a heuristic: a session that genuinely began at midnight UTC would read as unknown, and none exists in the data (0 of 860 in 2022–2026, where every time is real). |
-| 21 | **`laps_completed` and `scheduled_laps` are both unreliable for a lap count** | `session.scheduled_laps` is populated on **24 of 1,173** race sessions — unusable; the race distance is `max(laps_completed)` over the classification. And `session_entry.laps_completed` disagrees with `max(lap.number)` for that entry on **105 of 11,720** race entries with lap data, by up to **57 laps in either direction**; a **disqualified** entry reads `laps_completed = 0` while holding a pit stop on lap 29 (2024 R21 Hülkenberg, 2025 R2 Leclerc / Hamilton / Gasly, 2025 R4 Hülkenberg). So anything that must close a range at a driver's last lap — a stint, a trace's right edge — uses `max(lap.number)`, never `laps_completed`. Relatedly, **`pit_stop.number` disagrees with lap order on 3 race entries**, so order stops by the joined `lap.number` and treat `pit_stop.number` as a label. |
-| 22 | **`session_entry.detail` changes wording mid-archive, and stops stating the lap deficit in 2023** | §3 says *"use `detail` for display"* and that stands — but **`detail` is not a stable vocabulary across eras**, so a surface that renders it verbatim renders two different things either side of a boundary that belongs to the dataset rather than to the sport. Measured on `status = 1` (classified, down laps) in race sessions: `detail` reads **`+N Laps` on 7,279 rows, every one of them 2022 or earlier**, and the bare word **`Lapped` on 363 rows, every one of them 2023–2026** — a clean split at 2023 with no overlap in either direction. A further 172 rows read `Not classified`, all 2009 or earlier. **The 363 are almost exactly the 364 lapped finishers that carry a `time_ms`**, which is what made this a defect rather than a curiosity: the modern rows are both the ones with a usable time *and* the ones whose `detail` no longer states the deficit, so code that fell back to `detail` for a lap-down car produced `+1 Lap` on 1988 and the word `Lapped` on eleven consecutive rows of 2026 R1. **If a deficit must be shown for those rows it has to be derived**, and the derivation is `max(laps_completed) − laps_completed`: verified against the `lap` table on the 363, where the winner's `laps_completed` equals their `max(lap.number)` on **363 of 363** and the deficit agrees both ways on **362 of 363** (the exception is 2026 R9 Sainz, `laps_completed = 51` against 52 lap rows — trap 21's unreliability, reaching one row). **Prefer the recorded wording over the derivation wherever `detail` states a figure**: the two disagree on **23 of the 7,279** rows that state one, and `laps_completed` is the unreliable half. Do not extend the derivation to a row with `is_classified = 0` — a deficit relative to the winner is a claim about a car that holds a position, and 171 of the 172 `Not classified` rows are unclassified. **And never render `detail` verbatim when it is silent on the figure**, which is the trap's sharpest edge: for `status = 1` the shapes are a closed set of three against two `is_classified` values, and one of the six pairs — `detail = 'Lapped'` with `is_classified = 0`, **2 rows, 2026 R1 Stroll and 2026 R7 Albon** — has no figure and no classified position, so a fallback to `detail` prints the **`status` category's own name** where a magnitude belongs. Those two are genuinely unclassified (43 of 58 laps = 74.1% and 55 of 66 = 83.3%, both under the sport's 90% threshold), so **`is_classified` is the field to trust where it disagrees with `status = 1`'s "classified, down laps"**, and the display for that state is the data's own older wording, `Not classified` — used verbatim on 171 rows from 1950 to 2004. The six pairs and their counts are pinned in `server/queries/race.test.ts`, so a refresh introducing a fourth shape fails a test instead of reaching a screen. |
-| 23 | **The qualifying window is a hole, not a boundary** | §4 says qualifying positions are usable from **1994**, which is true of the first row and false of everything a career metric needs. Counted per year — rounds holding **any** qualifying classification (`QB`, `QA`, `Q1`–`Q3` with a non-NULL position) against rounds with a race: **1994 15/16 · 1995 17/17 · 1996 7/16 · 1997 10/17 · 1998 7/16 · 1999 3/16 · 2000 4/17 · 2001 1/17 · 2002 2/17 · 2003 onward complete.** Before 1994 there are none at all: 0 of the 484 races in the 1950s–80s and 0 across 1990–1993, so §4's note that `QB` sessions "hold zero entries before 1990" understates it by four seasons — the earliest `QB` **entry** is 1994. Consequences that bite: **a career pole count is not comparable across the boundary** — Senna reads 0 poles from 161 races and Häkkinen far fewer than the record — so any pole or qualifying-delta figure must publish the number of races it could have been measured on beside it (`server/schemas/driver.ts`, `racesWithQualifying`). **And `grid = 1` is not a substitute**: it is populated on all 1,173 races, which makes it tempting, but it is the slot the car started from after penalties and it is not even reliably one car — **9 races carry more than one `grid = 1` row**, and 1952 R8 has two *different* cars there (Ascari's 12 and Moss's 32). Publishing it as "poles" would give a complete-looking column that is wrong where nobody could check it. **The 2006+ segments need one more rule**: `Q1`, `Q2` and `Q3` each rank *everyone who took part in that segment*, so a driver's overall qualifying position is the one from the **highest segment they reached** — Verstappen is 3rd in 2024 R1's Q1 and on pole. Reading Q1 for everybody is a different, meaningless number. |
+| 21 | **`laps_completed` and `scheduled_laps` are both unreliable for a lap count** | `session.scheduled_laps` is the distance **planned**, not run: it equals `max(laps_completed)` on 1,121 of 1,172 races and is longer on the other 51, by up to 67 laps, because those races were cut short. The race distance is `max(laps_completed)` over the classification. (The column was filled on only 24 races before the dump of 2026-12-11; it is now filled on all 1,173.) And `session_entry.laps_completed` disagrees with `max(lap.number)` for that entry on **96 of 12,002** race entries with lap data, by up to **57 laps in either direction**; a **disqualified** entry reads `laps_completed = 0` while holding a pit stop on lap 29 (2024 R21 Hülkenberg, 2025 R2 Leclerc / Hamilton / Gasly, 2025 R4 Hülkenberg). So anything that must close a range at a driver's last lap — a stint, a trace's right edge — uses `max(lap.number)`, never `laps_completed`. Relatedly, **`pit_stop.number` disagrees with lap order on 3 race entries**, so order stops by the joined `lap.number` and treat `pit_stop.number` as a label. |
+| 22 | **`session_entry.detail` changes wording mid-archive, and stops stating the lap deficit in 2023** | §3 says *"use `detail` for display"* and that stands — but **`detail` is not a stable vocabulary across eras**, so a surface that renders it verbatim renders two different things either side of a boundary that belongs to the dataset rather than to the sport. Measured on `status = 1` (classified, down laps) in race sessions: `detail` reads **`+N Laps` on 7,279 rows, every one of them 2022 or earlier**, and the bare word **`Lapped` on 443 rows, every one of them 2023–2026** — a clean split at 2023 with no overlap in either direction. A further 172 rows read `Not classified`, all 2009 or earlier. **The 443 are almost exactly the 444 lapped finishers that carry a `time_ms`**, which is what made this a defect rather than a curiosity: the modern rows are both the ones with a usable time *and* the ones whose `detail` no longer states the deficit, so code that fell back to `detail` for a lap-down car produced `+1 Lap` on 1988 and the word `Lapped` on eleven consecutive rows of 2026 R1. **If a deficit must be shown for those rows it has to be derived**, and the derivation is `max(laps_completed) − laps_completed`: verified against the `lap` table on the 443, where the winner's `laps_completed` equals their `max(lap.number)` on **443 of 443** and the deficit agrees both ways on **442 of 443** (the exception is 2026 R9 Sainz, `laps_completed = 51` against 52 lap rows — trap 21's unreliability, reaching one row). **Prefer the recorded wording over the derivation wherever `detail` states a figure**: the two disagree on **23 of the 7,279** rows that state one, and `laps_completed` is the unreliable half. Do not extend the derivation to a row with `is_classified = 0` — a deficit relative to the winner is a claim about a car that holds a position, and 171 of the 172 `Not classified` rows are unclassified. **And never render `detail` verbatim when it is silent on the figure**, which is the trap's sharpest edge: for `status = 1` the shapes are a closed set of three against two `is_classified` values, and one of the six pairs — `detail = 'Lapped'` with `is_classified = 0`, **2 rows, 2026 R1 Stroll and 2026 R7 Albon** — has no figure and no classified position, so a fallback to `detail` prints the **`status` category's own name** where a magnitude belongs. Those two are genuinely unclassified (43 of 58 laps = 74.1% and 55 of 66 = 83.3%, both under the sport's 90% threshold), so **`is_classified` is the field to trust where it disagrees with `status = 1`'s "classified, down laps"**, and the display for that state is the data's own older wording, `Not classified` — used verbatim on 171 rows from 1950 to 2004. The six pairs and their counts are pinned in `server/queries/race.test.ts`, so a refresh introducing a fourth shape fails a test instead of reaching a screen. |
+| 23 | **The qualifying window is a hole, not a boundary** | §4 says qualifying positions are usable from **1994**, which is true of the first row and false of everything a career metric needs. Counted per year — rounds holding **any** qualifying classification (`QB`, `QA`, `Q1`–`Q3` with a non-NULL position) against rounds with a race: **1994 15/16 · 1995 17/17 · 1996 7/16 · 1997 10/17 · 1998 7/16 · 1999 3/16 · 2000 4/17 · 2001 1/17 · 2002 2/17 · 2003 onward complete.** Before 1994 there are none at all: 0 of the 484 races in the 1950s–80s and 0 across 1990–1993, so §4's note that `QB` sessions "hold zero entries before 1990" understates it by four seasons — the earliest `QB` **entry** is 1994. Consequences that bite: **a career pole count is not comparable across the boundary** — Senna reads 0 poles from 161 races and Häkkinen far fewer than the record — so any pole or qualifying-delta figure must publish the number of races it could have been measured on beside it (`server/schemas/driver.ts`, `racesWithQualifying`). **And `grid = 1` is not a substitute**: it is populated on all 1,172 races run, which makes it tempting, but it is the slot the car started from after penalties and it is not even reliably one car — **9 races carry more than one `grid = 1` row**, and 1952 R8 has two *different* cars there (Ascari's 12 and Moss's 32). Publishing it as "poles" would give a complete-looking column that is wrong where nobody could check it. **The 2006+ segments need one more rule**: `Q1`, `Q2` and `Q3` each rank *everyone who took part in that segment*, so a driver's overall qualifying position is the one from the **highest segment they reached** — Verstappen is 3rd in 2024 R1's Q1 and on pole. Reading Q1 for everybody is a different, meaningless number. |
 | 24 | **`fastest_lap_rank` is an island, not a window** | §5.1 of `REQUIREMENTS.md` says fastest laps are "2004+ only" and that is right about the modern boundary and silent about the rest. Counted by year, race sessions carrying an entry with `fastest_lap_rank = 1`: **1958 11/11 and 1959 9/9**, then **zero for every season from 1960 to 2003**, then complete from **2004** onward bar one race in the 2020s. So a career total spanning the gap is not a measurement of anything — Clark reads 0 against a record of 28 — and the figure must travel with the count of the driver's races that carry the flag at all (`server/schemas/driver.ts`, `racesWithFastestLapData`). This is a **different** defect from trap 18, which is about the flag disagreeing with the `lap` table *where both exist*; the `lap` table is the better authority for one session and is unusable for a 438-race career, because answering it there means aggregating over hundreds of thousands of lap rows on a profile request (DL-5, S-10). |
-| 25 | **`driver_championship` / `team_championship` are per-round snapshots, so `WHERE position = 1` finds every championship *leader*, not every champion** | `SELECT count(DISTINCT driver_id) FROM driver_championship WHERE position = 1` returns **66**. The number of drivers who have won a title is **35**; the same query against `team_championship` returns **24** teams where the answer is **17**. The table carries one row per entity **per round**, so anyone who topped the standings after any round of any season satisfies `position = 1` — the 31 who satisfy it without a title include Moss, Massa, Coulthard, Webber, Bottas, Leclerc and Piastri, and two of them — Russell and Antonelli — lead only because of 2026's unfinished rounds. **Two filters are needed and both are easy to forget.** First, take only the season's **final** snapshot, §6.6's `last_snapshot` key — this alone takes 66 down to 36. Second, **exclude seasons that are not finished**: the final snapshot of an in-progress season is a live standing, and on the present data (2026, 10 of 22 rounds) it hands Antonelli a drivers' title and Mercedes a ninth constructors' title. For teams the completeness gate does not change the *count* — Mercedes already has titles — but it changes **Mercedes' own total from 9 to 8**, which is the same defect one level down and the case this project has already hit once. Completeness is *not* in these tables — it is `max(round.number)` numbered rounds all holding race classification rows (trap 15, §6.7a) — so the gate has to come from outside the query, which is why `server/queries/directory.ts` takes the season-completeness map as a **required argument** rather than looking it up. The canonical shape is §6.6a. |
-| 26 | **`driver_championship.season_id` is NULL on 91.3 % of rows, and the natural join through it fails _silently and plausibly_** | Counted: **32,963 of 36,091** driver-championship rows carry no `season_id`, and the same shape holds on `team_championship`. The obvious way to attach a snapshot to its season is `JOIN season s ON s.id = dc.season_id`, and it does not error, return nothing, or look wrong — it returns the **3,128 rows that do carry one**, which happen to be the seasons' *final* snapshots. So the query answers a different question with a plausible-looking result: it gave 36 champions on a first attempt, which is the right answer by luck, and would give a per-round progression with exactly one point per season. **`year`, `round_number` and `session_number` are the reliable columns** — they are denormalized precisely so no join is needed (§2.5) — and every canonical query in §6.5, §6.6 and §6.6a already uses them. The rule: **never join these two tables on `season_id`**, and never filter on it either. `server/queries/compare.test.ts` and `server/queries/compareSeason.test.ts` assert the absence of the string `season_id` in their statements, which is a blunt test and the right one — the failure mode is a join that works. |
-| 27 | **`session_entry.position` is never NULL on a race row, so every `position IS NULL` guard is dead code — and on an unclassified row the value is a _retirement order_ with a plausible magnitude** | Trap 3 says `position IS NULL ≠ DNF`, which reads as advice about a NULL that turns up. It does not turn up: counted, `position` is non-NULL on **all 26,093 race rows**, 9,683 of them `is_classified = 0`. So a guard written `position === null` to mean "did not finish" never fires, and the branch behind it is unreachable — while the value that flows past it is the order the cars **stopped**, not a result. **The minimum position on an unclassified row is 5**, which is what makes this silent in both directions: it is small enough to look like a finishing place in any arithmetic, and large enough that `position <= 3` and `position = 1` can never see it, so win and podium counts are safe and every *difference* is not. Two career metrics shipped wrong on this: `grid - position` gave Senna **−4.99** mean places lost per race against an honest **−0.30** over the 108 races he was classified in, and the exclusion counter beside it (`gridVsFinish.excluded.unclassified`) read **0 for all 818 drivers with a race** while the driver page rendered it in a sentence. The rule: **`is_classified` gates every metric derived from `position`, and `position IS NULL` gates nothing.** Also live at the time of writing and *not* fixed with it — `bestFinish` derived from `min(position)`, which is contaminated on **648 driver-seasons** (`queries/teams.ts` twice, `queries/circuits.ts` once; `queries/drivers.ts` was corrected). `driver_championship.position` is a different column on a different table and **is** genuinely nullable — trap 25's rules apply there, not this one.
+| 25 | **`driver_championship` / `team_championship` are per-round snapshots, so `WHERE position = 1` finds every championship *leader*, not every champion** | `SELECT count(DISTINCT driver_id) FROM driver_championship WHERE position = 1` returns **66**. The number of drivers who have won a title is **36**; the same query against `team_championship` returns **24** teams where the answer is **17**. The table carries one row per entity **per round**, so anyone who topped the standings after any round of any season satisfies `position = 1` — the 30 who satisfy it without a title include Moss, Massa, Coulthard, Webber, Bottas, Leclerc, Piastri and Russell. **Two filters are needed and both are easy to forget.** First, take only the season's **final** snapshot, §6.6's `last_snapshot` key — this alone takes 66 down to 36. Second, **exclude seasons that are not finished**: the final snapshot of an in-progress season is a live standing. **On the present data every season is finished, so leaving this filter out changes nothing and no live test would notice.** On the July 2026 data (10 of 22 rounds) it handed Antonelli a title and Mercedes a ninth, five months before either was won. `server/queries/partRunSeason.test.ts` holds this rule on a small database with a season in progress, whatever the live data says. Completeness is *not* in these tables — it is `max(round.number)` numbered rounds all holding race classification rows (trap 15, §6.7a) — so the gate has to come from outside the query, which is why `server/queries/directory.ts` takes the season-completeness map as a **required argument** rather than looking it up. The canonical shape is §6.6a. |
+| 26 | **`driver_championship.season_id` is NULL on 91.6 % of rows, and the natural join through it fails _silently and plausibly_** | Counted: **34,234 of 37,365** driver-championship rows carry no `season_id`, and the same shape holds on `team_championship`. The obvious way to attach a snapshot to its season is `JOIN season s ON s.id = dc.season_id`, and it does not error, return nothing, or look wrong — it returns the **3,131 rows that do carry one**, which happen to be the seasons' *final* snapshots. So the query answers a different question with a plausible-looking result: it gave 36 champions on a first attempt, which is the right answer by luck, and would give a per-round progression with exactly one point per season. **`year`, `round_number` and `session_number` are the reliable columns** — they are denormalized precisely so no join is needed (§2.5) — and every canonical query in §6.5, §6.6 and §6.6a already uses them. The rule: **never join these two tables on `season_id`**, and never filter on it either. `server/queries/compare.test.ts` and `server/queries/compareSeason.test.ts` assert the absence of the string `season_id` in their statements, which is a blunt test and the right one — the failure mode is a join that works. |
+| 27 | **`session_entry.position` is never NULL on a race row, so every `position IS NULL` guard is dead code — and on an unclassified row the value is a _retirement order_ with a plausible magnitude** | Trap 3 says `position IS NULL ≠ DNF`, which reads as advice about a NULL that turns up. It does not turn up: counted, `position` is non-NULL on **all 26,379 race rows**, 9,728 of them `is_classified = 0`. So a guard written `position === null` to mean "did not finish" never fires, and the branch behind it is unreachable — while the value that flows past it is the order the cars **stopped**, not a result. **The minimum position on an unclassified row is 5**, which is what makes this silent in both directions: it is small enough to look like a finishing place in any arithmetic, and large enough that `position <= 3` and `position = 1` can never see it, so win and podium counts are safe and every *difference* is not. Two career metrics shipped wrong on this: `grid - position` gave Senna **−4.99** mean places lost per race against an honest **−0.30** over the 108 races he was classified in, and the exclusion counter beside it (`gridVsFinish.excluded.unclassified`) read **0 for every driver with a race** while the driver page rendered it in a sentence. The rule: **`is_classified` gates every metric derived from `position`, and `position IS NULL` gates nothing.** Also live at the time of writing and *not* fixed with it — `bestFinish` derived from `min(position)`, which is contaminated on **648 driver-seasons** (`queries/teams.ts` twice, `queries/circuits.ts` once; `queries/drivers.ts` was corrected). `driver_championship.position` is a different column on a different table and **is** genuinely nullable — trap 25's rules apply there, not this one.
 | 28 | **A race's classification rows are not its field, and `car_number` alone is not a car** | Counted per race session: the most rows is **55** (1954 Indianapolis 500), and they are **42 drivers in 33 cars** — relief drivers shared cars through the 1950s (trap 17's root), so a row count over-states the field by two-thirds. The most **cars that took the start** is **34** (1953 German Grand Prix); every Indianapolis 500 of 1950–60 started exactly 33. And a car is **(team, `car_number`)**, not the number: **8** (race, `car_number`) pairs belong to two different teams, all pre-numbering-standardisation. So "the largest field" is `count(DISTINCT team_id, car_number)` over rows with `status NOT IN (30, 40)` — never `count(*)`, never `count(DISTINCT car_number)`, never `count(DISTINCT driver_id)` (that is "drivers who took part", a different and also-true figure). `ARCHITECTURE.md` §10 #46 records which claim each surface may make. |
 
 ---
 
 ## 8. Performance notes
 
-- **`lap` dominates.** 717,764 rows of the 66 MB total. Every access path goes through
+- **`lap` dominates.** 756,296 rows of the 69.7 MB total. Every access path goes through
   `idx_lap_entry (session_entry_id, number)`.
 - `driver_championship` is denormalized and cheap — prefer it over aggregating `session_entry`.
 - Career and all-time aggregates must be **precomputed** (materialized tables refreshed with the
@@ -642,11 +651,18 @@ count quoted outside this table** — read §7 itself.
 
 ## 9. Maintenance
 
+**Load a new dump into a new file, then swap the file in.** The loader skips any row whose id it
+already has, so loading over the existing database keeps its old values: the dump of 2026-12-11
+corrected the 2026 Monaco classification and replaced 7,105 qualifying laps, and loading on top
+would have dropped both without an error. Keep the old file until the checks below pass.
+
 After any database refresh:
 
 1. Re-run integrity checks — foreign keys, parse coverage, row-count reconciliation.
 2. Re-verify the coverage tables in §2.3 and §4, and the `status` decode in §3.
-3. Update the row counts in this document and `REQUIREMENTS.md` §2.1.
+3. Update the row counts in this document and `REQUIREMENTS.md` §2.1. Four pages print an archive
+   count as text and no test pins it: `DriverPage` (drivers), `TeamPage` (teams), `CircuitPage`
+   (venues) and `RateRailBoard` (rounds per season).
 4. Confirm the data-vintage indicator (NV-9) reflects the new snapshot.
 5. Re-verify `server/coverage.ts` against §4.
 6. Re-verify **trap 15 in both directions** — a NULL count alone is not enough, because it cannot

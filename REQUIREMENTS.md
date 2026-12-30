@@ -16,7 +16,7 @@ Companion documents:
 | `PLAN.md` | Feature breakdown, branch strategy, how work flows. **`TASKS.md` is the tracker.** |
 
 **Data foundation.** The application reads a **local, pre-seeded read-only SQLite database**
-(`data/f1.db`, ~66 MB) covering 1950–2026. It is populated offline by a separate local tooling step
+(`data/f1.db`, ~70 MB) covering 1950–2026. It is populated offline by a separate local tooling step
 that is **not part of this repository**; the application never fetches from any third party at
 runtime. Treat the database as a fixed input: its contents and limits are catalogued in §2, and
 `docs/DATABASE.md` is the authoritative schema reference.
@@ -53,21 +53,21 @@ pole, stint, undercut, DNF. Not a beginners' explainer, not a professional strat
 
 ### 2.1 What is in the database
 
-`data/f1.db` — SQLite, **66.4 MB**, 18 tables, seasons **1950–2026**. Full schema in
+`data/f1.db` — SQLite, **69.7 MB**, 18 tables, seasons **1950–2026**. Full schema in
 `docs/DATABASE.md`. Row counts, all verified:
 
 | Table | Rows | Contents |
 |---|---|---|
-| `lap` | **717,764** | per-lap time, position, average speed |
-| `session_entry` | 50,842 | one row per car per session — the central fact table |
-| `driver_championship` | 36,091 | standings snapshot after each points session |
-| `round_entry` | 27,522 | car entries per round |
-| `team_championship` | 14,205 | constructor standings snapshots |
-| `pit_stop` | 12,700 | stop number, lap, duration |
+| `lap` | **756,296** | per-lap time, position, average speed |
+| `session_entry` | 52,702 | one row per car per session — the central fact table |
+| `driver_championship` | 37,365 | standings snapshot after each points session |
+| `round_entry` | 27,847 | car entries per round |
+| `team_championship` | 14,799 | constructor standings snapshots |
+| `pit_stop` | 13,303 | stop number, lap, duration |
 | `session` | 5,130 | race, qualifying, sprint and practice sessions |
-| `team_driver` | 3,627 | driver ↔ team ↔ season |
+| `team_driver` | 3,640 | driver ↔ team ↔ season |
 | `round` | 1,173 | race weekends |
-| `driver` | 881 | |
+| `driver` | 886 | |
 | `team` | 214 | |
 | `circuit` | 78 | |
 | `season` | 77 | |
@@ -79,15 +79,16 @@ pole, stint, undercut, DNF. Not a beginners' explainer, not a professional strat
 ### 2.2 Data currency
 
 The database is a **point-in-time snapshot**, refreshed by the offline tooling step. At the time of
-writing it holds results through **2026 round 10**, with **22 numbered rounds** scheduled.
+writing (dump of 2026-12-11) it holds the whole of 2026: **23 numbered rounds**, all with results.
 
-**22, not 24 — and the difference is a data trap, not a typo.** The `round` table holds **24** rows
-for 2026, but two of them are cancelled and carry `number IS NULL`: Bahrain (`2026-04-12`) and
-Saudi Arabian (`2026-04-19`). A season's round count is therefore the count of **uncancelled**
+**23, not 24 — and the difference is a data trap, not a typo.** The `round` table holds **24** rows
+for 2026, but one of them is cancelled and carries `number IS NULL`: Saudi Arabian (`2026-04-19`).
+Bahrain (`2026-04-12`) was cancelled too, then run at Sepang on `2026-10-04` as round 16, so the
+July data read 22. A season's round count is therefore the count of **uncancelled**
 rounds — equivalently `max(number)` — and **never `count(*)`** (`docs/DATABASE.md` §7 trap 15).
-Verified by query on 2026-08-06: for 2026, `count(*) = 24`, `max(number) = 22`,
-`sum(is_cancelled) = 2`, `sum(number IS NULL) = 2`; `GET /api/meta` reports
-`scheduledRounds: 22`, `cancelledRounds: 2`, `completedRounds: 10`.
+Verified by query on 2026-12-30: for 2026, `count(*) = 24`, `max(number) = 23`,
+`sum(is_cancelled) = 1`, `sum(number IS NULL) = 1`; `GET /api/meta` reports
+`scheduledRounds: 23`, `cancelledRounds: 1`, `completedRounds: 23`.
 
 **Requirements:**
 - The UI must render a **partially complete season** correctly, and must never present a scheduled
@@ -111,16 +112,16 @@ many classification rows they hold; **`with laps`** is how many have actual lap 
 
 | Type | Sessions | Entries | With laps | Years |
 |---|---|---|---|---|
-| `R` race | 1,173 | 26,093 | **578** | 1950–2026 |
+| `R` race | 1,173 | 26,379 | **591** | 1950–2026 |
 | `QB` legacy quali | 1,325 | 2,488 | 112 | 1950–2005 |
-| `Q1` / `Q2` / `Q3` | 423 each | 8,587 / 6,271 / 3,981 | 409 / 409 / 408 | 2006–2026 |
-| `SR` sprint race | 30 | 568 | 28 | 2021–2026 |
-| `SQ1`–`SQ3` | 24 each | 424 / 319 / 210 | 21 each | 2023–2026 |
+| `Q1` / `Q2` / `Q3` | 423 each | 8,872 / 6,481 / 4,112 | 421 / 421 / 420 | 2006–2026 |
+| `SR` sprint race | 30 | 612 | 30 | 2021–2026 |
+| `SQ1`–`SQ3` | 24 each | 469 / 352 / 230 | 23 each | 2023–2026 |
 | `QA` | 12 | 223 | 12 | 2005 |
 | `QO` | 34 | **0** | 0 | 2003–2004 |
-| `FP1` | 423 | **698** | **34** | 2006–2026 |
-| `FP2` | 399 | **489** | **24** | 2006–2026 |
-| `FP3` | 393 | **491** | **24** | 2006–2026 |
+| `FP1` | 423 | **982** | **47** | 2006–2026 |
+| `FP2` | 399 | **749** | **36** | 2006–2026 |
+| `FP3` | 393 | **753** | **36** | 2006–2026 |
 
 **Race lap coverage by decade** — the basis of the flagship features:
 
@@ -146,8 +147,8 @@ Derived data windows:
 
 #### ⚠ Two traps in this data
 
-1. **Practice is effectively unusable.** 423 FP1 sessions exist, but only **698 entries** across
-   all of them (~35 sessions' worth) and only **34** have lap rows. `session_entry.time_ms` is
+1. **Practice is effectively unusable.** 423 FP1 sessions exist, but only **982 entries** across
+   all of them and only **47** have lap rows, nearly all of them in 2025 and 2026. `session_entry.time_ms` is
    **NULL for every practice entry** — practice rows carry position, `laps_completed` and
    `fastest_lap_rank` but no times. **Do not build practice features** (§6).
 
@@ -174,12 +175,12 @@ outside it — disable the control and explain why, never render a blank chart.
 
 ### 2.5 Current-season liveness
 
-2026 is in progress: **22 numbered rounds** scheduled — 24 `round` rows of which 2 are cancelled with
-`number IS NULL`, see §2.2 — and results through **R10** (Belgian GP, `2026-07-19`) in the dump. The
-next round with no results is **R11** (Hungarian GP, `2026-07-26`), whose real-world date has already
-passed: that gap *is* the ~2-week lag §2.2 warns about, and it is why no surface may infer the latest
-round from today's date. The app must handle a **partially complete season** as the default view, and
-must not present a scheduled future round as a missing result.
+The data is between seasons: 2026 is complete and the 2027 calendar is not in the dump, so **there is
+no next round** and every surface that names one must have something to say without it. From March
+to December the opposite holds, with a season part-run and its next round possibly already raced in
+the real world: that gap *is* the ~2-week lag §2.2 warns about, and it is why no surface may infer the
+latest round from today's date. The app must handle **both states**, and must not present a scheduled
+future round as a missing result.
 
 
 ## 3. Verified field inventory
@@ -215,7 +216,7 @@ status, detail, fastest_lap_rank, is_classified, is_eligible_for_points, time_st
 - `is_eligible_for_points` matters for historical cases where a car scored nothing by rule.
 - `time_ms` is parsed from `time_str` at load.
 
-**`lap`** — 717,764 rows.
+**`lap`** — 756,296 rows.
 ```
 id, api_id, session_entry_id, number, position, time_str, time_ms,
 average_speed, is_entry_fastest_lap, is_deleted
@@ -417,7 +418,7 @@ Every computed metric must have one documented definition, applied consistently:
   status codes are excluded from starts counts. DR-2's career totals made the conflict
   load-bearing for the first time and it is resolved toward `DATABASE.md`: a driver who
   withdrew did not start, and that is what the status codes exist to encode. Measured: it
-  moves **368 of 26,093** race entries, including one of Michael Schumacher's — his totals
+  moves **369 of 26,379** race entries, including one of Michael Schumacher's — his totals
   read 307 starts from 308 races entered.
   **A start is a race, not a classification row.** 83 (driver, race) pairs in the archive
   hold two or three rows because a driver took over a second car mid-race
@@ -488,7 +489,7 @@ Recording these so they don't get promised. **None** of the following exists in 
 | **Driver contracts, salaries, radio, images** | Out of scope entirely. |
 
 **Practice sessions — present but not usable.** FP1/FP2/FP3 rows exist from 2006 (423/399/393
-sessions) but hold only **698 / 489 / 491 entries** in total, with lap rows for just **34 / 24 / 24**
+sessions) but hold only **982 / 749 / 753 entries** in total, with lap rows for just **47 / 36 / 36**
 sessions and **no session times at all** (`time_ms` is NULL for every practice entry). This is
 metadata, not a dataset. FP→Q→R progression analysis is **out of scope** — treat practice as
 schedule information only.
@@ -527,7 +528,7 @@ See `docs/ARCHITECTURE.md` for the full picture. Constraints that bind the appli
 | DL-2 | **No third-party network calls on a request path.** All data comes from the local database. |
 | DL-3 | **Never surface internal integer ids in URLs.** Use the stable public identifiers or the human-readable slugs (`driver.reference` = `max_verstappen`) — see `docs/DATABASE.md`. |
 | DL-4 | **Aggregates must be precomputed or cached**, not recomputed per request (§8 NF-3). |
-| DL-5 | **Every query touching `lap` must be bounded** by session, driver, or lap range. `lap` holds 717,764 rows; an unbounded scan is a defect. |
+| DL-5 | **Every query touching `lap` must be bounded** by session, driver, or lap range. `lap` holds 756,296 rows; an unbounded scan is a defect. |
 | DL-6 | **Exclude invalidated laps** (`lap.is_deleted`) from every pace metric. |
 | DL-7 | **Test for the existence of lap rows** rather than trusting the `session.has_time_data` flag, which is unreliable in both directions (§2.4). |
 | DL-8 | **Apply the era's championship rule** from `championship_system` for any career or cross-era aggregate (§5.2). Summing raw points across eras is a defect. |
@@ -559,7 +560,7 @@ repository. Consequences the whole team must respect:
 
 ### 9.1 Settled
 
-1. **Database — local SQLite** at `data/f1.db` via `better-sqlite3`. 66.4 MB loaded. No server, no
+1. **Database — local SQLite** at `data/f1.db` via `better-sqlite3`. 69.7 MB loaded. No server, no
    container, no credentials. *Implication:* deployment is not serverless-ready as-is; deferred
    until there is something to deploy. *(Superseded an initial Postgres-in-Docker setup, removed.)*
 2. **Data source — the CSV dump is primary**, the REST API secondary and optional (§2). Driven by
@@ -613,13 +614,13 @@ Every figure below was counted from `data/f1.db`. Re-verify after any database r
 
 **Coverage**
 - Race lap data: **0** of 484 races in the 1950s–80s; 65/162 in the 1990s (from 1996); 174/174 in
-  the 2000s; 198/198 in the 2010s; 141/155 in the 2020s (remainder are future rounds) — §2.4
+  the 2000s; 198/198 in the 2010s; 154/155 in the 2020s (the other was cancelled) — §2.4
 - Pit stops from **2011**
 - Qualifying positions usable from **1994** — legacy qualifying sessions exist back to 1950 but hold
   **zero entries before 1990** — §2.4
-- Practice sessions exist from 2006 but are near-empty: 698/489/491 entries for FP1/FP2/FP3, only
-  34/24/24 sessions with lap rows, and no session times at all — **out of scope** (§6)
-- `session.has_time_data` is unreliable in both directions (races flagged 442 vs 578 actual; FP1
-  flagged 116 vs 34 actual) — queries must test for `lap` rows (DL-7)
+- Practice sessions exist from 2006 but are near-empty: 982/749/753 entries for FP1/FP2/FP3, only
+  47/36/36 sessions with lap rows, and no session times at all — **out of scope** (§6)
+- `session.has_time_data` is unreliable in both directions (races flagged 442 vs 591 actual; FP1
+  flagged 116 vs 47 actual) — queries must test for `lap` rows (DL-7)
 - 11 championship systems spanning 1950–2026, with per-era `driver_best_results` — §5.2
 - 12 of 214 teams carry a brand colour; the rest need a local palette — §6

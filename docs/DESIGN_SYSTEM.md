@@ -3518,7 +3518,7 @@ teammate. **Each keeps its own ceiling**, printed — a win rate and a beat-your
 different natural scales and one shared track would flatten the interesting one.
 
 **Not one total appears.** 24 point systems, six best-N eras, and a season that grew from 8.4 rounds
-to 21.9: a career total measures opportunity before it measures a driver. A win *count* is only
+to 22: a career total measures opportunity before it measures a driver. A win *count* is only
 marginally better than a points total.
 
 **Motion is G-27 through `usePopulationMount`, reused rather than reimplemented** — the same mark as
@@ -3537,7 +3537,7 @@ through `staggerAmount`, and not created at all under `reduce`.
 ##### 6.6.6.6 `EraStrip` — the denominator, drawn
 
 *Job*: change over time **of the denominator**. Rounds per season by decade run **8.4, 10.0, 14.4,
-15.6, 16.2, 17.4, 19.8, 21.9**. Most products put that in a footnote; this one draws it **under the
+15.6, 16.2, 17.4, 19.8, 22.0**. Most products put that in a footnote; this one draws it **under the
 careers it applies to, on the same axis**, so a reader sees Fangio's eight seasons over columns of
 seven and Hamilton's twenty over columns of twenty-two without being told.
 
@@ -3845,7 +3845,7 @@ which makes this the only cross-era device on the page that costs a reader nothi
 No index, no rate, no denominator; just a different thing along the bottom.
 
 **Why a placing and not a count.** A win count per season is a season-length measure before it is a
-driver measure (8.4 rounds against 21.9), and a rate over an eight-round year is too noisy to draw
+driver measure (8.4 rounds against 22), and a rate over an eight-round year is too noisy to draw
 as a line. A placing means roughly the same thing in every season: first is champion.
 
 **Roughly — and the honesty caption says so, with a queried figure.** A championship has ranked
@@ -5412,7 +5412,7 @@ attribution, i.e. a breach.
 | Where | String |
 |---|---|
 | Panel title | `The imagery` |
-| Panel lead | `{n} images ship with this archive — {d} driver portraits, {c} cars and {l} team marks. Every one is free-licensed or in the public domain, and the licences that ask for a photographer, a licence and a link back get all three, here. The other 859 drivers and 203 teams carry a monogram, and that is the shipping form rather than a gap.` |
+| Panel lead | `{n} images ship with this archive — {d} driver portraits, {c} cars and {l} team marks. Every one is free-licensed or in the public domain, and the licences that ask for a photographer, a licence and a link back get all three, here. Every other driver and team carries a monogram, and that is the shipping form rather than a gap.` |
 | Figure labels | `Images` · `Contributors` · `Licences` |
 | Section headings | `{n} driver portraits` · `{n} cars` · `{n} team marks` |
 | Credit line, driver | `Photograph {artist} · {licence}` |
