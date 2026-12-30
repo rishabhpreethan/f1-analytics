@@ -20,7 +20,7 @@ import { decodeOutcome } from './race';
  * posture of the directory and teammate-graph queries: no request can make it larger, and it
  * runs once per memo TTL rather than once per request. The qualifying statement takes one
  * parameter, the window's first year, which is a server constant and never a request value.
- * The next-round lookup is bounded to one season by `(year, round)` taken from the data.
+ * The next-round lookup returns one row, after the `(year, round)` taken from the data.
  *
  * Laps led would need `lap` (717,764 rows). Deferred — ARCHITECTURE.md §10.
  *
@@ -86,7 +86,8 @@ WHERE v.session_type IN ('Q1','Q2','Q3','QA','QB')
   AND v.position IS NOT NULL`;
 
 /**
- * The next numbered round of a season with no race classification. `has_results` is the
+ * The next numbered round after a race with no race classification, in that season or a later one:
+ * after a finale the next race is the next season's first. `has_results` is the
  * definition of "run" (DATABASE.md §6.7a) — never a date comparison, because the archive
  * lags the calendar by about two weeks.
  */
@@ -100,13 +101,12 @@ SELECT s.year      AS year,
 FROM round r
 JOIN season s       ON s.id = r.season_id
 LEFT JOIN circuit c ON c.id = r.circuit_id
-WHERE s.year = @year
-  AND r.number IS NOT NULL
-  AND r.number > @round
+WHERE r.number IS NOT NULL
+  AND (s.year > @year OR (s.year = @year AND r.number > @round))
   AND NOT EXISTS (SELECT 1 FROM session ses
                   JOIN session_entry se ON se.session_id = ses.id
                   WHERE ses.round_id = r.id AND ses.type = 'R')
-ORDER BY r.number
+ORDER BY s.year, r.number
 LIMIT 1`;
 
 const Q_RESULTS = prepared(SQL_RECORD_RESULTS);

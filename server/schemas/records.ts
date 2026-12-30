@@ -272,10 +272,18 @@ export const recordsPayloadSchema = z.strictObject({
   threshold: z.number().min(0).max(100),
   atStake: z.strictObject({
     /**
-     * The next numbered round of the `asOf` season that has no results. **`null` between
-     * seasons** — a designed state, not an error: the archive holds no next calendar.
+     * The next numbered round after `asOf` that has no results, in that season or the next.
+     * **`null` when the archive holds no later round** — after a finale, until the new calendar
+     * is loaded. A designed state, not an error.
      */
     race: recordRaceSchema.nullable(),
+    /**
+     * Everyone the stakes were judged for: the drivers entered in the `asOf` race, each with their
+     * team there. A driver here and not in `entries` has nothing at stake above `threshold`. When
+     * `race.year` is later than `asOf.year` this is last season's grid, not the new one. Empty
+     * when `race` is null.
+     */
+    grid: z.array(z.strictObject({ driver: recordRefSchema, team: recordRefSchema })),
     /**
      * For each driver entered in the `asOf` race and each outcome, every distinct record
      * that outcome would set above `threshold`, ranked by significance — so a (driver,

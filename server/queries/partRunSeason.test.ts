@@ -11,6 +11,7 @@ import { readDriverIndex, readTeamIndex } from './directory';
 import { readDriver } from './drivers';
 import { readLatestCompletedRound, readLatestSeasonProgress, readNextScheduledRound } from './meta';
 import { writePartRunSeasonDatabase } from './partRunSeason.fixture';
+import { readNextRound } from './records';
 import { raceSchema } from '../schemas/race';
 import { readRace } from './race';
 import { readSeason, readSeasonList, readStandingsProgression } from './seasons';
@@ -91,6 +92,27 @@ describe('the calendar of a season in progress', () => {
     const race = readRace(2002, 3);
     expect(race).toMatchObject({ hasResults: false, classification: [], raceLaps: null });
     expect(raceSchema.safeParse(race).error?.issues ?? []).toEqual([]);
+  });
+});
+
+describe('the race a record preview is about', () => {
+  it('is the next one of the season in progress', () => {
+    expect(readNextRound({ year: 2002, round: 2 })).toMatchObject({
+      year: 2002,
+      round: 3,
+      name: 'Third',
+    });
+  });
+
+  /* After a finale the next race is in the next season. Asked only of the season just finished,
+   * the preview would stay empty from the last race of one year to the first of the next, even
+   * with the new calendar loaded. 2001 round 2 is that finale here. */
+  it('is found across the end of a season', () => {
+    expect(readNextRound({ year: 2001, round: 2 })).toMatchObject({ year: 2002, round: 3 });
+  });
+
+  it('is nothing after the last race the archive holds', () => {
+    expect(readNextRound({ year: 2002, round: 4 })).toBeNull();
   });
 });
 

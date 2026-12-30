@@ -266,16 +266,18 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
     expect(recordsPayloadSchema.safeParse(payload).success).toBe(true);
     expect(payload.asOf.year).toBeGreaterThanOrEqual(2026);
     if (payload.atStake.race !== null) {
-      expect(payload.atStake.race.year).toBe(payload.asOf.year);
-      expect(payload.atStake.race.round).toBeGreaterThan(payload.asOf.round);
+      // Later in this season, or anywhere in a later one: a finale's next race is next year's.
+      const { asOf, atStake } = payload;
+      const order = (r: { year: number; round: number }) => r.year * 100 + r.round;
+      expect(order(payload.atStake.race)).toBeGreaterThan(order(asOf));
+      expect(atStake.grid.length).toBeGreaterThan(0);
     }
     expect(payload.standing).toHaveLength(15);
   });
 
   /*
    * Counted outside the engine, by walking the result rows and asking who was alone at the top
-   * after each race. When
-   * somebody takes one of these records the figure for it goes up by one.
+   * after each race. When somebody takes one of these records its figure goes up by one.
    */
   it('counts the holders of a record as an independent walk of the results does', () => {
     const holders = (kind: string, achievement: string) =>
