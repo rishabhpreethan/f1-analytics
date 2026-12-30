@@ -341,7 +341,7 @@ describe('the recorded budgets are internally consistent', () => {
     }
   });
 
-  it('derives the CSS ceiling from both of its recorded bases, and takes the tighter', () => {
+  it('derives the CSS ceiling from its recorded transfer-time basis (B) — §10 #43', () => {
     const js = BUCKETS.find((b) => b.id === 'js-initial');
     const css = BUCKETS.find((b) => b.id === 'css-blocking');
 
@@ -351,12 +351,14 @@ describe('the recorded budgets are internally consistent', () => {
     const byTransferTime =
       BLOCKING_TRANSFER_SHARE_OF_FCP * FCP_TARGET_SECONDS * REFERENCE_LINK_BYTES_PER_SEC;
 
+    // (A) is still computed and still recorded; since 2026-10-01 it no longer binds.
     expect(byProportion).toBe(25 * BYTES_PER_KB);
     // `toBeCloseTo`, not `toBe`: 0.1 * 1.5 * 200000 is 30000.000000000004 in binary floating
     // point. Which is precisely why `ceiling` is a literal in the table rather than computed
     // at run time — a budget must not be a float that lands a fraction of a byte either way.
     expect(byTransferTime).toBeCloseTo(30 * BYTES_PER_KB, 6);
-    expect(css.ceiling).toBe(Math.min(byProportion, Math.round(byTransferTime)));
+    expect(css.ceiling).toBe(Math.round(byTransferTime));
+    expect(css.max).toBeLessThanOrEqual(css.ceiling);
   });
 
   it('keeps the parser-blocking bucket small enough to remain a signal', () => {

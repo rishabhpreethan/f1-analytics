@@ -107,8 +107,8 @@ export const BUCKETS = [
   {
     id: 'css-blocking',
     label: 'Render-blocking CSS (<link rel=stylesheet>)',
-    max: 25 * BYTES_PER_KB,
-    ceiling: 25 * BYTES_PER_KB,
+    max: 30 * BYTES_PER_KB,
+    ceiling: 30 * BYTES_PER_KB,
     warnAt: 0.8,
     basis: [
       'New. §8 carried no CSS budget at all before 2026-08-07, and the 10 KB figure the',
@@ -121,11 +121,16 @@ export const BUCKETS = [
       '(B) **Render-blocking transfer time.** A stylesheet blocks first paint, so it sits',
       `directly in front of the ${FCP_TARGET_SECONDS} s FCP target. Allot it at most 10% of that target in`,
       `transfer time on the reference link: 0.15 s x ${REFERENCE_LINK_BYTES_PER_SEC} B/s = 30 KB.`,
-      'The tighter of the two is taken, so the enforced number is 25 KB.',
+      'Until 2026-10-01 the tighter of the two was taken (25 KB). Since then (B) alone binds:',
+      '(A) is a chosen ratio, set when the product had three surfaces, and it now has twelve;',
+      '(B) is the derivation that prices the bytes against first paint, and it says 30 KB.',
+      'ARCHITECTURE.md §10 #43. Recommended by the senior engineer and taken when Rishabh said',
+      'to proceed with the F8 build — not an explicit approval of the number, and reversible.',
     ].join(' '),
     changes: [
       // Append here when the number moves. Keep it one line per change.
       '2026-08-07 — set to 25 KB (was: an unwritten, unenforced 10 KB).',
+      '2026-10-01 — 25 -> 30 KB; ceiling moved to basis (B) alone (§10 #43). Reversible.',
     ],
   },
   {

@@ -15,7 +15,7 @@ _Nothing in flight._
 
 | # | Task | Status | Pushed |
 |---|---|---|---|
-| 16 | F8 records — cross-era leaderboards, normalised | todo | — |
+| 16 | F8 records — a record engine that discovers records from the data, so new ones appear when a race lands; the `/records` hub (phase 1): what the last race changed, what's at stake next, still standing | doing | — |
 | 13 | Deferred from F4/F5/F6 (P1/P2): DR-6..9 driver team-history/circuit-form/reliability/pace, CN-5..7 team reliability/pit-crew/qualifying-pace, CI-4..6 circuit overtaking-index/pole-conversion/typical-strategy | todo | — |
 
 ## Waiting on Rishabh

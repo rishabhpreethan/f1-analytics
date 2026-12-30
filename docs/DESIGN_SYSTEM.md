@@ -288,6 +288,13 @@ screen was big enough to be a moment.** They are reserved for **one element**: t
 (`PLAN.md` F0 Design Spec §3.2). They are not available to any other surface without a design-system
 amendment.
 
+> **Amendment, 2026-10-01 (F8) — a second element may use them: the record book's reign figure**
+> (`.reign-figure-value`, §6.6.7.1). The figure is *how long the record the last race ended had
+> stood* — `73 years` — and it is the record book's one moment, in the same way the headline is the
+> landing page's. Same three steps (`--display-xl` < 768, `--display-2xl` 768–1439, `--display-3xl`
+> ≥ 1440), Archivo 700 with `tabular-nums` because G-35 counts it up. **Still not available to any
+> third surface**; `records.css.test.ts` asserts `--text-display-3xl` appears on that one selector.
+
 **Responsive display sizing steps discretely, never fluidly.** `clamp()` and `vw` units are
 **forbidden** for type, because they produce sizes that are not on the scale. The landing headline is
 `--display-xl` below 768, `--display-2xl` at 768–1439, `--display-3xl` at 1440+ — three exact values,
@@ -1058,7 +1065,7 @@ Three rules follow:
 - **Anything at all inside a chart's plot area** other than the chart's own marks. The atmosphere is
   attenuated behind content (§7.7.5) precisely so this holds.
 
-### 4.6 Named motions — G-0 … G-34
+### 4.6 Named motions — G-0 … G-36
 
 Every entry names its GSAP documentation reference, its trigger, target, property, duration, ease
 **by GSAP name**, stagger, and its reduced-motion behaviour. **`reduce: not created` means the tween
@@ -1169,7 +1176,7 @@ The audit that follows from rule 2: on `/`, `HeroSection` correctly has no G-15 
 correctly has one. `CapabilityGrid` sits at the fold boundary and is left as it is, because its
 content is static — there is no query and therefore no skeleton, so rule 1 cannot bite it.
 
-#### 4.6.2 Chart motion — G-27 … G-33 _(specified 2026-08-07; G-32 and G-33 added 2026-08-23)_
+#### 4.6.2 Chart motion — G-27 … G-36 _(specified 2026-08-07; G-32 and G-33 added 2026-08-23; G-35 and G-36 added 2026-10-01)_
 
 This replaced a one-line forward reference that said chart entry was *"axis-anchored growth for bars,
 left-to-right `strokeDasharray` draw for lines"* and deferred the rest. The dasharray half of that
@@ -1186,6 +1193,9 @@ sentence has been **withdrawn** — see G-28.
 | **G-32** | **The lineage chain walks itself back through the archive** | `gsap.timeline` + `gsap.from` with `stagger`, Eases | compare-page mount, once per chain | one timeline, three tracks. Link capsules `scaleX: 0 → 1`, `transformOrigin: 'right'`, `dur.chart` / `ease.mech`, `stagger.bar` through `staggerAmount`; connector **drops** `scaleY: 0 → 1` from `'top'` and connector **runs** `scaleX: 0 → 1` from `'right'`, both `dur.fast` / `ease.enter`, both **offset by half a stagger step** so each handoff lands between two capsules rather than all three tracks firing in lockstep. **`'right'` is the direction of travel, not a preference**: the chain reads from the present into the past, and a capsule growing left-to-right would run against the direction its connector arrives from — G-27's "the origin is the axis, never the mark's own centre" applied to a mark whose axis is time. **No `ScrollTrigger`** (§4.6.1 rule 2): the chain is often the first thing under the verdict band, so a trigger would make the trigger load-bearing for the content being visible. Deps identify the **chain**, never the hovered row (G-29) | **not created.** Authored `from` (MR-2), so every capsule, drop and run rests at its full, correct extent — the chain is simply *drawn* rather than walked, which is a legitimate still image rather than a broken one. The CSS hover transitions on the same surface are separately removed by a `prefers-reduced-motion` block in `compare.css`, which the hook has no say over |
 
 | **G-33** | **The finishing strip's dots arrive in race order** | `gsap.from` + `stagger`, Eases | season-lens mount, once per season | each dot `scale: 0 → 1` **about its own centre**, `dur.fast` / `ease.enter`, `stagger.bar` through `staggerAmount`, from `'start'` — so the season plays out in the order it was raced. **Neither G-27 nor G-28 fits, and the reason is the test for whether a new ID is warranted at all:** G-27 grows a mark from an axis and needs a mark with an *extent*, which a dot has none of — scaling one along an axis would invent a length the datum does not have. G-28 wipes a clip rect across a plot, which is right for a continuous mark whose shape is the reading and wrong for a scatter, where it would say the marks are one object. Scaling about its own centre is admissible **because it encodes nothing**: a dot's size is not a value and its position never moves. `dur.fast` rather than `dur.chart` because twenty-two marks at 400ms each would still be landing after the eye had read the row. Centring is done with **negative margins, never a base `translate`** — GSAP owns `transform` here and a base transform is one more thing the tween has to parse and preserve | **not created.** Authored `from` (MR-2), so every dot is at full size in the DOM from frame one |
+
+| **G-35** | **A reign reaches back** — the record book's opener | `gsap.timeline` + `gsap.from` / `gsap.to` on a proxy (G-17's count-up pattern), Eases | `/records` mount, once per race (deps: `asOf.year`, `asOf.round`, list length — **never** the "show all" disclosure) | one timeline, three tracks. **(1)** every identity cap `scaleY: 0 → 1` about its centre, `dur.fast` / `ease.enter`, at 0 — the reign *ends* first. **(2)** the hero bar `scaleX: 0 → 1`, `transformOrigin: 'right'`, `dur.reveal` / `ease.mech`, at `REIGN_BAR_DELAY` (0.08s), **while the figure counts 0 → its value on the same ease over `0.08 + dur.reveal`**, so the number is the length of the bar at every frame rather than a second animation beside it; the start pin (`1953 · Alberto Ascari`) `opacity 0 → 1`, `dur.fast`, timed to land as the bar reaches it. **(3)** the list's bars on G-27's terms from the right — `dur.chart`, `ease.mech`, `stagger.bar` through `staggerAmount`, from `0.08 + dur.base`. **`'right'` is the claim, not a preference**: a reign is anchored at the race that ended it and reaches back to the year it was set, the same reason `CoverageRuler` grows from now into the past; left-to-right would say the record was set at the moment of the animation. Hero total **0.80s**, inside §4.2's 1100ms entrance budget. No `ScrollTrigger` (§4.6.1 rule 2) | **not created.** Authored `from` (MR-2): bars at full extent, the figure already its final value, the pin visible, from frame one. `src/lib/motion/records.test.tsx` asserts no tween exists under `reduce` |
+| **G-36** | **The reign readout** | `gsap.quickSetter` (G-30) | `pointermove` over the hero plot, mouse and pen only — a finger dragging on a phone is a scroll | a 1px `--accent-mark` rule and its label, **one element**, moved by one `quickSetter(el, 'x', 'px')` — it **snaps, never follows** (G-30's reason: a lagging readout reports the wrong year). The label reads the year under the pointer and, inside the reign, how old the record was there — `1974 · 21 years in`. The label hangs left of the rule past 72% of the width. Arrival is a CSS `opacity` transition at `dur.fast`; `@media (pointer: coarse)` removes it | position was never tweened, so nothing changes; the opacity transition is removed by chokepoint 1 and the readout appears instantly |
 
 > **G-27's anchor is the axis, and a diverging bar's axis is zero** _(added 2026-08-23, §6.6.6.14 C)_.
 > `usePopulationMount` now resolves `transformOrigin` **per target** from the mark's own
@@ -4032,6 +4042,197 @@ sibling *above* `ComparePage`, which carries the page's `h1`. `ComparePage` now 
 slot and renders it under the masthead — where the sentence also reads better, being about the
 comparison below it. Reachable only through a hand-edited URL, and wrong on every one of them.
 
+#### 6.6.7 F8 — the record book, `/records` _(specified 2026-10-01; surface 1 built, surfaces 2–3 specified)_
+
+**Four plans for this page were rejected** — a leaderboard of totals, seventeen category boards, a
+76-year lifespan timeline as the whole page — and Rishabh's last word on them was *"still an old
+boring solution, please think outside the box."* They shared one flaw: **a human chose the records in
+advance.** A fixed list cannot catch the records Antonelli has actually been breaking, because nobody
+thought to list them.
+
+So the page is **a live view onto a record engine** (`server/records/engine.ts`): given five
+achievements, six superlatives and six scopes, it walks every race in date order and discovers every
+record any race breaks. When a race is appended to the archive the page has news in it without anyone
+editing anything. **The page is written like a front page, not a reference table** — a dateline, a
+lead, and the story.
+
+##### 6.6.7.0 The one device — a record is a distance on the archive
+
+**Every record on the page is drawn on one axis: 1950 to the latest race.** A reign is the span from
+the day a record was set to the race that ended it; a 73-year reign covers 96% of the axis and a
+seven-year one the right-hand tenth, and the reader sees which is which before reading a word. The
+device is the New York Times' *One Race, Every Medalist Ever* (Kevin Quealy and Graham Roberts, 2012):
+put every era on one physical axis so the newest result is measured against all of history by distance
+rather than by a number. Here the axis is the archive and the distance is how long a record stood.
+
+**One primitive carries it, `ReignTrack` (§7.20)**, and it is what lets phase 2 — record trails on the
+driver, team and circuit pages, and a "what this race changed" band on the race page — follow without
+rework: each is a list of reigns on the same axis.
+
+| Mark | Meaning | Treatment |
+|---|---|---|
+| Rail | the archive, 1950 → latest race | 1px `--border-strong`, full width |
+| Reign, **solid** | a holder's mark stood from `since` to this race | `--accent-mark` fill |
+| Reign, **outline** | an *absence* stood — nobody did it for N years (`first-since` with no named predecessor) | `--size-rule` `--accent-mark` border, no fill |
+| No bar | `first-ever` — the contract carries no year the scope opened, and a bar from 1950 would claim Miami or Cadillac existed then | figure reads `1st ever` |
+| Hatch | 1950 → `coverage.since` for a windowed record — what it cannot see | 135° 1px `--border-strong` stripes at a 6px pitch |
+| Cap | where the reign ended, **in the new holder's team colour** — the only hue on the track, beside the holder's name | 4px wide, 8px proud of the bar top and bottom (hero), 4px (rows) |
+
+Solid and outline are the monochrome system's two weights (§3.6.1), so the reign/absence distinction
+needs no colour and survives every CVD simulation by construction.
+
+##### 6.6.7.1 Surface 1 — what the last race changed _(built)_
+
+**Masthead.** `.season-eyebrow` `The record book · rewritten after every race`; `h1` *After the
+Belgian Grand Prix* at `--display-md`; a mono dateline in `--text-xs` uppercase `--ink-tertiary` —
+`2026 · Round 10` (a link to `/seasons/2026/races/10`, §1.0a) · `19 Jul 2026`; and the **lead**, at
+`--text-md` / `--text-lg` ≥768, 52ch: *23 records fell at Spa. The oldest of them had stood for 73
+years.* The count is `latestCounts.distinct` — after the engine folds implied duplicates, before its
+significance threshold — because the shown list is the cut, not the race.
+
+**The hero** is the most significant record (`rankLatest` re-sorts rather than trusting payload
+order). Two columns ≥1024 (`minmax(0,1fr) auto`, 48px gap, aligned to the bottom), stacked below:
+
+| Part | Spec |
+|---|---|
+| Portrait | `EntityPortrait` box, the holder, team bar from `event.team`; its `CreditLine` under the words (§7.18.1 — CC BY wants the photographer's name visible beside the photograph) |
+| Holder | the full name — never a derived surname (*Zhou Guanyu*) — as a link to `/drivers/:ref`; Archivo 700, `--display-md` → `--display-lg` ≥768 → `--display-xl` ≥1440. Affordance: a 2px `--accent-mark` underline at 0.14em offset, transparent at rest, arriving at `dur.fast` on hover / focus |
+| Claim | `h3`, the sentence (§6.6.7.2), capitalised and closed. `--text-lg` Inter 500 < 768, `--display-sm` Archivo 600 above; `--ink-secondary`; 34ch |
+| Second line | `displacedLine` — *Previously Graham Hill, aged 41 years, 112 days, in 1967.* — omitted for `first-since`, whose sentence already names the predecessor |
+| Window note | `coverage.note` as a sentence (`noteSentence`, capitalised, never reworded), with a 12px hatch swatch so the note and the hatch it explains read as one thing |
+| Figure | label `The record had stood for` / `Nobody had done it for` in `--text-2xs` caps; the value `73` in Archivo 700 tabular, `--accent-ink`, `--display-xl` → `--display-2xl` ≥768 → `--display-3xl` ≥1440 (§2.3 amendment); unit `years` at `--display-sm` `--ink-tertiary`. Right-aligned ≥1024 so it stands over the bar's right end — the race |
+| Plot | a 40px pin band, then the `ReignTrack` (hero bar `--reign-hero-h`: **16px < 768, 24px ≥768**), then the axis 12px below. **No horizontal padding anywhere in it** — every position is a percentage of the track |
+| Pin | at `left: var(--reign-start)`, a 1px `--accent-mark` rule down to the track, `1953` (mono `--text-xs` 600 ink) over `Alberto Ascari` (`--text-xs` secondary). Hangs left of its rule past 60% so it cannot run off the right edge |
+| Axis | ticks every decade ≥768; `1950 · 1975 · 2000 · now` below 768, because at 358px `2020` beside `2026` collides. Both sets are in the DOM and CSS chooses. A decade within nine years of the end is dropped (16 when compact): the narrowest full axis is the list's 405px at 1024. The last tick is the race's **year** alone, in `--ink-primary` 600, right-aligned on the edge — the place name was drawn at first, and in a browser `Spa 2026` ran into `2020` at every width from 768 up; each tick a 1×6px `--border-strong` mark 8px above its label |
+| Readout | G-36, mouse and pen only, `cursor: crosshair` on a fine pointer |
+
+**Format of a reign** (`formatReign`) — **always floored**, never rounded to nearest, because the
+figure is a claim and 55.8 years has not stood 56: whole years from 20 up (`73`), one decimal below
+(`16.9`, `6.9`), then months, then days.
+
+**The list** — every other shown record, on a `--surface-raised` panel (1px `--border-subtle`,
+`--radius-lg`, 16px / 24px ≥768 padding), eyebrow *Everything else that fell at Spa*, then a head row
+carrying the axis and one `<li>` per record. **The head and every row are one grid rule** —
+`minmax(0,1fr) 96px` below 1024 (at 80px `16.9 years` touched the cap) (text spanning; plot | figure), `minmax(0,5fr) minmax(0,7fr) 88px`
+above (text | plot | figure) — so the head's axis and each row's track are one column by construction,
+and it is a grid rather than a flex parent because a `grid-area` inside flex is silently ignored (the
+CR-007 130px axis defect). Each row: the claim at `--text-base` 500 ink; the holder (link) and the
+predecessor line at `--text-xs` tertiary; the window note; an 8px reign with its start year in
+`--text-2xs` mono over its left end; the figure in mono `--text-display-xs` with its unit in
+`--text-2xs` caps. Hover: §3.6.4's 2px `--accent-mark` leading edge from the centre at `dur.instant`,
+**and every other row's bar drops to `opacity: 0.32`** (`:has()`), so the pointed-at reign reads against
+the axis alone — a state, so it survives reduced motion. More than 8 rows: the first 6 and *Show all
+N records from Spa* (secondary `Button`); revealed rows are drawn, never grown (G-29). Under the list,
+`cutNote`: *These are the 6 that clear the engine's significance threshold. 17 smaller records from
+the same race are not shown.*
+
+##### 6.6.7.2 The sentence — `presenters.ts`, and its three rules
+
+The engine publishes fields; the surface composes the sentence. The claim is written to follow a
+holder's name and a dash: *Andrea Kimi Antonelli — the first Italian driver to win at Spa since
+Alberto Ascari in 1953.*
+
+1. **A sentence a person would say.** Short circuit names a fan uses (`Spa`, `the Hungaroring`,
+   `Montreal`), falling back to the archive's own name — long, never wrong. A demonym always takes a
+   noun — *the first French driver*, never *the first French* — because half the archive's demonyms
+   are adjectives. `most` never says *Grand Prix starts at Spa*. Ages as a record book prints them,
+   `19 years, 328 days`, from `ageParts`; a fraction is never turned into a day count.
+2. **Never overclaim a windowed record.** `ever` is printed only when `coverage` is `null`. A windowed
+   record carries its window **inside** the sentence — *the youngest driver to take pole at Spa since
+   2003* — and its note and hatch beside it. Tested over every record in the real payload.
+3. **State what is excluded.** `excludedNote` sizes it — *16 drivers have no recorded date of birth,
+   so no youngest or oldest record can include them* — wherever an age record is shown. **It is 0 on
+   the present archive** (the 16 have no race entry), so today it prints nothing, and that is correct.
+
+##### 6.6.7.3 Surface 2 — what's at stake at the next race _(specified, not built)_
+
+The forward-looking surface: what a fan wants to know before a race weekend. Each stake is
+`{ driver, outcome: 'win' | 'pole' | 'podium', record }` and a `(driver, outcome)` pair can carry
+several, ranked. The engine's Hungaroring output, for the record: *Albon wins → the first Thai win ever*;
+*Colapinto wins → the first Argentine win since Carlos Reutemann in 1981* (not the brief's
+"youngest Argentine winner" — the engine wins that argument); *Lawson wins → the first New Zealander
+since Denny Hulme, 1974*; *Alonso takes pole → the oldest polesitter since 2003*.
+
+- **A wall of drivers, not a table.** One plate per driver on the grid, `EntityPortrait` band shape
+  (16:9) across the top — 22 of 22 current drivers have a photograph — with the 3px identity bar, the
+  name in `--display-xs`, then up to three outcome lines, each a conditional in the voice of a
+  preview: `IF HE WINS` (`--text-2xs` caps) → *the first Thai driver ever to win a Grand Prix*, and a
+  **row-size `ReignTrack` in a third state: threatened** — the reign drawn solid to a **dashed** last
+  12px before the cap position, because the race has not happened. Plates sorted by their strongest
+  stake; 1 / 2 / 3 / 4 columns at 0 / 768 / 1024 / 1440.
+- **Drivers with nothing at stake** are listed, not dropped, in one line under the wall — *Nothing in
+  the record book turns on Sunday for …* — which needs the grid from the payload (§6.6.7.6).
+- **Between seasons** `atStake.race` is `null`: one sentence where the wall would be — *There is no
+  next race in the archive yet. The stakes return when the 2027 calendar arrives.* A designed state,
+  never an error.
+
+##### 6.6.7.4 Surface 3 — still standing _(specified, not built)_
+
+Every all-time youngest / oldest / most record as it stands today, oldest first — 15 on the present
+archive. **The same axis, rows sorted by the year each was set**, so the two worlds appear without a
+word of explanation: a block of long bars anchored in the 1950s (Fagioli's oldest win, 1951, 75
+years; Chiron's oldest start, 1955) and a dense cluster at the right edge (Verstappen 2015–16,
+Hamilton 2019–20, Alonso 2022, Antonelli 2025–26). The cap is the *current* holder's colour; there is
+no end because the reign has not ended — the bar runs into the right edge with no gap. `lineageLength`
+prints as `9th holder` beside the figure; `coHolders` as *level with …*. At 390px the axis is
+358px wide (4.7 px / year), so a one-year reign is ~5px — above the 3px floor; the claim sits above
+the bar, never beside it.
+
+##### 6.6.7.5 States and copy
+
+| State | What renders |
+|---|---|
+| Loading | the real geometry — title, lead, a claim block at `--display-xl` height, the hero track, four 56px rows — never animated in (§4.6.1 rule 1); an `sr-only` `h1 Records` |
+| Error | `ErrorState`: *The record book could not be loaded*, the server's message or *The request for the record book failed. Trying again usually works; if it does not, the code below says why.*, the code chip, *Try again* |
+| No database | `DataUnavailableState` |
+| Race moved nothing (`distinct = 0`) | *Nothing in the record book moved at Spa.* / *Every record that stood before the race is still standing…* |
+| Records fell, none above the threshold | *3 small records changed hands at Spa, and none of them is a headline.* / *Each one is a record in a narrow scope …* — distinct from the line above, because "nothing moved" would be false |
+| Pre-1996 | **No lap-data state is needed and none is drawn**: no achievement reads `lap`. The windows that do bite — pole 2003+, fastest lap 2004+ — are the hatch and the note on the record itself |
+
+##### 6.6.7.6 The payload — what was asked for, and what landed
+
+| Asked | Landed | Consequence |
+|---|---|---|
+| holder's team, for the cap and the portrait bar | ✅ `event.team` | — |
+| exact age | ✅ `value.ageParts` | — |
+| race name | ✅ `race.name` on every race | the `h1` |
+| `round.race_number` (1159 for Spa) — an edition number for the dateline | ✗ | the dateline carries no `No. 1,159`; requested again |
+| a year the scope opened, for `first-ever` | ✗ (`racesWithout` instead) | `first-ever` draws no bar |
+| the current grid, so a driver with nothing at stake is still listed | ✗ | surface 2's "nothing at stake" line cannot be built from the payload |
+| a circuit short name | ✗ | `CIRCUIT_SHORT` in `presenters.ts` |
+
+Unused for now and worth using later: `achievers` (*the youngest of 29 winners here*), `racesWithout`
+(*at the 41st attempt*), `implies` (*and the youngest podium too*).
+
+##### 6.6.7.7 Accessibility
+
+The `h1` exists in every state. Focus order: dateline link → holder link → credit → list holder links
+→ *Show all*. Every track is `aria-hidden` — the sentence beside it states the reign in words, which
+is this page's table view (§6.5.5): **every mark prints its number**, so a separate table would repeat
+the list. The readout is `aria-hidden` and pointer-only; nothing it shows is absent from the text.
+Colour is never the only channel: the cap is redundant with the holder's name above it.
+
+##### 6.6.7.8 The stylesheet is route-scoped — a first for this product
+
+`records.css` is imported by `RecordsPage.tsx`, not by `index.css`, so Vite emits it with the
+`/records` lazy chunk. **Measured** with the page wired: **2.49 KB gzipped**, lazy; render-blocking
+CSS **unchanged at 21.52 KB**. Its geometry tokens (`--reign-hero-h`, `--reign-row-h`,
+`--reign-cap-w`, `--reign-gap`, `--reign-panel-pad`) are declared on `.records` for the same reason —
+`tokens.css` is render-blocking and nothing else reads them. `records.css.test.ts` asserts the file
+is absent from `index.css`. **This is the pattern for F8 onward**: a surface stylesheet that only its
+route uses is imported by the route.
+
+##### 6.6.7.9 What is untested, by construction
+
+jsdom performs no layout and no compositing, so none of this is asserted by a test. **Seen in Chrome
+on 2026-12-30** at 390, 768, 1024 and 1440, light and dark, on the 2026 R10 archive: the 73-year bar
+and Ascari's pin sit where the axis says; the hero bar grows from the right with the count; the hatch
+reads as texture; the Mercedes cap reads in light mode; no axis labels touch and no width scrolls
+sideways. **Not checked:** the readout label against the pin, the `:has()` dimming as an effect, and
+whether the route-scoped stylesheet arrives with no flash of unstyled content.
+
+---
+
 ## 7. Components
 
 Full inventory with every state — button, select, tabs, card, table, badge, chip, tooltip, skeleton,
@@ -5245,6 +5446,28 @@ overrides the crop anchor; the mark is capped on both axes and grounded on a tok
 once.
 
 
+### 7.20 `ReignTrack` — how long a record stood _(added 2026-10-01, F8)_
+
+`src/components/charts/ReignTrack.tsx`. One row of the 1950 → latest-race archive axis: the rail, an
+optional hatch, the reign and the cap (§6.6.7.0 tabulates the marks). Props: `start` (0…1 or `null`),
+`mode` (`reign` · `gap` · `first`), `unrecordedUntil` (0…1 or `null`), `size` (`hero` · `row`),
+`identity` (an identity token for the cap). `aria-hidden` — its owner says the reign in words.
+
+- **Positions are percentages of the track, and the track carries no horizontal padding.** This is
+  correct and is not the CR-007 spotlight defect: there the `%` stood for a pixel offset from the
+  pointer; here a reign's start *is* a fraction of the archive. Every element that shares the axis —
+  pin, row year, readout, ticks — positions against an ancestor with the same zero padding, and the
+  stylesheet test forbids padding on all of them.
+- **Anchored at the right.** The bar's `right` is the cap's width plus the 2px surface gap; its free
+  end at the left is rounded (`--radius-sm` on the left corners only), its anchor square. `min-width:
+  3px`.
+- **Heights:** hero 16px (< 768) / 24px, cap proud by 8px each side; row 8px, cap proud by 4px.
+- **Motion:** G-35 (`data-motion="reign-hero-bar"` / `"reign-bar"` / `"reign-cap"`).
+- **Phase 2 adds one mode, `threatened`** (§6.6.7.3) and one variant, `standing` (no cap gap — a
+  reign that has not ended). Nothing else about it changes.
+
+---
+
 ## 8. Accessibility — binding
 
 - Contrast: text meets WCAG AA (§9.2 V-2 — every text token pair PASSes in both modes). Chart marks
@@ -5721,3 +5944,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-08-23 | **New §6.3b — a minimum mark size is for a small value, never for a zero.** Measured on the live result mix: Jos Verstappen has **0 wins** and the win segment rendered a **1px** mark — the fill path is degenerate and paints nothing, but the hit rect floors its width at 1 for pointer safety, so the row carried a 1px hover target popping *"Won — 0 races — 0%"*. On a chart whose premise is *no axis, read the proportions*, a mark for a category the entity never entered is the one thing that cannot ship, and it reaches **702 of 818 drivers** on the win band alone. The audit found the same floor firing on a zero in **`.rate-bar`** (a rate of `0` is not `null`, so 0 of 51 wins drew 3px) and **`.tier-bar`** (an empty stratum — the row was already `disabled`, so the bar was the last part claiming otherwise), and cleared three: `.gain-bar` (`direction: 'held'` covers `mean === 0`), `.chain-link` and `.strip-dot`. **Two corollaries**: the rounded ends of a segmented row belong to the first and last **drawn** segment, or skipping a zero leader leaves the row square at one end and round at the other; and **a suppressed mark is never a suppressed fact** — the zero stays in the table, the figure and the accessible name, where it is text. **And the inverse**: the result mix has *no* minimum segment width, because on a shared track length is the encoding and a floor would overstate a small share at the expense of its neighbour. Also fixed the same family in the figure column: a mean of `1/358` printed `+0.00` beside a 3px bar, and now prints `+<0.01`. Coordinator's measurement also **closed four of the five open questions on the result mix** — the bands render at **75px**, not the ~10px assumed, the tones and the hatch read unambiguously, 390 is clean at zero overflow, and the neutral legend was confirmed correct and left alone | designer |
 | 2026-08-26 | **Driver photography, §7.17 and §7.18 — the mixed state is the design, and attribution is a surface.** 22 of 881 drivers have a free-licensed Wikimedia photograph; 859 never will, so **`EntityPortrait` is one shape with two fills** rather than an image component with a fallback: a bay with a face and a bay with `SE` are the same rectangle, border, ground and 3px identity bar, and only `data-filled` differs. **The manifest is the only source of an image URL** — no path is ever composed from a reference, because 859 composed paths on `/drivers` are 859 failed requests in one paint; a file that goes missing anyway is caught by `onError` and falls back to the monogram in place. Two set-wide constants became **tokens** because each is a measured property of the whole source set rather than styling: `--portrait-crop: top center` (every source is portrait-orientation at 0.64–0.84 w/h, and CSS's default `center center` decapitates the wider framings — verified on a contact sheet of all 22), and `--portrait-band-aspect: 16 / 9` (a *ratio*, because `cover` scales to the box width, so a pixel height would show 27% of the frame in a 319px bay and 40% in a 219px one — one photograph framed two ways on one page). **The identity bar stays 3px and never becomes a frame, a ring or a tint**: several photographs are the right driver in the wrong team's kit (Sainz in Ferrari red while racing for Williams), so a coloured surround would be a claim about the face rather than a label beside it — the Commons title in §7.18 is where that is disclosed as a fact. **Nothing is ever set over a photograph**, because the backgrounds are paddock, garage, podium and press pen and no composite's contrast could be measured once and relied on for the set. The compare bay became a **column**: at 1024 a bay is ~219px and a 32px condensed surname needs ~145 of them, so a leading strip would have wrapped every name to three lines — a band takes height, which the bay has. **§7.18 `PhotographCredits` is a modal, not a route** (routing is not design's to change, and a modal keeps the reader where the photograph is), opened from the footer everywhere and from the tray when a bay is showing a face; the masthead credit line is specified and **held** until the mixed state has been looked at. It opens the way an index page does, with the shape of what it lists — three figures, a licence ladder, then a plate per photograph carrying the photographer at display size, both links and the Commons title — and reuses `.stat-strip`, `.ruler`, `.link`, `.btn-icon` and `.season-eyebrow` verbatim, so only the dialog geometry and the plate are new. **`contain` here, `cover` everywhere else**: the one place the photograph is the subject rather than an identity mark. **New G-34 is G-5 applied to a second surface** — `sheetEnter` / `sheetExit` are imported as they are, so no new tween code exists in the product. **Measured: initial JS 162.42 → 166.73 KB / 250 (66.7%)** — the credits panel is deliberately *not* a lazy chunk, because a chunk that fails to load leaves attributed photographs on screen with the attribution unreachable; **render-blocking CSS 20.72 → 21.29 KB / 25 (85.1%)**, which warns and does not fail. Suite **2528 tests / 106 files**. **Untested by construction and listed in §7.18.5 and §7.17**: every crop as a picture, the panel's geometry at any width, the letterboxing, whether the entrance plays, and whether the band keeps a face at every bay width. One reported, not made: `entity-page.css` is absent from `vite.config.ts`'s `test.css.include`, so its rule bodies cannot be asserted — a one-line change in a file this round did not own | designer |
 | 2026-09-12 | **§7.19 the team imagery layer, and §7.18 extended to three sets.** 11 of 214 teams have a car and 7 a mark, so the layer is **present or absent and has no placeholder** — the split from §7.17, whose monogram exists because the portrait slot is *structural* and always filled. A 2:1 plate drawn empty for the other 203 would announce a gap on 95% of the pages to decorate 5%. ⚠ The corollary is a layout rule: the masthead's second column is gated on a **predicate**, because a component returning `null` is still a real element and passing it unconditionally would squeeze 203 names into `1fr` of `1fr + 26rem` beside an empty column — invisible to jsdom. **The cars are a set where the portraits are a collection**: one photographer, one event, one angle, and every file exactly 2:1, so `--car-aspect: 2 / 1` crops nothing and `--car-crop: center` replaces the portrait layer's `top center`, which would cut a side-on car's tyres off. **`--mark-plate: #FFFFFF` is declared once and is theme-independent**, and that is measured rather than styled: all six mark SVGs use fixed fills not `currentColor` and several are solid black (invisible on dark), Red Bull's PNG is colour-type 2 with no `tRNS` chunk so it carries its own opaque white rectangle, and `invert()` is unavailable because it turns Haas's red cyan — altering a trademark. Marks are capped on **both** axes (160×28, auto sizes) rather than boxed, because the seven run 0.91:1 to **14.3:1** and a square would draw the Williams wordmark 4px tall; the same arithmetic is why there is no mark and no car in an index row. **The credits reader was drivers-only and the 11 cars are CC BY-SA 4.0**, so extending it was blocking rather than tidy: the panel is now `The imagery` — **40** images, **22** contributors, **7** licences, three sections, `Contributors` because six marks credit a team and not a photographer. **`licenceUrl` is nullable** (public domain has no deed) and renders as text; a test asserts no anchor in the panel lacks an `href`. §7.17's held surfaces are **wired**: the driver masthead portrait is the product's one `eager`/`fetchPriority=high` image with a visible credit line beside it, and the driver index rows carry photographs lazily. ⛔ **The first cut of the mark plate shipped collapsed** — `width/height: auto` under a `max-height` cap, inside a flex box, against two SVGs that declare a `viewBox` and no `width`/`height` and therefore have a min-content contribution of **zero**. Rishabh measured it at 0×0 in a 26×48 plate on `/teams/mclaren`; it is `PLAN.md`'s dock-rail rule — *a glyph is never a flexible box* — a second time, and the same family of error (an absolutely positioned replaced element given `inset` plus `auto` sizes, which CSS 2.2 §10.3.8 resolves from the intrinsic width while ignoring `right`) was sitting unseen in the credits panel's mark plate. Both fixed; `entity-page.css.test.ts` now asserts the **invariant** that every auto-width image rule in the file declares `flex: none`, rather than one check on one selector, because the failure is *partial* — the four marks that declare `width`/`height` rendered fine, so it presents as *"some logos work"*. **Measured: render-blocking CSS 21.29 → 21.53 KB / 25 (86.1%)**, initial JS 167.50 → 170.20 KB / 250 (68.1%). Suite **2565 tests / 107 files**; `npm run validate:palette` **PASS**, unchanged (§9.2.10). `entity-page.css.test.ts` is new and asserts rule bodies, which only became possible when `vite.config.ts`'s `test.css.include` gained the file — the item §7.17.2 reported and did not make; both of its headline assertions were proved to fail when what they assert is removed. **Untested by construction and listed in §7.19.8**: whether the car is centred in its plate, whether a white plate reads as a badge or a hole on the dark theme, whether the Williams wordmark is legible at 160×11, and whether the two-column masthead balances at 1024 | designer |
+| 2026-10-01 | **F8 — the record book.** New **§6.6.7** (`/records` as a live view onto the record engine: one archive axis on which every record is a distance; surface 1 *what the last race changed* built, surfaces 2 *at stake* and 3 *still standing* specified), new **§7.20 `ReignTrack`**, **G-35** (a reign reaches back, from the right, with the figure counting on the bar's own ease) and **G-36** (the reign readout, G-30's snap). **§2.3 amended**: `--display-3xl` gains a second and final user, the reign figure. **First route-scoped stylesheet** — `records.css` loads with its lazy chunk (2.49 KB gz), render-blocking CSS unchanged at 21.52 KB. No colour token added or changed → no §9 run; the cap uses the existing identity tokens | designer |

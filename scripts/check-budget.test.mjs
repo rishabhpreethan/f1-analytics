@@ -80,7 +80,7 @@ describe('check-budget.mjs', () => {
   });
 
   it('exits 1 when a bucket is over budget, and says which and by how much', () => {
-    // 40 KB of incompressible CSS against a 25 KB budget.
+    // 40 KB of incompressible CSS against a 30 KB budget.
     const dir = fakeBuild(MINIMAL_HTML, {
       '/assets/app.js': 'const a = 1;\n',
       '/assets/app.css': incompressible(40_000),
@@ -88,7 +88,7 @@ describe('check-budget.mjs', () => {
     const { code, stdout } = run(dir);
     expect(code).toBe(1);
     expect(stdout).toContain('FAIL: css-blocking is');
-    expect(stdout).toContain('over its 25.00 KB budget');
+    expect(stdout).toContain('over its 30.00 KB budget');
     expect(stdout).toContain('npm run build:unchecked');
   });
 
