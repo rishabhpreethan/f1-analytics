@@ -125,27 +125,35 @@ export function buildRibbon(seasons: readonly RibbonSeason[]): RibbonCell[] {
 }
 
 /**
- * Which cells carry a year label. Every 5th year plus **both ends**, always.
- *
- * Labelling every cell collides at 14px — a four-digit mono year is ~34px wide — and labelling only
- * the multiples of five would leave a career from 2007 to 2026 with no label on either end, which
- * are the two the eye goes to first. This is `withEndpoints`' rule from the chart kit, applied to a
- * strip that has no axis to borrow it from.
+ * How many cells apart two labels must be. A phone cell and its gap are 10px and a year is 26px
+ * wide. The last label ends at its cell's right edge, so that it never runs off the strip, and
+ * needs more room before it.
  */
-export function ribbonLabelYears(cells: readonly RibbonCell[]): Set<number> {
-  const labels = new Set<number>();
+const LABEL_MIN_CELLS = 3;
+const LAST_LABEL_MIN_CELLS = 5;
+
+/**
+ * The year labels, by the cell they start at: **both ends**, and every fifth year between them that
+ * leaves room. Labelling only the multiples of five would leave a career from 2007 to 2026 with no
+ * label on either end, which are the two the eye goes to first.
+ *
+ * Two to five seasons have no room for two labels, so they get one: `2025–26`.
+ */
+export function ribbonLabels(cells: readonly RibbonCell[]): Map<number, string> {
+  const labels = new Map<number, string>();
   const first = cells[0]?.year;
   const last = cells.at(-1)?.year;
   if (first === undefined || last === undefined) return labels;
 
-  labels.add(first);
-  labels.add(last);
-  for (const cell of cells) {
-    if (cell.year % 5 !== 0) continue;
-    /* Never adjacent to an endpoint label — `2025` beside `2026` is the collision the stride
-     * exists to avoid, and it is the one case a pure multiple-of-five rule creates. */
-    if (cell.year - first < 2 || last - cell.year < 2) continue;
-    labels.add(cell.year);
+  if (first !== last && last - first < LAST_LABEL_MIN_CELLS) {
+    const sameCentury = Math.floor(first / 100) === Math.floor(last / 100);
+    return labels.set(first, `${String(first)}–${String(last).slice(sameCentury ? 2 : 0)}`);
+  }
+
+  for (const { year } of cells) {
+    const isEnd = year === first || year === last;
+    const fits = year - first >= LABEL_MIN_CELLS && last - year >= LAST_LABEL_MIN_CELLS;
+    if (isEnd || (year % 5 === 0 && fits)) labels.set(year, String(year));
   }
   return labels;
 }
