@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +23,8 @@ vi.hoisted(() => {
 
 import type { Circuit, CircuitRace } from '@schemas/circuit';
 import { CircuitPage } from './CircuitPage';
-import { circuitRibbon, topEntityBars } from './presenters';
+import type { Overtaking } from './CircuitPanels';
+import { circuitRibbon, overtakingBars, stopBars, topEntityBars, usualStops } from './presenters';
 
 /**
  * **The circuit page.** jsdom decides the seams, the coverage copy and the ribbon's kinds; the
@@ -55,6 +56,7 @@ function race(over: Partial<CircuitRace>): CircuitRace {
       },
     ],
     poleSitter: { driverRef: 'peterson', code: null, forename: 'Ronnie', surname: 'Peterson' },
+    typicalStops: null,
     ...over,
   };
 }
@@ -73,6 +75,7 @@ const CIRCUIT: Circuit = {
   firstYear: 1973,
   lastYear: 1990,
   roundsHeld: 4,
+  fromPole: { here: { races: 3, wins: 1 }, everywhere: { races: 1172, wins: 515 } },
   racesWithResults: 3,
   races: [
     /* Descending by year — the order a venue page reads in, and the payload's own order. */
@@ -114,6 +117,24 @@ const CIRCUIT: Circuit = {
   topTeams: [{ teamRef: 'lotus', name: 'Team Lotus', races: 3, wins: 2, podiums: 4 }],
 };
 
+const OVERTAKING: Overtaking = {
+  data: {
+    circuitRef: 'interlagos',
+    index: 1.38,
+    rank: 3,
+    ranked: 36,
+    fewestRaces: 3,
+    races: [
+      { year: 2019, round: 20, passes: 64, seasonAverage: 40 },
+      { year: 2020, round: 1, passes: 1, seasonAverage: 40 },
+      { year: 2020, round: 2, passes: 0, seasonAverage: 40 },
+    ],
+  },
+  failed: false,
+  onRetry: () => undefined,
+  notice: null,
+};
+
 function renderPage(over: Partial<Parameters<typeof CircuitPage>[0]> = {}) {
   return render(
     <QueryClientProvider
@@ -125,6 +146,8 @@ function renderPage(over: Partial<Parameters<typeof CircuitPage>[0]> = {}) {
           pending={false}
           error={null}
           onRetry={() => undefined}
+          overtaking={OVERTAKING}
+          pitStopNotice={null}
           {...over}
         />
       </MemoryRouter>
@@ -251,5 +274,74 @@ describe('the page', () => {
   it('keeps the masthead above a failure below it', () => {
     const { container } = renderPage({ circuit: null, error: { code: 'INTERNAL' } });
     expect(container.querySelector('.entity-masthead')).not.toBeNull();
+  });
+});
+
+describe('the deeper panels — CI-4, CI-5, CI-6', () => {
+  const region = (name: string) => screen.getByRole('region', { name });
+  const data = OVERTAKING.data as NonNullable<Overtaking['data']>;
+
+  it('measures each race against its season, and tells two races in one year apart', () => {
+    expect(overtakingBars(data).map((bar) => [bar.label, Math.round(bar.value)])).toEqual([
+      ['2019 · 64 passes', 60],
+      ['2020 R1 · 1 pass', -97],
+      ['2020 R2 · no passes', -100],
+    ]);
+  });
+
+  it('says where the circuit ranks and by how much', () => {
+    renderPage();
+    expect(region('Overtaking').textContent).toContain(
+      '3rd of 36 circuits · 38% more passing than the average race',
+    );
+  });
+
+  it('does not rank a circuit with too few races', () => {
+    renderPage({ overtaking: { ...OVERTAKING, data: { ...data, index: 0.4, rank: null } } });
+    const text = region('Overtaking').textContent;
+    expect(text).toContain('60% less passing than the average race · too few races to rank');
+    expect(text).not.toContain('of 36 circuits');
+  });
+
+  it('offers another try when the passing could not be loaded', async () => {
+    const onRetry = vi.fn();
+    renderPage({ overtaking: { ...OVERTAKING, data: null, failed: true, onRetry } });
+    await userEvent.click(within(region('Overtaking')).getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('explains a circuit last used before lap times and pit stops were recorded', () => {
+    renderPage({
+      overtaking: { ...OVERTAKING, data: null, notice: 'No lap times for 1990.' },
+      pitStopNotice: 'No pit stops for 1990.',
+    });
+    expect(region('Overtaking').textContent).toContain('No lap times for 1990.');
+    expect(region('Pit stops').textContent).toContain('No pit stops for 1990.');
+  });
+
+  it('puts the pole sitter’s record here beside every circuit’s', () => {
+    renderPage();
+    const text = region('Winning from pole').textContent;
+    expect(text).toContain('1 of 3 here · 33%');
+    expect(text).toContain('515 of 1172');
+  });
+
+  it('lists the usual stops oldest first, and leaves out races with none on record', () => {
+    const races = [
+      race({ year: 2024, typicalStops: 0 }),
+      race({ year: 2023, typicalStops: 2 }),
+      race({ year: 2022, typicalStops: 1 }),
+      race({ year: 2010 }),
+    ];
+    expect(stopBars(races).map((bar) => [bar.label, bar.value])).toEqual([
+      ['2022 · 1 stop', 1],
+      ['2023 · 2 stops', 2],
+      ['2024 · no stops', 0],
+    ]);
+  });
+
+  it('names the most common strategy, and the lower one on a tie', () => {
+    expect(usualStops([1, 2, 1, 0])).toBe('Most often 1 stop, in 2 of 4 races');
+    expect(usualStops([2, 1])).toBe('Most often 1 stop, in 1 of 2 races');
   });
 });

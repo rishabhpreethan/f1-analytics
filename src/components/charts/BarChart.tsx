@@ -8,10 +8,12 @@ import { BarTable } from './ChartTable';
 import {
   bandPlotHeight,
   computeMargin,
+  dedupeTickLabels,
   measureTickCount,
   mountKey,
   plotArea,
   prefersHorizontalBars,
+  ticksThatFit,
 } from './geometry';
 import type { BarDatum, PlotState } from './types';
 import { useChartSize } from './useChartSize';
@@ -132,10 +134,12 @@ export function BarChart({
 
   const zero = measure(0);
 
-  const measureTicks = measure.ticks(tickCount).map((value) => ({
-    offset: measure(value),
-    label: formatValue(value),
-  }));
+  const ticks = horizontal
+    ? ticksThatFit(measure, tickCount, formatValue, plot.innerWidth)
+    : measure.ticks(tickCount);
+  const measureTicks = dedupeTickLabels(
+    ticks.map((value) => ({ offset: measure(value), label: formatValue(value) })),
+  );
 
   const categoryTicks = data.map((d) => ({
     offset: (band(d.key) ?? 0) + band.bandwidth() / 2,

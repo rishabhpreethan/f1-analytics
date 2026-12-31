@@ -77,6 +77,18 @@ export const circuitRaceSchema = z.strictObject({
   winners: z.array(circuitWinnerSchema),
   /** Null exactly when the race has not been run. */
   poleSitter: circuitPoleSchema.nullable(),
+  /**
+   * CI-6. The number of stops most of the classified cars made; the lower one on a tie. A stop over
+   * a minute is not one: tyres changed while a race is stopped cost nothing (`DATABASE.md` §2.4), so
+   * Monaco 2024 reads 0. Null before 2011, and for a race with no stops on record.
+   */
+  typicalStops: z.number().int().nonnegative().nullable(),
+});
+
+/** CI-5. Races with a pole sitter, and those the pole sitter won. */
+const poleRecordSchema = z.strictObject({
+  races: z.number().int().nonnegative(),
+  wins: z.number().int().nonnegative(),
 });
 
 /**
@@ -118,6 +130,7 @@ export const circuitSchema = z.strictObject({
   racesWithResults: z.number().int().nonnegative(),
   /** Descending by year, most recent first — the order a venue page reads in. */
   races: z.array(circuitRaceSchema),
+  fromPole: z.strictObject({ here: poleRecordSchema, everywhere: poleRecordSchema }),
   /**
    * CI-3. Ordered by wins, then podiums, then starts, then surname, and **capped**: a
    * venue with 75 Grands Prix has hundreds of drivers, almost all with zero wins, and a
@@ -131,6 +144,7 @@ export type CircuitProfile = z.infer<typeof circuitProfileSchema>;
 export type CircuitWinner = z.infer<typeof circuitWinnerSchema>;
 export type CircuitPole = z.infer<typeof circuitPoleSchema>;
 export type CircuitRace = z.infer<typeof circuitRaceSchema>;
+export type PoleRecord = z.infer<typeof poleRecordSchema>;
 export type CircuitDriverRecord = z.infer<typeof circuitDriverRecordSchema>;
 export type CircuitTeamRecord = z.infer<typeof circuitTeamRecordSchema>;
 export type Circuit = z.infer<typeof circuitSchema>;

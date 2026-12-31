@@ -622,3 +622,27 @@ describe('§6.3 — a clipped axis states what it clipped', () => {
     expect(d.split('L')).toHaveLength(3);
   });
 });
+
+describe('BarChart — a measure axis never says the same thing twice', () => {
+  /* Seen in Chrome on an empty chart of whole percentages: 0%, 0%, 0%, +1%, +1%, +1%. */
+  it('labels each value once when the formatter rounds', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 900, 300),
+    );
+    const { container } = render(
+      <BarChart
+        data={[]}
+        orientation="row"
+        title="Passing"
+        ariaLabel="Passing"
+        valueTitle="More or less"
+        formatValue={(value) => `${String(Math.round(value))}%`}
+      />,
+    );
+    vi.restoreAllMocks();
+    const labels = [...container.querySelectorAll('svg text')]
+      .map((node) => node.textContent)
+      .filter((text) => text?.endsWith('%'));
+    expect(labels).toEqual(['0%', '1%']);
+  });
+});

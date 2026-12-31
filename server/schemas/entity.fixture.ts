@@ -286,6 +286,7 @@ export const circuitFixture: Circuit = {
         },
       ],
       poleSitter: { driverRef: 'norris', code: 'NOR', forename: 'Lando', surname: 'Norris' },
+      typicalStops: 1,
     },
     {
       // Decades before any qualifying classification is recorded, and it still has a pole.
@@ -308,8 +309,10 @@ export const circuitFixture: Circuit = {
         },
       ],
       poleSitter: { driverRef: 'fangio', code: null, forename: 'Juan', surname: 'Fangio' },
+      typicalStops: null,
     },
   ],
+  fromPole: { here: { races: 2, wins: 0 }, everywhere: { races: 1173, wins: 500 } },
   topDrivers: [
     {
       driverRef: 'leclerc',

@@ -1,4 +1,5 @@
-import type { Circuit } from '@schemas/circuit';
+import type { Circuit, CircuitRace } from '@schemas/circuit';
+import type { CircuitOvertaking } from '@schemas/overtaking';
 import type { BarDatum } from '@/components/charts';
 import type { StatTile } from '@/components/entity/StatTiles';
 import type { RibbonSeason } from '@/components/entity/ribbon';
@@ -94,4 +95,48 @@ export function topEntityBars(circuit: Circuit, board: 'drivers' | 'teams'): Bar
       label: driver.surname,
       value: driver.wins,
     }));
+}
+
+/** `2019`, or `2020 R2` in a season with two races at the venue. */
+function raceNames(races: readonly { year: number; round: number }[]): string[] {
+  return races.map(({ year, round }) =>
+    races.filter((race) => race.year === year).length === 1
+      ? String(year)
+      : `${String(year)} R${String(round)}`,
+  );
+}
+
+const counted = (count: number, one: string): string =>
+  count === 0 ? `no ${one}s` : `${String(count)} ${one}${count === 1 ? '' : 's'}`;
+
+/** CI-4. One bar a race, oldest first: `2019 · 43 passes`. */
+export function overtakingBars({ races }: CircuitOvertaking): BarDatum[] {
+  const names = raceNames(races);
+  return races.map(({ year, round, passes, seasonAverage }, i) => ({
+    key: `${String(year)}:${String(round)}`,
+    label: `${names[i] ?? ''} · ${passes === 1 ? '1 pass' : `${passes === 0 ? 'no' : String(passes)} passes`}`,
+    value: (passes / seasonAverage - 1) * 100,
+  }));
+}
+
+/** CI-6. One bar a race with stops on record, oldest first: `2019 · 1 stop`. */
+export function stopBars(races: readonly CircuitRace[]): BarDatum[] {
+  const known = races
+    .flatMap(({ typicalStops, ...race }) =>
+      typicalStops === null ? [] : [{ ...race, stops: typicalStops }],
+    )
+    .reverse();
+  const names = raceNames(known);
+  return known.map(({ year, round, stops }, i) => ({
+    key: `${String(year)}:${String(round)}`,
+    label: `${names[i] ?? ''} · ${counted(stops, 'stop')}`,
+    value: stops,
+  }));
+}
+
+/** `Most often 1 stop, in 9 of 15 races`. The lower number when two are equally common. */
+export function usualStops(stops: readonly number[]): string {
+  const times = (count: number) => stops.filter((other) => other === count).length;
+  const usual = [...new Set(stops)].sort((a, b) => times(b) - times(a) || a - b)[0] ?? 0;
+  return `Most often ${counted(usual, 'stop')}, in ${String(times(usual))} of ${counted(stops.length, 'race')}`;
 }

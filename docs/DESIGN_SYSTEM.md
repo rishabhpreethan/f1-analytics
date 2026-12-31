@@ -2429,8 +2429,7 @@ being wrong — it is three pages that look like three products. They share a ma
 strip, a stat-tile grid, a season table and a chart language, and every difference between them
 below is a difference the *data* forces.
 
-**DR-6…DR-9 and CN-5…CN-7 were added on 2026-12-31** (§6.6.2.4a, §6.6.2.4b). CI-4…CI-6 are still
-deferred.
+**DR-6…DR-9, CN-5…CN-7 and CI-4…CI-6 were added on 2026-12-31** (§6.6.2.4a to §6.6.2.4c).
 
 ##### 6.6.2.0 The one thing that makes these pages not a dashboard
 
@@ -2618,6 +2617,18 @@ In page order, between the honours and CN-4.
 
 A season the team sat out is a gap in the line. The line carries no name: the page is about one team
 (`directLabels={false}`).
+
+##### 6.6.2.4c CI-4 … CI-6 — the circuit page's three deeper panels _(added 2026-12-31)_
+
+In page order, between the leaderboard and the history. No identity colour: a circuit has none.
+
+| Panel | Form | Rules |
+|---|---|---|
+| **Overtaking** (CI-4) | a diverging bar per race against its season's average, labelled with the count: `2019 · 43 passes` | the rank and the overall difference are the subtitle. **Always called an estimate.** Fewer than three races gets no rank, and says so. Before 1996 gets the coverage sentence |
+| **Winning from pole** (CI-5) | two bars: here, and all circuits | the share means little alone, so it is never shown without the comparison |
+| **Pit stops** (CI-6) | a bar per race: `2019 · 1 stop` | what most classified cars did. A race where tyres were changed while it was stopped reads *no stops*, with a note |
+
+Two races in one season are told apart by round: `2020 R1`, `2020 R2`.
 
 ##### 6.6.2.5 CN-4 — the intra-team points split, and why it needs a new form
 
@@ -6001,3 +6012,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-31 | **The career strip's years are readable.** §7.9.1: labels never touch, at either cell size, for any career; a short one gets a single range. The years scrolled separately from the cells, so a scrolled strip named the wrong seasons: one scroller now holds both. Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No token or motion change | main session |
 | 2026-12-31 | **Four deeper panels on the driver page.** §6.6.2.4a. Also two fixes found on the way: *Qualifying → finish* counted retirements as places lost, and the season rail's hidden radios widened the page, on `/compare` as well (1245px on a 390px screen). Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No new token or motion | main session |
 | 2026-12-31 | **Three deeper panels on the team page.** §6.6.2.4b. Three faults found on the way and fixed for every page: G-28's mask finished too far left and **hid the end of every line chart** (the 2025 title fight stopped at round 22 of 24); a line over two seasons labelled 1994.1, 1994.2; a table's hidden labels made the page scroll sideways. Looked at in Chrome at 390, 900 and 1470px, dark, and at 390 and 900px, light |
+| 2026-12-31 | **Three deeper panels on the circuit page.** §6.6.2.4c. A flat measure axis now thins its ticks until the labels do not touch, and never repeats one, in every bar chart. Looked at in Chrome at 1470px, dark, and at 390 and 900px, dark and light |

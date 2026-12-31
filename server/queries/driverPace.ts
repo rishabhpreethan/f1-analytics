@@ -1,4 +1,5 @@
 import type { DriverPace } from '../schemas/driverPace';
+import { cleanLapLimit } from './cleanLap';
 import { driverExists } from './drivers';
 import { median } from './median';
 import { prepared } from './prepared';
@@ -38,11 +39,10 @@ export interface PaceLapRow {
   timeMs: number;
 }
 
-const CLEAN_LAP_LIMIT = 1.07;
 const LEAST_SHARE_OF_RACE = 0.5;
 
 function cleanLaps(times: readonly number[]): number[] {
-  const limit = median(times) * CLEAN_LAP_LIMIT;
+  const limit = cleanLapLimit(times);
   return times.filter((time) => time <= limit);
 }
 
