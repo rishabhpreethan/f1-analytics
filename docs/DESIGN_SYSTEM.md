@@ -2429,9 +2429,7 @@ being wrong — it is three pages that look like three products. They share a ma
 strip, a stat-tile grid, a season table and a chart language, and every difference between them
 below is a difference the *data* forces.
 
-**Scope is P0 only.** DR-6…DR-9, CN-5…CN-7, CI-4…CI-6 are deferred and are **not** to be built as
-"while we're here" additions: each needs a query nobody has written and half of them need a coverage
-window this pass does not touch.
+**DR-6…DR-9 were added on 2026-12-31** (§6.6.2.4a). CN-5…CN-7 and CI-4…CI-6 are still deferred.
 
 ##### 6.6.2.0 The one thing that makes these pages not a dashboard
 
@@ -2593,6 +2591,19 @@ naming how many seasons are outside the window. **A blank plot is never the answ
 **Positions gained excludes DNFs and pit-lane starts (`grid = 0`)** — §5.1, and the caption says so,
 because a mean that quietly included retirements would make every unreliable car look like a bad
 racer.
+
+##### 6.6.2.4a DR-6 … DR-9 — the four deeper panels _(added 2026-12-31)_
+
+In page order, between DR-4/5 and the season table. All four reuse forms the product already had.
+
+| Panel | Form | Rules |
+|---|---|---|
+| **Race pace** (DR-9) | the season rail, then a diverging bar per race | **Against the middle of the field, not the quickest car**: against the quickest, a dominant season is a page of empty bars. The clean-lap rule is on `driverPaceSchema`. Races with too few clean laps are counted in a note. A career before 1996 gets the coverage sentence |
+| **Retirements, and why** (DR-8) | a tile per cause, then a bar per season: share of starts | "Cause not recorded" is its own tile with a note, **never folded into car trouble** (`DATABASE.md` trap 31). Grands Prix only; the career tile above also counts sprints |
+| **Best circuits** (DR-7) | a table: most wins, then podiums, then average finish | ten rows, then "Show all". The average is over classified finishes, and a dash when there are none |
+| **Teams** (DR-6) | a table, the most recent team first | one row per team, with every spell: `2003–2006, 2008–2009` |
+
+On a phone both tables drop Podiums and Best, and names wrap, so the average finish stays on screen.
 
 ##### 6.6.2.5 CN-4 — the intra-team points split, and why it needs a new form
 
@@ -5974,3 +5985,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-31 | **A record several drivers reached together names all of them.** §6.6.7.1: the holder line is a list of links. The counts quoted from Spa 2026 move from 23 to 19 fallen records: the four that went were false (*Hamilton level with Alonso on 20 starts* at a race Alonso also started). No token or motion change | main session |
 | 2026-12-31 | **Retirements match Formula 1.** §6.6.2.2: the figure adds sprint retirements to race ones and a note splits it (*Retirements include 5 from sprints, as Formula 1 counts them. The other 92 are from Grands Prix.*). `/compare` still speaks of races only, and says so. No token or motion change | main session |
 | 2026-12-31 | **The career strip's years are readable.** §7.9.1: labels never touch, at either cell size, for any career; a short one gets a single range. The years scrolled separately from the cells, so a scrolled strip named the wrong seasons: one scroller now holds both. Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No token or motion change | main session |
+| 2026-12-31 | **Four deeper panels on the driver page.** §6.6.2.4a. Also two fixes found on the way: *Qualifying → finish* counted retirements as places lost, and the season rail's hidden radios widened the page, on `/compare` as well (1245px on a 390px screen). Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No new token or motion | main session |

@@ -548,6 +548,8 @@
   }
 
   .lens-year {
+    /* Holds its hidden radio, which otherwise escapes the rail and widens the page. */
+    position: relative;
     flex: none;
     padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
     border: 1px solid transparent;

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { entityRoundRefSchema, gridVsFinishSchema, qualifyingSessionSchema } from './entity';
+import {
+  entityRoundRefSchema,
+  gridVsFinishSchema,
+  qualifyingSessionSchema,
+  retirementCauseSchema,
+  retirementCausesSchema,
+} from './entity';
 import { gridStatusSchema, raceOutcomeSchema } from './race';
 import { isoDateSchema, seasonYearSchema } from './meta';
 import {
@@ -181,10 +187,8 @@ export const driverTotalsSchema = z.strictObject({
    * read beside `starts`. Formula 1's published total is the two added together.
    */
   sprintDnfs: z.number().int().nonnegative(),
-  /** `status = 11`. The reliability half of a DNF. */
-  mechanicalDnfs: z.number().int().nonnegative(),
-  /** `status = 10`. Accident, collision, spun off. */
-  accidentDnfs: z.number().int().nonnegative(),
+  /** `dnfs` by cause. Most from 2023 are `unrecorded` — see `retirementCauseSchema`. */
+  dnfCauses: retirementCausesSchema,
   /** `status = 20`. 162 race entries in the whole archive. */
   disqualifications: z.number().int().nonnegative(),
   /**
@@ -281,6 +285,8 @@ export const driverRaceSchema = z.strictObject({
   /** Finishing position. **Null is not a DNF** (trap 3); `outcome` says what happened. */
   position: z.number().int().positive().nullable(),
   outcome: raceOutcomeSchema,
+  /** Null unless the race was a retirement. **Not `outcome`**, which cannot say "not recorded". */
+  retirementCause: retirementCauseSchema.nullable(),
   /** `session_entry.detail`. Display only — not a stable vocabulary across eras (trap 22). */
   detail: z.string().min(1),
   isClassified: z.boolean(),

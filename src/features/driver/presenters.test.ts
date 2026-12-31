@@ -35,8 +35,7 @@ const TOTALS: DriverTotals = {
   racesWithFastestLapData: 0,
   dnfs: 61,
   sprintDnfs: 0,
-  mechanicalDnfs: 42,
-  accidentDnfs: 19,
+  dnfCauses: { mechanical: 42, accident: 19, driver: 0, unrecorded: 0 },
   disqualifications: 0,
   championships: 2,
 };
@@ -57,6 +56,7 @@ function race(over: Partial<DriverRace>): DriverRace {
     gridStatus: 'grid',
     position: 1,
     outcome: 'finished',
+    retirementCause: null,
     detail: 'Finished',
     isClassified: true,
     points: 10,
@@ -177,6 +177,19 @@ describe('driverCoverageNotes — §6.5.3’s three parts, and never a year alon
 });
 
 describe('seasonProgress — a mean over the races the measure can be asked of', () => {
+  /* Trap 27: a retirement carries a `position`, the order the cars stopped, so testing it for null
+   * never leaves one out. Verstappen's 2017 read −4.0 places a race for a season that was +1.4. */
+  it('leaves a retirement out of the qualifying measure, though it has a position', () => {
+    const rows = seasonProgress(
+      [
+        race({ round: 1, qualifyingPosition: 5, position: 3 }),
+        race({ round: 2, qualifyingPosition: 2, position: 19, isClassified: false }),
+      ],
+      'qualifying',
+    );
+    expect(rows.map(({ mean, counted }) => ({ mean, counted }))).toEqual([{ mean: 2, counted: 1 }]);
+  });
+
   const races = [
     race({ year: 1998, round: 1, positionsGained: 0, qualifyingPosition: 1, position: 1 }),
     race({ year: 1998, round: 2, positionsGained: 3, qualifyingPosition: 5, position: 2 }),

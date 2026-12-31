@@ -1,6 +1,7 @@
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Circuit, circuitSchema } from '@schemas/circuit';
 import { type Driver, driverSchema } from '@schemas/driver';
+import { type DriverPace, driverPaceSchema } from '@schemas/driverPace';
 import { type Team, teamSchema } from '@schemas/team';
 import { type ApiRequestError, apiGet, isTerminalApiError } from '@/lib/api';
 
@@ -50,6 +51,26 @@ export function useDriver(reference: string | null): UseQueryResult<Driver, ApiR
     queryKey: driverQueryKey(reference ?? ''),
     queryFn: () => apiGet(`/api/drivers/${String(reference)}`, driverSchema),
     enabled: reference !== null,
+    staleTime: HOUR_MS,
+    gcTime: HOUR_MS,
+    retry,
+  });
+}
+
+/**
+ * One season of a driver's race pace. While the next season loads the last one stays, so the chart
+ * does not collapse and regrow; another driver's never does.
+ */
+export function useDriverPace(
+  reference: string | null,
+  year: number | null,
+): UseQueryResult<DriverPace, ApiRequestError> {
+  return useQuery<DriverPace, ApiRequestError>({
+    queryKey: ['driver-pace', reference, year],
+    queryFn: () =>
+      apiGet(`/api/drivers/${String(reference)}/pace/${String(year)}`, driverPaceSchema),
+    enabled: reference !== null && year !== null,
+    placeholderData: (previous) => (previous?.driverRef === reference ? previous : undefined),
     staleTime: HOUR_MS,
     gcTime: HOUR_MS,
     retry,

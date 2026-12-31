@@ -114,7 +114,7 @@ deliberate security posture (`ARCHITECTURE.md` §7), not an omission.
 
 ## 5. Data traps that cause silent, shipped bugs
 
-Full list: `docs/DATABASE.md` §7 — **30 traps as of 2026-12-30, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
+Full list: `docs/DATABASE.md` §7 — **31 traps as of 2026-12-31, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
 
 | Trap | Rule |
 |---|---|
@@ -178,9 +178,9 @@ not see**, and never report a visual behaviour as working on the strength of a p
 misled an agent once, and this section has since gone stale twice more.*
 
 - **`main` holds everything through F8.** `feat/records` and `feat/foundation` are historical.
-- **2884 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
-- **Initial JS 169.92 KB / 250 (68.0%)** — the twelve routes are lazy chunks, which took it from
-  225.76 KB. **Render-blocking CSS 21.55 KB / 25 (86.2%) is now the binding budget**, with 3.45 KB
+- **2923 tests / 127 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
+- **Initial JS 169.95 KB / 250 (68.0%)** — the twelve routes are lazy chunks, which took it from
+  225.76 KB. **Render-blocking CSS 21.59 KB / 25 (86.3%) is now the binding budget**, with 3.41 KB
   left. Size an asset by building with it and reading `check:budget`, **never** by gzipping the
   candidate alone — that understates marginal cost by ~19%.
 - `npm audit` is its own CI job. When it fails, new advisories have been published: read that job for the
@@ -194,7 +194,7 @@ misled an agent once, and this section has since gone stale twice more.*
 
 ### ➡️ Open work
 
-1. **`docs/DATABASE.md` §7 holds 30 traps.** Never trust a count quoted outside that table.
+1. **`docs/DATABASE.md` §7 holds 31 traps.** Never trust a count quoted outside that table.
 2. **CR-004 is half-solved and must not be marked done.** Each colliding pair has exactly one team
    mark — Haas but not Cadillac, Alpine but not RB. Ferrari, Cadillac, Aston Martin and Racing Bulls
    have no free logo; those four are above the threshold of originality or too new.

@@ -10,7 +10,7 @@ import type {
 import type { GridStatus } from '../schemas/race';
 import type { DriverTeam } from '../schemas/season';
 import { classifyAdjustment, readSeasonCompleteness, toBoolean } from './seasons';
-import { decodeOutcome, toGrid } from './race';
+import { decodeOutcome, retirementCause, toGrid } from './race';
 import { prepared } from './prepared';
 
 /**
@@ -442,6 +442,7 @@ export function collapseRaces(
       gridStatus: grid.gridStatus,
       position: row.position,
       outcome: decodeOutcome(row.status),
+      retirementCause: retirementCause(row.status, row.detail),
       detail: row.detail,
       isClassified: toBoolean(row.isClassified),
       points: row.points,
@@ -494,8 +495,7 @@ export function buildTotals(
   let fastestLaps = 0;
   let racesWithFastestLapData = 0;
   let dnfs = 0;
-  let mechanicalDnfs = 0;
-  let accidentDnfs = 0;
+  const dnfCauses = { mechanical: 0, accident: 0, driver: 0, unrecorded: 0 };
   let disqualifications = 0;
 
   for (const race of races) {
@@ -507,8 +507,7 @@ export function buildTotals(
     if (race.roundHasFastestLapData) racesWithFastestLapData += 1;
     if (race.hasFastestLap) fastestLaps += 1;
     if (isRetirement(race)) dnfs += 1;
-    if (race.outcome === 'mechanical') mechanicalDnfs += 1;
-    if (race.outcome === 'accident') accidentDnfs += 1;
+    if (race.retirementCause !== null) dnfCauses[race.retirementCause] += 1;
     if (race.outcome === 'disqualified') disqualifications += 1;
   }
 
@@ -525,8 +524,7 @@ export function buildTotals(
     racesWithFastestLapData,
     dnfs,
     sprintDnfs,
-    mechanicalDnfs,
-    accidentDnfs,
+    dnfCauses,
     disqualifications,
     championships,
   };

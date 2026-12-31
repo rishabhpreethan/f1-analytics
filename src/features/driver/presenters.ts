@@ -146,8 +146,8 @@ export interface SeasonProgress {
  * **Races where the measure does not apply are excluded and counted, never treated as zero.** For
  * `grid` the payload has already done that work — `positionsGained` is `null` for an unclassified
  * finish, a pit-lane start (`grid = 0`, 267 race entries) and an unknown grid — so this only has to
- * respect the null. For `qualifying` the pair is `qualifyingPosition` and `position`, and a race
- * missing either is not a zero-place change; it is a race the question cannot be asked of.
+ * respect the null. For `qualifying` it needs `qualifyingPosition` and a **classified** finish: a
+ * retirement has a `position` too, the order the cars stopped (trap 27).
  *
  * A season with **no** counted race produces **no row**, rather than a row at zero. A zero bar says
  * "started and finished level all year", which is a completely different claim from "this season is
@@ -163,7 +163,7 @@ export function seasonProgress(
     const delta =
       metric === 'grid'
         ? race.positionsGained
-        : race.qualifyingPosition !== null && race.position !== null
+        : race.isClassified && race.qualifyingPosition !== null && race.position !== null
           ? race.qualifyingPosition - race.position
           : null;
 

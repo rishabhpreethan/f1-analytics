@@ -4,13 +4,17 @@ import { DataUnavailableState } from '@/components/ui/DataUnavailableState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { StateCard } from '@/components/ui/StateCard';
 import { Users } from '@/components/ui/icons';
+import { circuitForm, teamHistory } from './breakdown';
+import { CareerTable } from './CareerTable';
 import { DriverMasthead } from './DriverMasthead';
 import { DriverProgress } from './DriverProgress';
+import { DriverRacePace, type RacePace } from './DriverRacePace';
+import { DriverReliability } from './DriverReliability';
 import { DriverSeasons } from './DriverSeasons';
 import { driverCoverageNotes, driverTiles } from './presenters';
 
 /**
- * **The driver page** — F4, DR-1 … DR-5. `DESIGN_SYSTEM.md` §6.6.2.
+ * **The driver page** — DR-1 … DR-9. `DESIGN_SYSTEM.md` §6.6.2.
  *
  * A pure function of a payload and two error states, so the route component above it does the
  * fetching and this does the rendering — the same split `RaceDeepDive` and `SeasonHub` use, and the
@@ -30,9 +34,13 @@ export interface DriverPageProps {
   /** `null` when the request succeeded. */
   error: { code: string } | null;
   onRetry: () => void;
+  pace: RacePace;
 }
 
-export function DriverPage({ driver, pending, error, onRetry }: DriverPageProps) {
+/** A long career has visited forty circuits; ten is a screenful. */
+const CIRCUITS_SHOWN = 10;
+
+export function DriverPage({ driver, pending, error, onRetry, pace }: DriverPageProps) {
   if (error?.code === 'DATABASE_UNAVAILABLE') {
     return (
       <div className="shell-container entity-page px-4 md:px-6 xl:px-8">
@@ -102,6 +110,48 @@ export function DriverPage({ driver, pending, error, onRetry }: DriverPageProps)
           </section>
 
           <DriverProgress driver={driver} pending={pending} />
+
+          <DriverRacePace {...pace} pending={pending} />
+
+          <DriverReliability driver={driver} pending={pending} />
+
+          <section className="season-section" aria-labelledby="driver-circuits-title">
+            <div>
+              <p className="season-eyebrow">
+                <span className="accent-rule" aria-hidden="true" />
+                Circuit by circuit
+              </p>
+              <h2 id="driver-circuits-title" className="t-display-sm text-ink-primary mt-3">
+                Best circuits
+              </h2>
+            </div>
+            <CareerTable
+              key={driver?.driver.ref}
+              rows={circuitForm(driver?.races ?? [])}
+              rowTitle="Circuit"
+              caption={`${name} — one row per circuit, most wins first, then podiums, then average finish.`}
+              pending={pending || driver === null}
+              limit={CIRCUITS_SHOWN}
+            />
+          </section>
+
+          <section className="season-section" aria-labelledby="driver-teams-title">
+            <div>
+              <p className="season-eyebrow">
+                <span className="accent-rule" aria-hidden="true" />
+                Who they drove for
+              </p>
+              <h2 id="driver-teams-title" className="t-display-sm text-ink-primary mt-3">
+                Teams
+              </h2>
+            </div>
+            <CareerTable
+              rows={teamHistory(driver?.races ?? [])}
+              rowTitle="Team"
+              caption={`${name} — one row per team, most recent first.`}
+              pending={pending || driver === null}
+            />
+          </section>
 
           <DriverSeasons
             seasons={driver?.seasons ?? []}

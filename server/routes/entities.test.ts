@@ -8,6 +8,7 @@ import { apiErrorSchema } from '../schemas/error';
 import { circuitSchema } from '../schemas/circuit';
 import { circuitListSchema, driverListSchema, teamListSchema } from '../schemas/directory';
 import { driverSchema } from '../schemas/driver';
+import { driverPaceSchema } from '../schemas/driverPace';
 import { teamSchema } from '../schemas/team';
 
 /**
@@ -147,6 +148,15 @@ describe.skipIf(!hasDatabase)('entity routes against the live database', () => {
     expect(parsed.success && parsed.data.error.code).toBe('NOT_FOUND');
   });
 
+  it('answers a driver’s pace in one season, and tells a bad year from an unknown driver', async () => {
+    const res = await app.request('/api/drivers/alonso/pace/2012');
+    expect(res.status).toBe(200);
+    expect(driverPaceSchema.safeParse(await bodyOf(res)).success).toBe(true);
+    expect((await app.request('/api/drivers/nobody/pace/2012')).status).toBe(404);
+    expect((await app.request('/api/drivers/alonso/pace/12')).status).toBe(400);
+    expect((await app.request("/api/drivers/alonso'--/pace/2012")).status).toBe(400);
+  });
+
   it('sends Cache-Control on a successful entity response', async () => {
     const res = await app.request('/api/drivers/alonso');
     expect(res.headers.get('Cache-Control')).toMatch(/^public, max-age=\d+$/);
@@ -171,6 +181,8 @@ describe.skipIf(!hasDatabase)('entity routes against the live database', () => {
       '/api/teams/ferrari',
       '/api/circuits/monza',
       '/api/drivers/nobody',
+      '/api/drivers/alonso/pace/2012',
+      '/api/drivers/alonso/pace/2012%27--',
       "/api/drivers/alonso'--",
       '/api/drivers?sort=races%27--',
     ]) {

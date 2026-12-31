@@ -767,6 +767,11 @@
     white-space: nowrap;
   }
 
+  /* Names and year spans may wrap, so the figures beside them stay on a phone's screen. */
+  .career-table tbody :is(th, .t-mono) {
+    white-space: normal;
+  }
+
   .standings-table thead th {
     position: sticky;
     top: 0;

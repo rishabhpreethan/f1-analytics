@@ -5,23 +5,27 @@ import { SEASON_CACHE_TTL_MS } from '../config';
 import { apiError } from '../errors';
 import { readCircuit } from '../queries/circuits';
 import { readCircuitIndex, readDriverIndex, readTeamIndex } from '../queries/directory';
+import { readDriverPace } from '../queries/driverPace';
 import { readDriver } from '../queries/drivers';
 import { readTeam } from '../queries/teams';
 import { circuitSchema } from '../schemas/circuit';
 import { circuitListSchema, driverListSchema, teamListSchema } from '../schemas/directory';
 import { driverSchema } from '../schemas/driver';
+import { driverPaceSchema } from '../schemas/driverPace';
 import { referenceParamSchema } from '../schemas/entity';
+import { yearParamSchema } from '../schemas/season';
 import { teamSchema } from '../schemas/team';
 
 /**
- * The six entity routes: an **index** and a **profile** for each of drivers, teams and
- * circuits.
+ * The entity routes: an **index** and a **profile** for each of drivers, teams and circuits, and
+ * one driver's race pace in one season.
  *
  *   GET /api/drivers              GET /api/drivers/:reference
  *   GET /api/teams                GET /api/teams/:reference
  *   GET /api/circuits             GET /api/circuits/:reference
+ *   GET /api/drivers/:reference/pace/:year
  *
- * One module for all six because they are two handlers three times — and splitting them
+ * One module because they are two handlers three times — and splitting them
  * would mean copies of `requireReference` and `send` drifting apart, which is exactly how
  * one endpoint ends up accepting something its neighbour rejects.
  *
@@ -57,8 +61,9 @@ import { teamSchema } from '../schemas/team';
  * ------------------------------------------------------------------------------- S-10
  *
  * No `limit`, `sort`, `filter` or range parameter exists anywhere on this surface, so
- * there is nothing to allowlist and nothing unbounded to bound. **No query behind any of
- * these six routes reads `lap` or `pit_stop` at all.**
+ * there is nothing to allowlist and nothing unbounded to bound. **Only the pace route reads
+ * `lap`**, and it reads one season of it: at most 27,000 rows, about 10 ms. It is its own route so
+ * that a profile never waits for it.
  *
  * Each `:reference` selects exactly one entity and the largest result set any profile can
  * produce is fixed by the archive: 438 races for the deepest driver career, 2,500 entries
@@ -142,6 +147,15 @@ entityRoutes.get('/drivers/:reference', (c) => {
   const driver = readDriver(requireReference(c));
   if (driver === null) throw apiError('NOT_FOUND');
   return send(c, driverSchema, driver, '/api/drivers/:reference');
+});
+
+entityRoutes.get('/drivers/:reference/pace/:year', (c) => {
+  const reference = requireReference(c);
+  const year = yearParamSchema.safeParse(c.req.param('year'));
+  if (!year.success) throw apiError('INVALID_PARAM');
+  const pace = readDriverPace(reference, year.data);
+  if (pace === null) throw apiError('NOT_FOUND');
+  return send(c, driverPaceSchema, pace, '/api/drivers/:reference/pace/:year');
 });
 
 entityRoutes.get('/teams/:reference', (c) => {

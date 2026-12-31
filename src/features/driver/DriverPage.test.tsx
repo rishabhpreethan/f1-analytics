@@ -25,6 +25,7 @@ vi.hoisted(() => {
 
 import type { Driver } from '@schemas/driver';
 import { DriverPage } from './DriverPage';
+import type { RacePace } from './DriverRacePace';
 
 /**
  * **The driver page, and what jsdom can decide about it.**
@@ -86,8 +87,7 @@ const DRIVER: Driver = {
     racesWithFastestLapData: 0,
     dnfs: 61,
     sprintDnfs: 0,
-    mechanicalDnfs: 42,
-    accidentDnfs: 19,
+    dnfCauses: { mechanical: 42, accident: 19, driver: 0, unrecorded: 0 },
     disqualifications: 0,
     championships: 2,
   },
@@ -142,6 +142,7 @@ const DRIVER: Driver = {
       gridStatus: 'grid',
       position: 1,
       outcome: 'finished',
+      retirementCause: null,
       detail: 'Finished',
       isClassified: true,
       points: 10,
@@ -169,6 +170,7 @@ const DRIVER: Driver = {
       gridStatus: 'grid',
       position: null,
       outcome: 'accident',
+      retirementCause: 'accident',
       detail: 'Spun off',
       isClassified: false,
       points: 0,
@@ -212,6 +214,30 @@ const DRIVER: Driver = {
  * working page — so the harness supplies what the shell supplies, instead of the component being
  * softened to survive being rendered alone.
  */
+const PACE: RacePace = {
+  years: [1998, 1997, 1996],
+  year: 1998,
+  onYear: () => undefined,
+  data: {
+    driverRef: 'mika_hakkinen',
+    year: 1998,
+    races: [
+      {
+        round: 1,
+        name: 'Australian Grand Prix',
+        teamRef: 'mclaren',
+        percent: 2.34,
+        cleanLaps: 54,
+        driversCompared: 9,
+      },
+    ],
+    tooFewLaps: 2,
+  },
+  failed: false,
+  onRetry: () => undefined,
+  notice: null,
+};
+
 function renderPage(over: Partial<Parameters<typeof DriverPage>[0]> = {}) {
   return render(
     <QueryClientProvider
@@ -224,6 +250,7 @@ function renderPage(over: Partial<Parameters<typeof DriverPage>[0]> = {}) {
             pending={false}
             error={null}
             onRetry={() => undefined}
+            pace={PACE}
             {...over}
           />
         </MemoryRouter>
@@ -395,7 +422,9 @@ describe('the season table — DR-3, and the 318 two-team seasons', () => {
      * championship positions in one year; one team would delete the other.
      */
     const { container } = renderPage();
-    const rows = [...container.querySelectorAll('.standings-table tbody tr')];
+    const rows = [
+      ...container.querySelectorAll('[aria-labelledby="driver-seasons-title"] tbody tr'),
+    ];
     const split = rows.find((row) => row.textContent?.includes('1993'));
     expect(split).toBeDefined();
     expect(
@@ -418,17 +447,17 @@ describe('the season table — DR-3, and the 318 two-team seasons', () => {
 
   it('sorts newest season first', () => {
     const { container } = renderPage();
-    const years = [...container.querySelectorAll('.standings-table tbody th')].map((th) =>
-      th.textContent?.slice(0, 4),
-    );
+    const years = [
+      ...container.querySelectorAll('[aria-labelledby="driver-seasons-title"] tbody th'),
+    ].map((th) => th.textContent?.slice(0, 4));
     expect(years).toEqual(['1998', '1993']);
   });
 
   it('marks a title season without recomputing one', () => {
     const { container } = renderPage();
-    const champion = [...container.querySelectorAll('.standings-table tbody tr')].find((row) =>
-      row.textContent?.includes('1998'),
-    );
+    const champion = [
+      ...container.querySelectorAll('[aria-labelledby="driver-seasons-title"] tbody tr'),
+    ].find((row) => row.textContent?.includes('1998'));
     expect(champion?.textContent).toContain('Champion');
   });
 
@@ -503,6 +532,71 @@ describe('the states', () => {
 
   it('holds the totals grid’s eight columns while loading, so nothing below it moves', () => {
     const { container } = renderPage({ driver: null, pending: true });
-    expect(container.querySelectorAll('.stat-tile')).toHaveLength(8);
+    const totals = container.querySelector('[aria-labelledby="driver-totals-title"]');
+    expect(totals?.querySelectorAll('.stat-tile')).toHaveLength(8);
+  });
+});
+
+describe('the deeper panels — DR-6 to DR-9', () => {
+  const region = (name: string) => screen.getByRole('region', { name });
+
+  it('gives each team and circuit a row that links to its page', () => {
+    renderPage();
+    const team = within(region('Teams')).getByRole('row', { name: /McLaren/ });
+    expect(team.textContent).toContain('1993, 1998');
+    expect(within(team).getByRole('link').getAttribute('href')).toBe('/teams/mclaren');
+    const circuit = within(region('Best circuits')).getByRole('row', { name: /Estoril/ });
+    expect(within(circuit).getByRole('link').getAttribute('href')).toBe('/circuits/estoril');
+    // Retired there, so no average finish: a dash, not the order the cars stopped.
+    expect(circuit.textContent).toMatch(/—$/);
+  });
+
+  it('shows ten circuits and then the rest', async () => {
+    const [first] = DRIVER.races;
+    if (first === undefined) throw new Error('the fixture has no race');
+    const races = Array.from({ length: 12 }, (_, i) => ({
+      ...first,
+      circuitRef: `circuit_${String(i)}`,
+      circuitName: `Circuit ${String(i)}`,
+    }));
+    renderPage({ driver: { ...DRIVER, races } });
+    const rows = () => within(region('Best circuits')).getAllByRole('rowheader');
+    expect(rows()).toHaveLength(10);
+    await userEvent.click(screen.getByRole('button', { name: 'Show all 12 circuits' }));
+    expect(rows()).toHaveLength(12);
+  });
+
+  it('says when a cause was not recorded, and does not mention it otherwise', () => {
+    renderPage();
+    expect(region('Retirements, and why').textContent).not.toContain('Cause not recorded');
+    cleanup();
+    const dnfCauses = { mechanical: 0, accident: 1, driver: 0, unrecorded: 4 };
+    renderPage({ driver: { ...DRIVER, totals: { ...DRIVER.totals, dnfCauses } } });
+    expect(region('Retirements, and why').textContent).toContain('Cause not recorded4');
+    expect(region('Retirements, and why').textContent).toContain('Since 2023 it gives almost none');
+  });
+
+  it('names the season its pace is for, and how many races are missing', async () => {
+    const onYear = vi.fn();
+    renderPage({ pace: { ...PACE, onYear } });
+    const pace = region('Race pace');
+    expect(pace.textContent).toContain('Pace against the field, 1998');
+    expect(pace.textContent).toContain('2 races are not shown');
+    await userEvent.click(within(pace).getByRole('radio', { name: '1997' }));
+    expect(onYear).toHaveBeenCalledWith(1997);
+  });
+
+  it('explains a career before lap times instead of drawing an empty chart', () => {
+    const notice = 'Lap-by-lap timing isn’t available for 1991.';
+    renderPage({ pace: { ...PACE, years: [], year: null, data: null, notice } });
+    expect(region('Race pace').textContent).toContain(notice);
+    expect(within(region('Race pace')).queryByRole('radio')).toBeNull();
+  });
+
+  it('offers to try again when the lap times fail to load', async () => {
+    const onRetry = vi.fn();
+    renderPage({ pace: { ...PACE, data: null, failed: true, onRetry } });
+    await userEvent.click(within(region('Race pace')).getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

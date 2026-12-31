@@ -11,6 +11,7 @@ import {
   buildPitDurationSummary,
   buildRaceLaps,
   decodeOutcome,
+  retirementCause,
   deriveStints,
   percentileNearestRank,
   readRace,
@@ -48,6 +49,26 @@ describe('toGrid — `grid = 0` is a pit-lane start, not "no grid position" (tra
 
   it('maps the deepest grid in the data (34) through unchanged', () => {
     expect(toGrid(34)).toEqual({ gridPosition: 34, gridStatus: 'grid' });
+  });
+});
+
+describe('retirementCause — what the source says, and never more', () => {
+  it.each([
+    [10, 'Collision', 'accident'],
+    [10, 'Retired', 'accident'],
+    [11, 'Fatal accident', 'accident'],
+    [11, 'Gearbox', 'mechanical'],
+    [11, 'Driver unwell', 'driver'],
+    // Pérez, Hülkenberg, Magnussen and Ocon at Monaco in 2024. All four crashed.
+    [11, 'Retired', 'unrecorded'],
+    // The Michelin cars at Indianapolis in 2005.
+    [11, 'Withdrew', 'unrecorded'],
+  ])('reads status %i with "%s" as %s', (status, detail, cause) => {
+    expect(retirementCause(status, detail)).toBe(cause);
+  });
+
+  it.each([0, 1, 20, 30, 40])('is null for status %i, which is not a retirement', (status) => {
+    expect(retirementCause(status, 'Retired')).toBeNull();
   });
 });
 

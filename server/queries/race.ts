@@ -14,6 +14,7 @@ import type {
   RaceStints,
   Stint,
 } from '../schemas/race';
+import type { RetirementCause } from '../schemas/entity';
 import { toBoolean } from './seasons';
 import { prepared } from './prepared';
 
@@ -391,6 +392,27 @@ export function toGrid(grid: number | null): {
   if (grid === null) return { gridPosition: null, gridStatus: 'unknown' };
   if (grid === 0) return { gridPosition: null, gridStatus: 'pitLane' };
   return { gridPosition: grid, gridStatus: 'grid' };
+}
+
+/** What the source writes when it does not say why a car stopped. */
+const NO_CAUSE_GIVEN = new Set(['Retired', 'Withdrew']);
+
+/** The driver, not the car: 47 race entries, all under the mechanical code. */
+const DRIVER_UNFIT = new Set([
+  'Physical',
+  'Driver unwell',
+  'Injury',
+  'Injured',
+  'Illness',
+  'Eye injury',
+]);
+
+/** Why a car retired, or null when it did not. See `retirementCauseSchema`. */
+export function retirementCause(status: number, detail: string): RetirementCause | null {
+  if (status === 10 || (status === 11 && detail === 'Fatal accident')) return 'accident';
+  if (status !== 11) return null;
+  if (NO_CAUSE_GIVEN.has(detail)) return 'unrecorded';
+  return DRIVER_UNFIT.has(detail) ? 'driver' : 'mechanical';
 }
 
 /**
