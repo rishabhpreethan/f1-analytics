@@ -12,6 +12,7 @@ import {
   buildCircuitRaces,
   buildRecords,
   circuitExists,
+  poleRecord,
   readCircuit,
 } from './circuits';
 
@@ -32,6 +33,7 @@ function resultRow(
     position: null,
     points: 0,
     status: 11,
+    isClassified: (overrides.status ?? 11) <= 1 ? 1 : 0,
     ...overrides,
   };
 }
@@ -95,6 +97,42 @@ describe('buildCircuitRaces — CI-2', () => {
   });
 });
 
+describe('typical stops and poles won — CI-5, CI-6', () => {
+  const stops = (round: number, counts: readonly number[]) =>
+    counts.map((count) => ({ year: 1951, round, stops: count }));
+  const poleOf = (round: number, driverRef: string) => ({
+    year: 1951,
+    round,
+    driverRef,
+    code: null,
+    forename: 'A',
+    surname: driverRef,
+  });
+
+  it('takes the commonest number of stops, and the lower one on a tie', () => {
+    const races = buildCircuitRaces(
+      [roundRow({ round: 1 }), roundRow({ round: 2 }), roundRow({ round: 3 })],
+      [],
+      [],
+      [...stops(1, [1, 2, 2, 3, 2]), ...stops(2, [2, 1, 2, 1])],
+    );
+    expect(races.map((race) => race.typicalStops)).toEqual([2, 1, null]);
+  });
+
+  it('counts a pole as won by either driver of a shared winning car', () => {
+    const races = buildCircuitRaces(
+      [roundRow({ round: 1 }), roundRow({ round: 2 }), roundRow({ round: 3, hasResults: 0 })],
+      [
+        resultRow({ round: 1, driverRef: 'fangio', position: 1, status: 0 }),
+        resultRow({ round: 1, driverRef: 'fagioli', position: 1, status: 0 }),
+        resultRow({ round: 2, driverRef: 'ascari', position: 1, status: 0 }),
+      ],
+      [poleOf(1, 'fagioli'), poleOf(2, 'fangio')],
+    );
+    expect(poleRecord(races)).toEqual({ races: 2, wins: 1 });
+  });
+});
+
 describe('buildRecords — CI-3, counted over races', () => {
   /**
    * Trap 17 at a venue: 1950 R7 at Monza classifies Ascari twice. A row count gives him
@@ -121,6 +159,14 @@ describe('buildRecords — CI-3, counted over races', () => {
     expect(topDrivers.map((driver) => driver.wins)).toEqual([1, 1]);
     // The constructor entered one race and won it once.
     expect(topTeams[0]).toMatchObject({ races: 1, wins: 1, podiums: 1 });
+  });
+
+  it('never takes the order the cars stopped for a best finish', () => {
+    const { topDrivers } = buildRecords([
+      resultRow({ round: 1, driverRef: 'a', position: 9, status: 11 }),
+      resultRow({ round: 2, driverRef: 'a', position: 12, status: 1 }),
+    ]);
+    expect(topDrivers[0]?.bestFinish).toBe(12);
   });
 
   it('counts a team 1-2 as two podium places', () => {
@@ -217,6 +263,17 @@ describe.skipIf(!hasDatabase)('circuit queries against the live database', () =>
     expect(run.length).toBeGreaterThan(70);
     expect(run.filter((row) => row.poleSitter === null)).toEqual([]);
     expect(run.find((row) => row.year === 1950)?.poleSitter?.driverRef).toBe('fangio');
+  });
+
+  it('counts no stops where everybody changed tyres while the race was stopped', () => {
+    const stopsIn = (ref: string, year: number) =>
+      readCircuit(ref)?.races.find((race) => race.year === year)?.typicalStops;
+    // Stopped on lap 1.
+    expect(stopsIn('monaco', 2024)).toBe(0);
+    expect(stopsIn('monza', 2019)).toBe(1);
+    expect(stopsIn('monza', 1995)).toBeNull();
+    // 2021 R12 ran behind the safety car and has no stops on record.
+    expect(stopsIn('spa', 2021)).toBeNull();
   });
 
   it('produces a payload that passes its own schema for a spread of venues', () => {

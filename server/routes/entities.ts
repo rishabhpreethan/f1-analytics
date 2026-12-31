@@ -6,12 +6,14 @@ import { apiError } from '../errors';
 import { readCircuit } from '../queries/circuits';
 import { readCircuitIndex, readDriverIndex, readTeamIndex } from '../queries/directory';
 import { readDriverPace } from '../queries/driverPace';
+import { readCircuitOvertaking } from '../queries/overtaking';
 import { readDriver } from '../queries/drivers';
 import { readTeam } from '../queries/teams';
 import { circuitSchema } from '../schemas/circuit';
 import { circuitListSchema, driverListSchema, teamListSchema } from '../schemas/directory';
 import { driverSchema } from '../schemas/driver';
 import { driverPaceSchema } from '../schemas/driverPace';
+import { circuitOvertakingSchema } from '../schemas/overtaking';
 import { referenceParamSchema } from '../schemas/entity';
 import { yearParamSchema } from '../schemas/season';
 import { teamSchema } from '../schemas/team';
@@ -162,6 +164,12 @@ entityRoutes.get('/teams/:reference', (c) => {
   const team = readTeam(requireReference(c));
   if (team === null) throw apiError('NOT_FOUND');
   return send(c, teamSchema, team, '/api/teams/:reference');
+});
+
+entityRoutes.get('/circuits/:reference/overtaking', (c) => {
+  const overtaking = readCircuitOvertaking(requireReference(c));
+  if (overtaking === null) throw apiError('NOT_FOUND');
+  return send(c, circuitOvertakingSchema, overtaking, '/api/circuits/:reference/overtaking');
 });
 
 entityRoutes.get('/circuits/:reference', (c) => {

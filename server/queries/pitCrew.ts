@@ -26,7 +26,7 @@ export interface PitStopTimeRow {
 }
 
 /** Longer than this is a red flag or a repair, not a tyre change. */
-const LONGEST_STOP_MS = 60_000;
+export const LONGEST_STOP_MS = 60_000;
 
 /** Every team's seasons: by team reference, then by year. */
 export type PitCrewTable = ReadonlyMap<string, ReadonlyMap<number, PitCrewSeason>>;
