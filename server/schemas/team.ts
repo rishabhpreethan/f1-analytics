@@ -150,7 +150,7 @@ export const teamSeasonDriverSchema = z.strictObject({
  *
  * The source times the whole trip through the pit lane, not the wheel change, and pit lanes differ
  * in length. Each stop is therefore measured against the median stop of its own race. Stops over a
- * minute are left out: 581 of the 634 are cars waiting out a red flag, and the rest are repairs.
+ * minute are left out: 577 of the 634 lasted over five, in races that had been stopped.
  */
 export const pitCrewSeasonSchema = z.strictObject({
   /** The median of the season's stops. **Positive is quicker** than the race's median stop. */

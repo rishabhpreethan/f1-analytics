@@ -728,7 +728,9 @@
    * width than a sticky column and a scrollbar do. `overflow-x` stays as the safety net for an
    * unusually long team name, not as the layout.
    */
+  /* `relative` so a hidden label in a cell scrolls with the table, not with the page. */
   .standings-scroll {
+    position: relative;
     overflow-x: auto;
   }
 

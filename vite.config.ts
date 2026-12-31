@@ -176,6 +176,7 @@ export default defineConfig({
         /compare\.css/,
         /charts\.css/,
         /records\.css/,
+        /season\.css/,
       ],
     },
   },

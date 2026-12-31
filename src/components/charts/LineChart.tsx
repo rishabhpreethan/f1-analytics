@@ -115,6 +115,8 @@ export interface LineChartProps {
   yCeiling?: number;
   /** Formats the ceiling for the off-scale note. Defaults to `formatY`. */
   formatCeiling?: (value: number) => string;
+  /** `false` on a page about one entity, where its name beside its only line says nothing. */
+  directLabels?: boolean;
 }
 
 const identity = (n: number) => String(n);
@@ -139,6 +141,7 @@ export function LineChart({
   yTickValues,
   yCeiling,
   formatCeiling,
+  directLabels = true,
 }: LineChartProps) {
   const labelX = formatXLong ?? formatX;
   const clipId = useId().replace(/:/g, '');
@@ -220,11 +223,10 @@ export function LineChart({
   const yTicksProbe = yTickValues ?? (nice ? probe.nice(yTickCount) : probe).ticks(yTickCount);
   const measureLabels = yTicksProbe.map(formatY);
 
+  const labelled = directLabels ? resolved.filter((s) => s.role !== 'shadow') : [];
   const directLabelWidth = Math.max(
     0,
-    ...resolved
-      .filter((s) => s.role !== 'shadow')
-      .map((s) => monoTextWidth(s.label, TICK_LABEL_SIZE)),
+    ...labelled.map((s) => monoTextWidth(s.label, TICK_LABEL_SIZE)),
   );
 
   const margin = computeMargin({
@@ -232,8 +234,7 @@ export function LineChart({
     hasCategoryLabels: true,
     hasMeasureTitle: yTitle !== undefined,
     hasCategoryTitle: xTitle !== undefined,
-    directLabelWidth:
-      resolved.filter((s) => s.role !== 'shadow').length <= 4 ? directLabelWidth : 0,
+    directLabelWidth: labelled.length <= 4 ? directLabelWidth : 0,
   });
   const plot = plotArea(width, height, margin);
 
@@ -272,7 +273,8 @@ export function LineChart({
       : 0;
 
   const xTicks = withEndpoints(
-    xScale.ticks(timeTickCount(plot.innerWidth)),
+    /* A lap, a round or a season is a whole number, however few of them there are. */
+    xScale.ticks(timeTickCount(plot.innerWidth)).filter(Number.isInteger),
     xDomainMin,
     xDomainMax,
     xGapInDomain,
@@ -302,7 +304,6 @@ export function LineChart({
    * A shadow is named in the legend, in the tooltip and in the table view instead, which is where
    * a reader asks *who* is in the other seat rather than *which line is whose*.
    */
-  const labelled = resolved.filter((s) => s.role !== 'shadow');
   const anchors = labelled.map((s) => {
     const last = [...s.points].reverse().find((p) => p.y !== null);
     return last === undefined ? plot.innerHeight : yScale(last.y ?? 0);

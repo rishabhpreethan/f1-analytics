@@ -2,6 +2,8 @@ import { useParams } from 'react-router';
 import { StateCard } from '@/components/ui/StateCard';
 import { Trophy } from '@/components/ui/icons';
 import { useRetryEntity, useTeam } from '@/features/entity/useEntity';
+import { isSeasonInCoverage, selectCoverageNotice } from '@/features/meta/selectors';
+import { useMeta } from '@/features/meta/useMeta';
 import { TeamPage } from '@/features/team/TeamPage';
 import { resolveEntityRef } from '@/lib/entityRef';
 
@@ -19,6 +21,13 @@ export function TeamProfile() {
 
   const team = useTeam(reference);
   const retry = useRetryEntity('team', reference);
+
+  const meta = useMeta().data;
+  const lastSeason = team.data?.career.lastSeason ?? null;
+  const pitStopNotice =
+    meta === undefined || lastSeason === null || isSeasonInCoverage(meta, 'pitStops', lastSeason)
+      ? null
+      : selectCoverageNotice(meta, 'pitStops', lastSeason);
 
   if (ref.status === 'invalid') {
     return (
@@ -38,6 +47,7 @@ export function TeamProfile() {
       pending={team.data === undefined && team.error === null}
       error={team.error === null ? null : { code: team.error.code }}
       onRetry={retry}
+      pitStopNotice={pitStopNotice}
     />
   );
 }

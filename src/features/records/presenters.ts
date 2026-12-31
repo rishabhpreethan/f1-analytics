@@ -1,3 +1,4 @@
+import { ordinal } from '@/lib/ordinal';
 import type {
   RecordEvent,
   RecordRace,
@@ -495,12 +496,6 @@ export function heldSince(record: StandingRecord): string {
   const since = `held since ${String(yearOf(record.race.date))}`;
   if (record.coHolders.length === 0) return since;
   return `${since}, level with ${listNames(record.coHolders)}`;
-}
-
-export function ordinal(n: number): string {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  const suffix = teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${String(n)}${suffix}`;
 }
 
 /** `null` for a tally that has only ever been shared: nobody has held it, so nobody is first. */

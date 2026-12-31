@@ -153,12 +153,7 @@ describe('buildTeamSeasons — a win is a race, a podium is a place', () => {
   });
 
   it('excludes a did-not-start from a driver`s starts', () => {
-    const dns = [
-      row({ round: 1, driverRef: 'a', status: 30, detail: 'Withdrew' } as Partial<TeamRaceRow> & {
-        round: number;
-        driverRef: string;
-      }),
-    ];
+    const dns = [row({ round: 1, driverRef: 'a', status: 30, detail: 'Withdrew' })];
     expect(buildTeamSeasons(dns, [], new Map()).at(0)?.drivers[0]?.starts).toBe(0);
   });
 
