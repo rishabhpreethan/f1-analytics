@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * `ScrollTrigger.register()` calls `window.matchMedia` at *module evaluation* of `./gsap`, before
@@ -51,17 +51,25 @@ function stubMedia(trueFor: string) {
   }));
 }
 
-function Chart({ orientation = 'column' }: { orientation?: 'column' | 'row' }) {
+function Chart({
+  orientation = 'column',
+  left = 40,
+}: {
+  orientation?: 'column' | 'row';
+  /** The plot's left edge, which moves when the axis labels change width. */
+  left?: number;
+}) {
   const { scope } = useChartMount<HTMLDivElement>({
     orientation,
-    origin: [40, 260],
-    reveal: { x: 40, width: 400 },
+    origin: [left, 260],
+    reveal: { x: left, width: 400 },
+    deps: [left],
   });
   return (
     <div ref={scope}>
       <svg viewBox="0 0 480 300">
         <clipPath id="c">
-          <rect data-motion="chart-reveal" x={40} y={0} width={400} height={300} />
+          <rect data-motion="chart-reveal" x={left} y={0} width={400} height={300} />
         </clipPath>
         <g clipPath="url(#c)">
           <rect data-motion="chart-bar" x={50} y={100} width={20} height={160} />
@@ -119,6 +127,46 @@ describe('G-27 / G-28 — the chart mount', () => {
       .getChildren(true, false, true)
       .flatMap((child) => (child as gsap.core.Timeline).getChildren?.(true, true, false) ?? []);
     expect(row.some((tween) => 'scaleX' in ((tween.vars ?? {}) as object))).toBe(true);
+  });
+});
+
+describe('the reveal mask, once it has finished', () => {
+  /* What GSAP needs before it will treat an element as SVG. jsdom has none of it. */
+  const matrixOf = (element: Element | null) => {
+    const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] =
+      /matrix\((.+)\)/
+        .exec(element?.getAttribute('transform') ?? '')?.[1]
+        ?.split(',')
+        .map(Number) ?? [];
+    return { a, b, c, d, e, f };
+  };
+  const stubs: PropertyDescriptorMap = {
+    getCTM: { configurable: true, value: () => matrixOf(null) },
+    getBBox: { configurable: true, value: () => ({ x: 40, y: 0, width: 400, height: 300 }) },
+    transform: {
+      configurable: true,
+      get(this: Element) {
+        return { baseVal: { consolidate: () => ({ matrix: matrixOf(this) }) } };
+      },
+    },
+  };
+  beforeEach(() => {
+    Object.defineProperties(SVGElement.prototype, stubs);
+  });
+  afterEach(() => {
+    for (const name of Object.keys(stubs)) Reflect.deleteProperty(SVGElement.prototype, name);
+  });
+
+  /* A chart is drawn once while it loads and again with its data, and the axis labels differ. */
+  it('covers the whole plot after the plot has moved', () => {
+    stubMedia('no-preference');
+    const { container, rerender } = render(<Chart left={53} />);
+    rerender(<Chart left={46} />);
+    for (const child of gsap.globalTimeline.getChildren(false, true, true)) child.progress(1);
+    expect(matrixOf(container.querySelector('[data-motion="chart-reveal"]'))).toMatchObject({
+      a: 1,
+      e: 0,
+    });
   });
 });
 
