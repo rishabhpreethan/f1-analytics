@@ -13,9 +13,7 @@ import {
   capitalise,
   countedClaim,
   heldByLine,
-  measureNote,
   noNextRace,
-  noteSentence,
   quietLine,
   raceTitle,
   reignOf,
@@ -64,15 +62,6 @@ export function AtStake({ atStake, asOf }: AtStakeProps) {
   }
 
   const quiet = quietLine(atStake);
-  const records = shown.flatMap((card) => card.lines.map((line) => line.record));
-  const notes = [
-    ...new Set(
-      records.flatMap((record) => [
-        record.coverage === null ? null : noteSentence(record.coverage.note),
-        measureNote(record),
-      ]),
-    ),
-  ].filter((note) => note !== null);
 
   return (
     <section className="records-stakes" aria-labelledby={headingId} ref={scope}>
@@ -105,11 +94,6 @@ export function AtStake({ atStake, asOf }: AtStakeProps) {
       )}
 
       {quiet !== null && <p className="records-note">{quiet}</p>}
-      {notes.map((note) => (
-        <p key={note} className="records-note">
-          {note}
-        </p>
-      ))}
     </section>
   );
 }
@@ -177,9 +161,8 @@ function StakeReign({
           start={start}
           mode={reign.mode}
           threatened
-          unrecordedUntil={
-            record.coverage === null ? null : axisPosition(record.coverage.since, asOf)
-          }
+          /* Wins, poles and podiums are complete from 1950, so nothing here is out of sight. */
+          unrecordedUntil={null}
           identity={identityToken(record.team.ref)}
         />
       </div>

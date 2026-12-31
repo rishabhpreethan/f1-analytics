@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLE_COVERAGE } from './dimensions';
+import { FASTEST_LAP_COVERAGE } from './dimensions';
 import type { RawEvent } from './engine';
 import { SIGNIFICANCE_THRESHOLD, coverageFactor, saturate, significance } from './significance';
 
@@ -122,12 +122,14 @@ describe('significance — orderings it must preserve', () => {
   });
 
   it('ranks a window-truncated claim below the same claim made over the whole archive', () => {
-    expect(coverageFactor(event({ coverage: POLE_COVERAGE }))).toBeLessThan(1);
-    expect(significance(event({ coverage: POLE_COVERAGE }))).toBeLessThan(significance(event({})));
-    // A truncated first-ever is weaker still: it is really a first-since of unknown gap.
-    expect(coverageFactor(event({ kind: 'first-ever', coverage: POLE_COVERAGE }))).toBeLessThan(
-      coverageFactor(event({ coverage: POLE_COVERAGE })),
+    expect(coverageFactor(event({ coverage: FASTEST_LAP_COVERAGE }))).toBeLessThan(1);
+    expect(significance(event({ coverage: FASTEST_LAP_COVERAGE }))).toBeLessThan(
+      significance(event({})),
     );
+    // A truncated first-ever is weaker still: it is really a first-since of unknown gap.
+    expect(
+      coverageFactor(event({ kind: 'first-ever', coverage: FASTEST_LAP_COVERAGE })),
+    ).toBeLessThan(coverageFactor(event({ coverage: FASTEST_LAP_COVERAGE })));
   });
 
   it('gives a first-ever with no prior races in the scope nothing — an inaugural race is not a record', () => {

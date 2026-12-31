@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { DriverRace, DriverSeason, DriverTotals } from '@schemas/driver';
 import {
   FASTEST_LAP_NOTE,
-  QUALIFYING_NOTE,
   driverCoverageNotes,
   driverRibbon,
   driverTiles,
@@ -14,7 +13,7 @@ import {
  * **The driver page's presentation arithmetic.**
  *
  * Every assertion here guards a value that would render as a **plausible number that is false** —
- * the class of defect §1.0 keeps finding. `0 poles` for a driver who raced before qualifying was
+ * the class of defect §1.0 keeps finding. `0 fastest laps` for a driver who raced when none were
  * recorded, a season's mean computed over races the measure cannot be asked of, a two-team season
  * silently reduced to one team.
  *
@@ -31,7 +30,6 @@ const TOTALS: DriverTotals = {
   podiums: 51,
   pointsFinishes: 87,
   poles: 26,
-  racesWithQualifying: 41,
   fastestLaps: 25,
   racesWithFastestLapData: 0,
   dnfs: 61,
@@ -64,6 +62,7 @@ function race(over: Partial<DriverRace>): DriverRace {
     qualifyingPosition: 1,
     qualifyingSession: 'QB',
     roundHasQualifying: true,
+    isPole: true,
     hasFastestLap: false,
     roundHasFastestLapData: false,
     positionsGained: 0,
@@ -84,17 +83,21 @@ describe('driverTiles — §6.6.2.2, the denominator rule has three states', () 
   });
 
   it('renders the figure with a marker when the denominator is real but partial', () => {
-    // 26 poles over 41 races with qualifying, from 161 starts. The count is real and undercounted.
-    const tiles = driverTiles(TOTALS);
-    expect(tiles.find((t) => t.key === 'poles')?.value).toBe(26);
-    expect(tiles.find((t) => t.key === 'poles')?.note).toBe(QUALIFYING_NOTE);
+    const tiles = driverTiles({ ...TOTALS, racesWithFastestLapData: 41 });
+    expect(tiles.find((t) => t.key === 'fastest-laps')?.value).toBe(25);
+    expect(tiles.find((t) => t.key === 'fastest-laps')?.note).toBe(FASTEST_LAP_NOTE);
   });
 
   it('renders the figure alone when the coverage is complete', () => {
-    const complete = { ...TOTALS, racesWithQualifying: 161, racesWithFastestLapData: 161 };
-    const tiles = driverTiles(complete);
-    expect(tiles.find((t) => t.key === 'poles')?.note).toBeUndefined();
+    const tiles = driverTiles({ ...TOTALS, racesWithFastestLapData: 161 });
     expect(tiles.find((t) => t.key === 'fastest-laps')?.note).toBeUndefined();
+  });
+
+  it('never qualifies a pole count: every race since 1950 has one', () => {
+    const poles = driverTiles(TOTALS).find((t) => t.key === 'poles');
+    expect(poles).toMatchObject({ value: 26 });
+    expect(poles?.note).toBeUndefined();
+    expect(driverTiles({ ...TOTALS, poles: 0 }).find((t) => t.key === 'poles')?.value).toBe(0);
   });
 
   it('never publishes a career points total', () => {
@@ -126,23 +129,21 @@ describe('driverTiles — §6.6.2.2, the denominator rule has three states', () 
 describe('driverCoverageNotes — §6.5.3’s three parts, and never a year alone', () => {
   it('says what IS available, which is the part that gets dropped and the only one that helps', () => {
     const notes = driverCoverageNotes(TOTALS);
-    expect(notes.find((n) => n.key === QUALIFYING_NOTE)?.text).toContain(
-      'Race results, grid positions and championship standings are complete',
+    expect(notes.find((n) => n.key === FASTEST_LAP_NOTE)?.text).toContain(
+      'Finishing positions and points are complete',
     );
   });
 
   it('distinguishes “none recorded” from “partly recorded” in the wording', () => {
-    const none = driverCoverageNotes({ ...TOTALS, racesWithQualifying: 0 });
-    expect(none.find((n) => n.key === QUALIFYING_NOTE)?.text).toContain('cannot be given');
+    const none = driverCoverageNotes(TOTALS);
+    expect(none.find((n) => n.key === FASTEST_LAP_NOTE)?.text).toContain('cannot be given');
 
-    const some = driverCoverageNotes(TOTALS);
-    expect(some.find((n) => n.key === QUALIFYING_NOTE)?.text).toContain('41 of 161 starts');
+    const some = driverCoverageNotes({ ...TOTALS, racesWithFastestLapData: 41 });
+    expect(some.find((n) => n.key === FASTEST_LAP_NOTE)?.text).toContain('41 of 161 starts');
   });
 
   it('emits no note at all when everything is covered', () => {
-    expect(
-      driverCoverageNotes({ ...TOTALS, racesWithQualifying: 161, racesWithFastestLapData: 161 }),
-    ).toEqual([]);
+    expect(driverCoverageNotes({ ...TOTALS, racesWithFastestLapData: 161 })).toEqual([]);
   });
 
   it('names the 1958–59 island rather than only the 2004 boundary', () => {

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { qualifyingSessionSchema } from './entity';
 import { isoDateSchema, seasonYearSchema } from './meta';
 import { championshipPointsSchema, entityRefSchema, roundNumberSchema } from './season';
 
@@ -9,35 +8,14 @@ import { championshipPointsSchema, entityRefSchema, roundNumberSchema } from './
  * This module may import **only** `zod` and its sibling schema modules
  * (ARCHITECTURE.md §3).
  *
- * ============================================================== "pole" is two facts here
- *
- * CI-2 asks for the winner and the pole of every race at the venue. The winner is in the
- * data for all 1,173 races; **the pole is not**, and the payload says so per race rather
- * than leaving a blank column to be read as "nobody".
- *
- * A qualifying classification exists from **1994** and the window is *holed* rather than
- * merely bounded — counted per year, rounds with any qualifying classification run 15/16
- * in 1994 and 17/17 in 1995, then **7, 10, 7, 3, 4, 1 and 2** of ~16 across 1996–2002,
- * then complete from 2003. Monza has hosted 75 Grands Prix; fewer than half of them can
- * name a pole sitter.
- *
- * **`grid = 1` was rejected as a substitute.** It is populated on every race entry in the
- * archive, which makes it tempting, and it is not a qualifying result: it is the slot the
- * car started from after penalties, and measured, **9 races carry more than one `grid = 1`
- * row** — 1952 R8 has two *different* cars there, Ascari's 12 and Moss's 32. Publishing it
- * as "pole" would have produced a complete-looking column that is wrong where nobody could
- * check it.
- *
- * So `poleSitters` is empty exactly when the dataset holds no qualifying classification
- * for that round, and `hasQualifying` states which of the two reasons applies.
- *
- * ============================================== a winner is a list, and so is a pole
+ * ================================================= a winner is a list, and a pole is not
  *
  * `position = 1` is not unique within a race (trap 16): **three races have two winners**,
  * the shared drives of 1951 R4, 1956 R1 and 1957 R5. A singular `winner` field would pick
  * one of each pair at the mercy of row order and lose Fagioli, Musso and Brooks silently.
- * `poleSitters` takes the same shape for the same reason rather than because a shared pole
- * has been observed.
+ *
+ * A pole has one owner, and every race run since 1950 has one: `v_pole` (DATABASE.md §6.1) is first
+ * place on the grid, which is what formula1.com counts.
  */
 
 /**
@@ -77,12 +55,6 @@ export const circuitPoleSchema = z.strictObject({
   code: z.string().min(1).nullable(),
   forename: z.string().min(1),
   surname: z.string().min(1),
-  /**
-   * Which session the pole came from. Published because the eras are not the same
-   * measurement — `QB` is one hour, `QA` is 2005's two-run aggregate, `Q3` is the third
-   * knockout segment.
-   */
-  session: qualifyingSessionSchema,
 });
 
 /** CI-2. One Grand Prix at this venue. */
@@ -103,13 +75,8 @@ export const circuitRaceSchema = z.strictObject({
   entries: z.number().int().nonnegative(),
   /** Usually one; two on the three shared drives. Empty when the race has no results. */
   winners: z.array(circuitWinnerSchema),
-  /**
-   * Empty when the dataset holds no qualifying classification for the round — which is
-   * every race before 1994 and most of 1996–2002. `hasQualifying` distinguishes that from
-   * a round that has qualifying with nobody at P1, which does not occur.
-   */
-  poleSitters: z.array(circuitPoleSchema),
-  hasQualifying: z.boolean(),
+  /** Null exactly when the race has not been run. */
+  poleSitter: circuitPoleSchema.nullable(),
 });
 
 /**

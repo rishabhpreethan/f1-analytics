@@ -78,13 +78,10 @@ import { entityRefSchema } from './season';
  *
  * - **Points.** 24 scoring systems and several best-N-results eras: a career total is not
  *   a comparable number (trap 4). Nothing on this payload sums points.
- * - **Poles.** Measured before rejecting: qualifying classifications exist for **3 of
- *   Senna's 161 races** and 192 of Schumacher's 308, and Clark and Fangio have none at all.
- *   A `poles` column would print 3 next to Senna's name on a page whose whole purpose is
- *   ranking. The profile can carry the figure because it carries `racesWithQualifying`
- *   beside it and the prose to explain the window; a list row cannot.
+ * - **Poles.** Left out while they covered qualifying data only (3 of Senna's 161 races). They are
+ *   complete from 1950 since `v_pole` (2026-12-30), so a column is now possible; none is designed.
  * - **Fastest laps.** Present for 1958–59 and 2004+, absent for the 44 seasons between
- *   (trap 18). Same argument.
+ *   (trap 18). A column would print numbers nobody could compare on a page that ranks.
  * - **Brand colour.** As everywhere: `ref` is what `src/lib/entityColor.ts` needs, and 202
  *   of 214 teams have none (trap 6).
  *

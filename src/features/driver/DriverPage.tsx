@@ -19,8 +19,8 @@ import { driverCoverageNotes, driverTiles } from './presenters';
  * **Assembled top-down, unlike the race page.** F3's ordering was bottom-up because most of the
  * archive is the *reduced* page: 484 races have no lap data at all. Nothing here is like that —
  * results exist from 1950, so every driver in the record has a complete profile, a complete season
- * table and a complete career-totals grid. What varies is the **coverage of two figures** (poles
- * and fastest laps) and the availability of **one measure** (qualifying), and both are handled
+ * table and a complete career-totals grid. What varies is the **coverage of one figure** (fastest
+ * laps) and the availability of **one measure** (qualifying), and both are handled
  * where they occur rather than by demoting the whole page.
  */
 

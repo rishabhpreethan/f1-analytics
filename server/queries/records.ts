@@ -1,11 +1,10 @@
 import { memoize } from '../cache/memo';
 import { SEASON_CACHE_TTL_MS } from '../config';
 import { DatabaseUnavailableError } from '../db';
-import { POLE_COVERAGE, type DriverResult, type RaceInput } from '../records/dimensions';
+import type { DriverResult, RaceInput } from '../records/dimensions';
 import { runEngine } from '../records/engine';
 import { buildRecordsPayload } from '../records/payload';
 import type { RecordRace, RecordsPayload } from '../schemas/records';
-import { pickQualifying } from './drivers';
 import { prepared } from './prepared';
 import { decodeOutcome } from './race';
 
@@ -18,8 +17,7 @@ import { decodeOutcome } from './race';
  * **No statement here reads `lap` or `pit_stop`.** The engine needs one pass over every race
  * classification — 26,093 rows, a whole-relation, **parameterless** read — which is the
  * posture of the directory and teammate-graph queries: no request can make it larger, and it
- * runs once per memo TTL rather than once per request. The qualifying statement takes one
- * parameter, the window's first year, which is a server constant and never a request value.
+ * runs once per memo TTL rather than once per request. The poles are one row a race.
  * The next-round lookup returns one row, after the `(year, round)` taken from the data.
  *
  * Laps led would need `lap` (717,764 rows). Deferred — ARCHITECTURE.md §10.
@@ -33,8 +31,7 @@ import { decodeOutcome } from './race';
  * - the result row is the best-positioned one (`ORDER BY … (position IS NULL), position`);
  * - `started` is that row's outcome, through the same `decodeOutcome`;
  * - a fastest lap on **any** of the driver's rows counts (the profile's `hasFastestLap`);
- * - pole is `pickQualifying(...).position === 1` — the profile's function, imported, not
- *   re-derived — and like the profile it is a property of a race the driver has a row in.
+ * - pole is `v_pole`, the view the profile and the circuit page read.
  *
  * `queries/records.test.ts` asserts the engine's final counts equal `buildTotals` for six
  * careers, so the two cannot drift apart silently. Measured on the live archive: of the 83
@@ -69,21 +66,9 @@ JOIN driver d ON d.id = v.driver_id
 WHERE v.round_number IS NOT NULL
 ORDER BY v.round_date, v.year, v.round_number, v.driver_ref, (v.position IS NULL), v.position`;
 
-/**
- * Qualifying classifications from the pole window's first year. The five types are
- * `pickQualifying`'s; sprint qualifying sets the sprint grid and is not a pole.
- */
-export const SQL_RECORD_QUALIFYING = `
-SELECT v.year         AS year,
-       v.round_number AS round,
-       v.driver_ref   AS driverRef,
-       v.session_type AS sessionType,
-       v.position     AS position
-FROM v_entry v
-WHERE v.session_type IN ('Q1','Q2','Q3','QA','QB')
-  AND v.year >= @fromYear
-  AND v.round_number IS NOT NULL
-  AND v.position IS NOT NULL`;
+/** Every race's pole. `v_pole` decides who took it. */
+export const SQL_RECORD_POLES = `
+SELECT year, round_number AS round, driver_ref AS driverRef FROM v_pole`;
 
 /**
  * The next numbered round after a race with no race classification, in that season or a later one:
@@ -110,7 +95,7 @@ ORDER BY s.year, r.number
 LIMIT 1`;
 
 const Q_RESULTS = prepared(SQL_RECORD_RESULTS);
-const Q_QUALIFYING = prepared(SQL_RECORD_QUALIFYING);
+const Q_POLES = prepared(SQL_RECORD_POLES);
 const Q_NEXT_ROUND = prepared(SQL_RECORD_NEXT_ROUND);
 
 /* ------------------------------------------------------------------------------- rows */
@@ -136,12 +121,10 @@ export interface RecordResultRow {
   fastestLapRank: number | null;
 }
 
-export interface RecordQualifyingRow {
+export interface RecordPoleRow {
   year: number;
   round: number;
   driverRef: string;
-  sessionType: string;
-  position: number;
 }
 
 interface RoundRow {
@@ -175,26 +158,9 @@ function toRace(row: RoundRow): RecordRace {
   };
 }
 
-/** `(year-round)` → drivers whose overall qualifying position was 1. */
-export function polesByRace(rows: readonly RecordQualifyingRow[]): Map<string, Set<string>> {
-  const byEntry = new Map<string, RecordQualifyingRow[]>();
-  for (const row of rows) {
-    const key = `${raceKey(row.year, row.round)}|${row.driverRef}`;
-    const list = byEntry.get(key) ?? [];
-    list.push(row);
-    byEntry.set(key, list);
-  }
-  const poles = new Map<string, Set<string>>();
-  for (const list of byEntry.values()) {
-    const first = list[0];
-    if (first === undefined) continue;
-    if (pickQualifying(list)?.position !== 1) continue;
-    const key = raceKey(first.year, first.round);
-    const set = poles.get(key) ?? new Set<string>();
-    set.add(first.driverRef);
-    poles.set(key, set);
-  }
-  return poles;
+/** `(year-round)` → the driver credited with its pole. */
+export function poleByRace(rows: readonly RecordPoleRow[]): Map<string, string> {
+  return new Map(rows.map((row) => [raceKey(row.year, row.round), row.driverRef]));
 }
 
 /**
@@ -204,7 +170,7 @@ export function polesByRace(rows: readonly RecordQualifyingRow[]): Map<string, S
  */
 export function buildRaceInputs(
   rows: readonly RecordResultRow[],
-  poles: ReadonlyMap<string, ReadonlySet<string>>,
+  poles: ReadonlyMap<string, string>,
 ): RaceInput[] {
   const races: { race: RecordRace; results: Map<string, DriverResult> }[] = [];
   let current: (typeof races)[number] | undefined;
@@ -234,7 +200,7 @@ export function buildRaceInputs(
       isClassified: row.isClassified === 1,
       started: outcome !== 'didNotStart' && outcome !== 'didNotQualify',
       fastestLap: row.fastestLapRank === 1,
-      pole: poles.get(key)?.has(row.driverRef) ?? false,
+      pole: poles.get(key) === row.driverRef,
     });
   }
 
@@ -261,9 +227,9 @@ export function countWithoutBirthDate(rows: readonly RecordResultRow[]): number 
 
 export function readRaceInputs(): { races: RaceInput[]; excludedNoBirthDate: number } {
   const rows = Q_RESULTS().all() as RecordResultRow[];
-  const quali = Q_QUALIFYING().all({ fromYear: POLE_COVERAGE.since }) as RecordQualifyingRow[];
+  const poles = Q_POLES().all() as RecordPoleRow[];
   return {
-    races: buildRaceInputs(rows, polesByRace(quali)),
+    races: buildRaceInputs(rows, poleByRace(poles)),
     excludedNoBirthDate: countWithoutBirthDate(rows),
   };
 }

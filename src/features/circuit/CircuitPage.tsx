@@ -364,19 +364,12 @@ function CircuitHistory({
                       )}
                     </td>
                     <td className="standings-optional">
-                      {race.poleSitters.length > 0 ? (
-                        <span className="standings-name">
-                          {race.poleSitters[0]?.forename} {race.poleSitters[0]?.surname}
-                        </span>
+                      {race.poleSitter === null ? (
+                        /* The winner cell of the same row says why: the race has not been run. */
+                        <span className="round-pending">—</span>
                       ) : (
-                        /*
-                         * §6.5.3 — a boundary, stated where it bites. Qualifying classifications
-                         * begin in 1994 and are complete only from 2003, so most rows before then
-                         * have no pole and that is the data rather than a fault. Neutral copy, no
-                         * status colour.
-                         */
-                        <span className="round-pending">
-                          {race.hasQualifying ? 'Not recorded' : 'No qualifying data'}
+                        <span className="standings-name">
+                          {race.poleSitter.forename} {race.poleSitter.surname}
                         </span>
                       )}
                     </td>

@@ -502,18 +502,6 @@ export function holderOrder(record: StandingRecord): string | null {
   return record.lineageLength === 0 ? null : `${ordinal(record.lineageLength)} holder`;
 }
 
-/**
- * What the archive counts, where the sport counts something else. A pole here is the fastest
- * driver in qualifying; the official one goes to whoever is given first place on the grid. At
- * Monaco in 2012 those were Schumacher and Webber, and Hamilton's total is 108 here against an
- * official 105. Printed in the row, because a footnote is read after the claim is believed.
- */
-export function measureNote(record: Pick<RecordEvent, 'achievement'>): string | null {
-  return record.achievement === 'pole'
-    ? 'A pole here counts the fastest driver in qualifying, before any grid penalty, so it can differ from the official record.'
-    : null;
-}
-
 export function standingLead(
   records: readonly StandingRecord[],
   asOf: Pick<RaceRef, 'date'>,

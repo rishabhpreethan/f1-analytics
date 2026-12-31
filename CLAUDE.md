@@ -10,8 +10,8 @@ A Formula 1 analytics web application for enthusiasts — driver/team/race/circu
 comparison across seasons and eras as its centre of gravity. React 19 + TypeScript + Vite, Hono API,
 SQLite read-only, GSAP animation, accurate F1 team colours and timing conventions.
 
-**Everything is merged and pushed to `main`** — F0 through F7 compare, the plain-language charts and
-the imagery layer. **F8 records is in progress on `feat/records`.** 2573 tests on `main`.
+**Everything is merged and pushed to `main`** — F0 through F8 records, the plain-language charts and
+the imagery layer. No feature branch is live.
 
 ---
 
@@ -114,13 +114,14 @@ deliberate security posture (`ARCHITECTURE.md` §7), not an omission.
 
 ## 5. Data traps that cause silent, shipped bugs
 
-Full list: `docs/DATABASE.md` §7 — **29 traps as of 2026-12-30, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
+Full list: `docs/DATABASE.md` §7 — **30 traps as of 2026-12-30, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
 
 | Trap | Rule |
 |---|---|
 | `session.has_time_data` is **unreliable in both directions** | Test for the existence of `lap` rows instead — never gate on the flag |
 | **Practice data is empty** | 423 FP1 sessions hold 982 entries total, no session times; lap times exist for 2025 and 2026 only. **Do not build practice features.** |
 | **Points are not summable across eras** | 24 point systems; some eras counted only best-N results. Read `driver_championship`, or use rate metrics. Summing raw points is a **defect**. |
+| **Fastest in qualifying ≠ pole** | Read `v_pole`. The site's counts are held to formula1.com's by `server/official.test.ts`; formula1.com is the check and never the source — its terms forbid copying its tables |
 | `position IS NULL` ≠ DNF | Use `is_classified` / the `status` enum (decoded in `DATABASE.md` §3) |
 | `lap` has **756,296 rows** | Every query bounded by session/driver/lap range |
 | Invalidated laps | `AND l.is_deleted = 0` in every pace metric |
@@ -173,17 +174,16 @@ not see**, and never report a visual behaviour as working on the strength of a p
 
 ## 8. Where we are right now
 
-*Last updated 2026-09-12. Correct this whenever it drifts — a stale "next action" here has already
+*Last updated 2026-12-30. Correct this whenever it drifts — a stale "next action" here has already
 misled an agent once, and this section has since gone stale twice more.*
 
-- **`main` holds everything through F7, the comparison charts and the imagery layer.** The live
-  branch is **`feat/records`** (F8). `feat/foundation` is historical.
-- **2573 tests / 108 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
+- **`main` holds everything through F8.** `feat/records` and `feat/foundation` are historical.
+- **2860 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
 - **Initial JS 170.20 KB / 250 (68.1%)** — the twelve routes are lazy chunks, which took it from
   225.76 KB. **Render-blocking CSS 21.52 KB / 25 (86.1%) is now the binding budget**, with 3.47 KB
   left. Size an asset by building with it and reading `check:budget`, **never** by gzipping the
   candidate alone — that understates marginal cost by ~19%.
-- `npm audit` → **0 vulnerabilities.** The `nanoid` advisory is cleared.
+- `npm audit` **fails in CI** on advisories published since September. Open; the main CI job passes.
 - **GSAP replaced `framer-motion`.** Importing `framer-motion` is a **defect**.
 - **`/` is the landing page; the season hub is `/seasons`**, no redirect either way.
 - **The accent is monochrome** — the pole of the neutral scale, `#08090C` light / `#FFFFFF` dark.
@@ -193,7 +193,7 @@ misled an agent once, and this section has since gone stale twice more.*
 
 ### ➡️ Open work
 
-1. **`docs/DATABASE.md` §7 holds 29 traps.** Never trust a count quoted outside that table.
+1. **`docs/DATABASE.md` §7 holds 30 traps.** Never trust a count quoted outside that table.
 2. **CR-004 is half-solved and must not be marked done.** Each colliding pair has exactly one team
    mark — Haas but not Cadillac, Alpine but not RB. Ferrari, Cadillac, Aston Martin and Racing Bulls
    have no free logo; those four are above the threshold of originality or too new.
@@ -202,10 +202,6 @@ misled an agent once, and this section has since gone stale twice more.*
 4. **Two files have crossed an ownership line** and are worth knowing about:
    `scripts/generate-world-land.mjs` (developer's, edited by the designer) and
    `src/features/compare/useCompare.ts` (developer's, a `keepPreviousData` fix by the designer).
-5. **The CSS ceiling is being raised from 25 KB to 30 KB as part of F8.** Recommended to Rishabh
-   2026-10-01 and taken when he said to proceed with the build — not an explicit approval of the number,
-   so it is reversible if he objects. 25 KB was set when the product had three surfaces; it now has
-   twelve, and F8 touches the records hub plus the race, driver, team and circuit pages.
 
 ### Assets — Rishabh's, never fabricate
 

@@ -165,9 +165,10 @@ Derived data windows:
    | 15/16 | 17/17 | 7/16 | 10/17 | 7/16 | 3/16 | 4/17 | **1/17** | 2/17 | complete |
 
    Nothing before 1994 has one at all — 0 of 484 races in the 1950s–80s, 0 of the first four
-   1990s seasons. **Any pole or qualifying-delta figure must publish the number of races it
-   could have been measured on**, or Senna reads 0 poles from 161 races and Häkkinen reads
-   far fewer than the record shows. `docs/DATABASE.md` §7 trap 23 is the authority.
+   1990s seasons. **Any qualifying-delta figure must publish the number of races it could have
+   been measured on.** `docs/DATABASE.md` §7 trap 23 is the authority. **Poles are not limited by
+   this:** a pole is first place on the grid, as Formula 1 counts it, and is complete from 1950
+   (trap 29).
 
 **Requirement:** every feature below declares its coverage window. The UI must degrade gracefully
 outside it — disable the control and explain why, never render a blank chart.

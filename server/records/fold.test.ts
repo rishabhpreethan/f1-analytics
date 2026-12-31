@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLE_COVERAGE } from './dimensions';
+import { FASTEST_LAP_COVERAGE } from './dimensions';
 import { type RawEvent, raceId, runEngine } from './engine';
 import { type DriverSpec, race, result, won } from './fixture';
 import { eventId, fold, toRecordEvent } from './fold';
@@ -108,13 +108,13 @@ describe('fold keeps a different, bigger record visible', () => {
     const d: DriverSpec = { ref: 'd', dob: '2000-01-01' };
     const e = runEngine([
       race('1990-06-01', [result(old())]),
-      race('2005-06-01', [result(old(), { pole: true })]),
-      race('2018-06-01', [result(d, { position: 1, pole: true })]),
+      race('2005-06-01', [result(old(), { fastestLap: true })]),
+      race('2018-06-01', [result(d, { position: 1, fastestLap: true })]),
     ]);
     const folded = fold(lastRaceEvents(e));
-    const pole = folded.find((x) => x.achievement === 'pole' && x.kind === 'youngest');
-    expect(pole?.coverage).toEqual(POLE_COVERAGE);
-    expect(pole?.implies.some((i) => i.achievement === 'start')).toBe(false);
+    const lap = folded.find((x) => x.achievement === 'fastest-lap' && x.kind === 'youngest');
+    expect(lap?.coverage).toEqual(FASTEST_LAP_COVERAGE);
+    expect(lap?.implies.some((i) => i.achievement === 'start')).toBe(false);
   });
 });
 

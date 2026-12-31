@@ -3,20 +3,18 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { invalidateMemo } from '../cache/memo';
 import { DB_PATH } from '../config';
 import { __resetDb } from '../db';
-import { ACHIEVEMENTS, FASTEST_LAP_COVERAGE, POLE_COVERAGE } from '../records/dimensions';
+import { ACHIEVEMENTS, FASTEST_LAP_COVERAGE } from '../records/dimensions';
 import { type EngineResult, type RawEvent, raceId, runEngine } from '../records/engine';
 import { fold } from '../records/fold';
 import { SIGNIFICANCE_THRESHOLD } from '../records/significance';
 import { recordsPayloadSchema } from '../schemas/records';
 import { readDriver } from './drivers';
 import {
-  type RecordQualifyingRow,
   type RecordResultRow,
-  SQL_RECORD_QUALIFYING,
+  SQL_RECORD_POLES,
   SQL_RECORD_RESULTS,
   buildRaceInputs,
   countWithoutBirthDate,
-  polesByRace,
   readRaceInputs,
   readRecords,
 } from './records';
@@ -85,26 +83,6 @@ describe('buildRaceInputs — trap 17, collapsed exactly as the driver profile c
   });
 });
 
-describe('polesByRace — the profile’s pickQualifying, highest segment reached', () => {
-  const q = (driverRef: string, sessionType: string, position: number): RecordQualifyingRow => ({
-    year: 2024,
-    round: 1,
-    driverRef,
-    sessionType,
-    position,
-  });
-
-  it('takes the Q3 P1, not a Q1 P1 who was beaten in Q3', () => {
-    const poles = polesByRace([
-      q('perez', 'Q1', 1),
-      q('perez', 'Q3', 5),
-      q('max_verstappen', 'Q1', 3),
-      q('max_verstappen', 'Q3', 1),
-    ]);
-    expect([...(poles.get('2024-1') ?? [])]).toEqual(['max_verstappen']);
-  });
-});
-
 /* ===================================================================== the live archive */
 
 describe.skipIf(!hasDatabase)('the records engine — against the archive', () => {
@@ -129,7 +107,7 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
   };
 
   it('never reads lap or pit_stop, and never joins on season_id (S-10, trap 26)', () => {
-    for (const sql of [SQL_RECORD_RESULTS, SQL_RECORD_QUALIFYING]) {
+    for (const sql of [SQL_RECORD_RESULTS, SQL_RECORD_POLES]) {
       expect(sql).not.toMatch(/\blap\b|pit_stop|season_id/);
     }
   });
@@ -151,23 +129,21 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
       expect(finalCount('podium', ref), `${ref} podiums`).toBe(totals?.podiums);
       expect(finalCount('start', ref), `${ref} starts`).toBe(totals?.starts);
     }
-    // Poles and fastest laps agree wherever the career lies inside the window…
-    for (const ref of ['hamilton', 'alonso', 'max_verstappen', 'antonelli']) {
+    // Leclerc's 27 include Monaco 2021, a pole he could not start the race from.
+    for (const ref of ['hamilton', 'michael_schumacher', 'senna', 'fangio', 'leclerc']) {
+      expect(finalCount('pole', ref), `${ref} poles`).toBe(readDriver(ref)?.totals.poles);
+    }
+    // Fastest laps agree wherever the career lies inside the window.
+    for (const ref of ['hamilton', 'max_verstappen', 'antonelli']) {
       const totals = readDriver(ref)?.totals;
-      expect(finalCount('pole', ref), `${ref} poles`).toBe(totals?.poles);
       expect(finalCount('fastest-lap', ref), `${ref} fastest laps`).toBe(totals?.fastestLaps);
     }
-    // …and are smaller exactly where it does not: Schumacher's pre-2003 poles are outside it.
-    expect(finalCount('pole', 'michael_schumacher')).toBeLessThan(
-      readDriver('michael_schumacher')?.totals.poles ?? 0,
-    );
   });
 
-  it('records nothing for pole before 2003 or fastest lap before 2004 (prototype defect 4)', () => {
+  it('records no fastest lap before 2004 (prototype defect 4)', () => {
     for (const [id, events] of live().engine.eventsByRace) {
       const year = Number(id.slice(0, 4));
       for (const e of events) {
-        if (e.achievement === 'pole') expect(year).toBeGreaterThanOrEqual(POLE_COVERAGE.since);
         if (e.achievement === 'fastest-lap') {
           expect(year).toBeGreaterThanOrEqual(FASTEST_LAP_COVERAGE.since);
         }
@@ -175,11 +151,11 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
     }
   });
 
-  it('never makes an all-time pole or fastest-lap claim without its window', () => {
+  it('never makes an all-time fastest-lap claim without its window, and gives a pole claim none', () => {
     for (const events of live().engine.eventsByRace.values()) {
       for (const e of events) {
         if (e.scopeKind !== 'all-time' || e.kind === 'first-since') continue;
-        if (e.achievement === 'pole') expect(e.coverage).toEqual(POLE_COVERAGE);
+        if (e.achievement === 'pole') expect(e.coverage).toBeNull();
         if (e.achievement === 'fastest-lap') expect(e.coverage).toEqual(FASTEST_LAP_COVERAGE);
       }
     }
@@ -230,7 +206,7 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
     });
   });
 
-  it('calls Antonelli the youngest polesitter since 2003 — never "in history"', () => {
+  it('calls Antonelli the youngest polesitter ever, taking it from Vettel', () => {
     const pole = live()
       .engine.races.flatMap((r) => eventsOf(raceId(r.race)))
       .find(
@@ -240,7 +216,7 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
           e.achievement === 'pole' &&
           e.scopeKind === 'all-time',
       );
-    expect(pole?.coverage).toEqual(POLE_COVERAGE);
+    expect(pole?.coverage).toBeNull();
     expect(pole?.displaced?.holder.ref).toBe('vettel');
   });
 

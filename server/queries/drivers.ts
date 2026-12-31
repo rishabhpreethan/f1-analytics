@@ -160,7 +160,9 @@ SELECT s.year          AS year,
                JOIN session_entry qe ON qe.session_id = q.id
                WHERE q.round_id = r.id
                  AND q.type IN ('Q1','Q2','Q3','QA','QB')
-                 AND qe.position IS NOT NULL) AS roundHasQualifying
+                 AND qe.position IS NOT NULL) AS roundHasQualifying,
+       EXISTS (SELECT 1 FROM v_pole p
+               WHERE p.round_id = r.id AND p.driver_ref = @ref) AS isPole
 FROM driver_entry de
 JOIN session ses    ON ses.id = de.session_id AND ses.type = 'R'
 JOIN round r        ON r.id = ses.round_id
@@ -270,6 +272,7 @@ export interface DriverRaceRow {
   fastestLapRank: number | null;
   roundHasFastestLapData: number;
   roundHasQualifying: number;
+  isPole: number;
 }
 
 export interface DriverQualifyingRow {
@@ -435,6 +438,7 @@ export function collapseRaces(
       qualifyingPosition: quali?.position ?? null,
       qualifyingSession: quali?.session ?? null,
       roundHasQualifying: toBoolean(row.roundHasQualifying),
+      isPole: toBoolean(row.isPole),
       hasFastestLap: row.fastestLapRank === 1,
       roundHasFastestLapData: toBoolean(row.roundHasFastestLapData),
       positionsGained: positionsGained(
@@ -475,7 +479,6 @@ export function buildTotals(
   let podiums = 0;
   let pointsFinishes = 0;
   let poles = 0;
-  let racesWithQualifying = 0;
   let fastestLaps = 0;
   let racesWithFastestLapData = 0;
   let dnfs = 0;
@@ -488,10 +491,7 @@ export function buildTotals(
     if (race.position === 1) wins += 1;
     if (race.position !== null && race.position <= 3) podiums += 1;
     if (race.points > 0) pointsFinishes += 1;
-    if (race.qualifyingPosition !== null) {
-      racesWithQualifying += 1;
-      if (race.qualifyingPosition === 1) poles += 1;
-    }
+    if (race.isPole) poles += 1;
     if (race.roundHasFastestLapData) racesWithFastestLapData += 1;
     if (race.hasFastestLap) fastestLaps += 1;
     if (isRetirement(race)) dnfs += 1;
@@ -509,7 +509,6 @@ export function buildTotals(
     podiums,
     pointsFinishes,
     poles,
-    racesWithQualifying,
     fastestLaps,
     racesWithFastestLapData,
     dnfs,

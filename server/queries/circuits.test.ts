@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { DB_PATH } from '../config';
 import { __resetDb, getDb } from '../db';
 import { circuitSchema } from '../schemas/circuit';
-import type { CircuitPoleRow, CircuitResultRow, CircuitRoundRow } from './circuits';
+import type { CircuitResultRow, CircuitRoundRow } from './circuits';
 import {
   SQL_CIRCUIT_POLES,
   SQL_CIRCUIT_RESULTS,
@@ -12,59 +12,12 @@ import {
   buildCircuitRaces,
   buildRecords,
   circuitExists,
-  pickPole,
   readCircuit,
 } from './circuits';
 
 /* ==================================================================================
  * Pure builders — no database, so these run in CI where `data/f1.db` never exists.
  * ================================================================================== */
-
-function poleRow(overrides: Partial<CircuitPoleRow> & { sessionType: string }): CircuitPoleRow {
-  return {
-    year: 2024,
-    round: 1,
-    driverRef: 'driver',
-    code: null,
-    forename: 'A',
-    surname: 'Driver',
-    ...overrides,
-  };
-}
-
-describe('pickPole — the pole is the P1 of the highest segment the round ran', () => {
-  it('prefers Q3 over Q2 over Q1', () => {
-    const rows = [
-      poleRow({ sessionType: 'Q1', driverRef: 'sainz' }),
-      poleRow({ sessionType: 'Q2', driverRef: 'leclerc' }),
-      poleRow({ sessionType: 'Q3', driverRef: 'max_verstappen' }),
-    ];
-    expect(pickPole(rows)?.session).toBe('Q3');
-    expect(pickPole(rows)?.rows.map((row) => row.driverRef)).toEqual(['max_verstappen']);
-  });
-
-  it('falls to the single-classification formats when there is no knockout', () => {
-    expect(pickPole([poleRow({ sessionType: 'QB' })])?.session).toBe('QB');
-    expect(pickPole([poleRow({ sessionType: 'QA' })])?.session).toBe('QA');
-  });
-
-  it('is null when the round holds no qualifying classification', () => {
-    expect(pickPole([])).toBeNull();
-  });
-
-  /**
-   * A list rather than a row, because `position` is not a unique key within a session
-   * anywhere in this schema (trap 16). No shared pole has been observed; the shape is
-   * defensive about the schema rather than about a known case.
-   */
-  it('returns every P1 of the chosen segment', () => {
-    const shared = [
-      poleRow({ sessionType: 'QB', driverRef: 'a' }),
-      poleRow({ sessionType: 'QB', driverRef: 'b' }),
-    ];
-    expect(pickPole(shared)?.rows).toHaveLength(2);
-  });
-});
 
 function resultRow(
   overrides: Partial<CircuitResultRow> & { round: number; driverRef: string },
@@ -91,7 +44,6 @@ function roundRow(overrides: Partial<CircuitRoundRow> & { round: number }): Circ
     entries: 2,
     hasResults: 1,
     hasLapData: 0,
-    hasQualifying: 0,
     ...overrides,
   };
 }
@@ -110,35 +62,14 @@ describe('buildCircuitRaces — CI-2', () => {
     expect(races[0]?.winners.map((winner) => winner.points)).toEqual([5, 4]);
   });
 
-  /**
-   * The distinction the payload exists to make. An empty `poleSitters` with
-   * `hasQualifying: false` means the dataset holds no qualifying for the round — which is
-   * every race before 1994 and most of 1996–2002 — and must not read as "nobody".
-   */
-  it('reports no pole sitter and says why when the round has no qualifying', () => {
-    const races = buildCircuitRaces([roundRow({ round: 4 })], [], []);
-    expect(races[0]?.poleSitters).toEqual([]);
-    expect(races[0]?.hasQualifying).toBe(false);
-  });
-
-  it('attaches the pole from the highest segment the round ran', () => {
+  it('attaches each race’s pole, and none to a race with none', () => {
+    const fangio = { driverRef: 'fangio', code: null, forename: 'Juan', surname: 'Fangio' };
     const races = buildCircuitRaces(
-      [roundRow({ year: 2024, round: 1, hasQualifying: 1 })],
+      [roundRow({ round: 4 }), roundRow({ round: 5 })],
       [],
-      [
-        poleRow({ sessionType: 'Q1', driverRef: 'sainz' }),
-        poleRow({ sessionType: 'Q3', driverRef: 'max_verstappen' }),
-      ],
+      [{ year: roundRow({ round: 4 }).year, round: 4, ...fangio }],
     );
-    expect(races[0]?.poleSitters).toEqual([
-      {
-        driverRef: 'max_verstappen',
-        code: null,
-        forename: 'A',
-        surname: 'Driver',
-        session: 'Q3',
-      },
-    ]);
+    expect(races.map((r) => r.poleSitter)).toEqual([fangio, null]);
   });
 
   /** Trap 13: a round with no results is a race not yet run, never missing data. */
@@ -280,23 +211,12 @@ describe.skipIf(!hasDatabase)('circuit queries against the live database', () =>
     }
   });
 
-  /**
-   * The coverage hole, live. Monza has hosted a Grand Prix since 1950 and fewer than half
-   * of those races can name a pole sitter.
-   */
-  it('has no pole sitter for a pre-1994 race and says why', () => {
-    const race = (readCircuit('monza')?.races ?? []).find((row) => row.year === 1950);
-    expect(race?.hasResults).toBe(true);
-    expect(race?.hasQualifying).toBe(false);
-    expect(race?.poleSitters).toEqual([]);
-  });
-
-  it('names a pole sitter for a modern race', () => {
-    const race = (readCircuit('monza')?.races ?? []).find(
-      (row) => row.year === 2024 && row.hasQualifying,
-    );
-    expect(race?.poleSitters.length).toBeGreaterThan(0);
-    expect(race?.poleSitters[0]?.session).toBe('Q3');
+  /** Monza has hosted a Grand Prix since 1950, 44 years before qualifying is recorded. */
+  it('names the pole sitter of every race ever run at a venue', () => {
+    const run = (readCircuit('monza')?.races ?? []).filter((row) => row.hasResults);
+    expect(run.length).toBeGreaterThan(70);
+    expect(run.filter((row) => row.poleSitter === null)).toEqual([]);
+    expect(run.find((row) => row.year === 1950)?.poleSitter?.driverRef).toBe('fangio');
   });
 
   it('produces a payload that passes its own schema for a spread of venues', () => {

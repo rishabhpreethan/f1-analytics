@@ -57,8 +57,6 @@ export const driverFixture: Driver = {
     podiums: 2,
     pointsFinishes: 2,
     poles: 0,
-    // Zero, not "no poles" — the era holds no qualifying classification at all.
-    racesWithQualifying: 0,
     fastestLaps: 0,
     racesWithFastestLapData: 0,
     dnfs: 0,
@@ -107,6 +105,7 @@ export const driverFixture: Driver = {
       qualifyingPosition: null,
       qualifyingSession: null,
       roundHasQualifying: false,
+      isPole: false,
       hasFastestLap: false,
       roundHasFastestLapData: false,
       positionsGained: 5,
@@ -135,6 +134,7 @@ export const driverFixture: Driver = {
       qualifyingPosition: null,
       qualifyingSession: null,
       roundHasQualifying: false,
+      isPole: false,
       hasFastestLap: false,
       roundHasFastestLapData: false,
       positionsGained: 4,
@@ -270,19 +270,10 @@ export const circuitFixture: Circuit = {
           points: 25,
         },
       ],
-      poleSitters: [
-        {
-          driverRef: 'norris',
-          code: 'NOR',
-          forename: 'Lando',
-          surname: 'Norris',
-          session: 'Q3',
-        },
-      ],
-      hasQualifying: true,
+      poleSitter: { driverRef: 'norris', code: 'NOR', forename: 'Lando', surname: 'Norris' },
     },
     {
-      // Pre-1994: results exist, a pole sitter does not, and `hasQualifying` says which.
+      // Decades before any qualifying classification is recorded, and it still has a pole.
       year: 1950,
       round: 7,
       name: 'Italian Grand Prix',
@@ -301,8 +292,7 @@ export const circuitFixture: Circuit = {
           points: 8,
         },
       ],
-      poleSitters: [],
-      hasQualifying: false,
+      poleSitter: { driverRef: 'fangio', code: null, forename: 'Juan', surname: 'Fangio' },
     },
   ],
   topDrivers: [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POLE_COVERAGE, type RaceInput } from './dimensions';
+import { FASTEST_LAP_COVERAGE, type RaceInput } from './dimensions';
 import { type RawEvent, raceId, runEngine, standingRecords, whatIf } from './engine';
 import { type DriverSpec, race, result, won } from './fixture';
 
@@ -252,18 +252,18 @@ describe('coverage windows', () => {
   const veteranTeam: DriverSpec = { ref: 'vt', team: 'ferrari', dob: '1970-01-01' };
   const newTeam: DriverSpec = { ref: 'nt', team: 'newco', dob: '1985-01-01' };
   const engine = runEngine([
-    race('2001-06-01', [result(veteranTeam, { position: 1, pole: true })]),
-    race('2003-06-01', [result(veteranTeam, { position: 1, pole: true })]),
+    race('2001-06-01', [result(veteranTeam, { position: 1, fastestLap: true })]),
+    race('2004-06-01', [result(veteranTeam, { position: 1, fastestLap: true })]),
     race('2005-06-01', [
-      result(newTeam, { position: 1, pole: true }),
+      result(newTeam, { position: 1, fastestLap: true }),
       result(veteranTeam, { position: 2 }),
     ]),
   ]);
 
   it('ignores an achievement before its window entirely', () => {
-    expect(find(eventsAt(engine, 0), { achievement: 'pole' })).toEqual([]);
+    expect(find(eventsAt(engine, 0), { achievement: 'fastest-lap' })).toEqual([]);
     const standing = standingRecords(engine.state).find(
-      (s) => s.event.kind === 'most' && s.event.achievement === 'pole',
+      (s) => s.event.kind === 'most' && s.event.achievement === 'fastest-lap',
     );
     expect(standing?.event.value.count).toBe(1);
   });
@@ -271,16 +271,16 @@ describe('coverage windows', () => {
   it('carries the window on a claim the window truncates', () => {
     const [youngest] = find(eventsAt(engine, 2), {
       kind: 'youngest',
-      achievement: 'pole',
+      achievement: 'fastest-lap',
       scopeKind: 'all-time',
     });
-    expect(youngest?.coverage).toEqual(POLE_COVERAGE);
+    expect(youngest?.coverage).toEqual(FASTEST_LAP_COVERAGE);
   });
 
-  it('drops it where the scope began inside the window — newco’s first pole is a first outright', () => {
+  it('drops it where the scope began inside the window — newco’s first fastest lap is a first outright', () => {
     const [first] = find(eventsAt(engine, 2), {
       kind: 'first-ever',
-      achievement: 'pole',
+      achievement: 'fastest-lap',
       scopeKind: 'team',
     });
     expect(first?.coverage).toBeNull();
@@ -288,11 +288,11 @@ describe('coverage windows', () => {
 
   it('never puts it on a first-since, whose previous occurrence is inside the window', () => {
     const e = runEngine([
-      race('2003-06-01', [result(veteranTeam, { position: 1, pole: true })]),
+      race('2004-06-01', [result(veteranTeam, { position: 1, fastestLap: true })]),
       race('2006-06-01', [result(newTeam, { position: 1 })]),
-      race('2010-06-01', [result(veteranTeam, { position: 1, pole: true })]),
+      race('2010-06-01', [result(veteranTeam, { position: 1, fastestLap: true })]),
     ]);
-    const since = find(eventsAt(e, 2), { kind: 'first-since', achievement: 'pole' });
+    const since = find(eventsAt(e, 2), { kind: 'first-since', achievement: 'fastest-lap' });
     expect(since.length).toBeGreaterThan(0);
     for (const event of since) expect(event.coverage).toBeNull();
   });

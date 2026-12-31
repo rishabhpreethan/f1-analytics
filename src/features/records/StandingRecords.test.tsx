@@ -34,7 +34,8 @@ const { asOf, standing } = RECORDS_FIXTURE;
 const byId = (id: string) => standing.find((record) => record.id === id) as StandingRecord;
 const OLDEST_WIN = byId('1951-4:fagioli:win:oldest:all');
 const OLDEST_PODIUM = byId('1950-1:fagioli:podium:oldest:all');
-const OLDEST_POLE = byId('2003-1:michael_schumacher:pole:oldest:all');
+const OLDEST_FASTEST_LAP = byId('2004-1:michael_schumacher:fastest-lap:oldest:all');
+const OLDEST_POLE = byId('1950-1:farina:pole:oldest:all');
 const MOST_WINS = byId('2020-12:hamilton:win:most:all');
 
 const render = (records: readonly StandingRecord[] = standing, excluded = 0) =>
@@ -137,20 +138,19 @@ describe('a tie — everyone level is named', () => {
 
 describe('what the data can and cannot say', () => {
   it('a record from partial data carries its first year, its hatch, and never "ever"', () => {
-    const row = only(OLDEST_POLE);
-    expect(row.textContent).toContain('since 2003');
-    expect(row.textContent).toContain('Qualifying records are complete from 2003.');
+    const row = only(OLDEST_FASTEST_LAP);
+    expect(row.textContent).toContain('since 2004');
+    expect(row.textContent).toContain('Fastest-lap records are complete from 2004.');
     expect(row.textContent).not.toMatch(/\bever\b/);
     expect(row.querySelector('.reign-unrecorded')).not.toBeNull();
   });
 
-  /* The archive's pole is the fastest qualifier. Schumacher was that at Monaco in 2012 and started
-   * sixth; Webber is the official polesitter. The row has to say which one it counts. */
-  it('says what a pole counts, on every pole record and on no other', () => {
-    render();
-    const noted = rows().filter((row) => /before any grid penalty/.test(row.textContent ?? ''));
-    expect(noted).toHaveLength(3);
-    for (const row of noted) expect(row.textContent).toMatch(/pole position/);
+  it('claims a pole record over the whole archive, with no window and no caveat', () => {
+    const row = only(OLDEST_POLE);
+    expect(row.textContent).toContain('The oldest driver ever to take pole position');
+    expect(row.textContent).toContain('held since 1950');
+    expect(row.textContent).not.toMatch(/complete from|grid penalty/);
+    expect(row.querySelector('.reign-unrecorded')).toBeNull();
   });
 
   it('sizes the drivers no age record can include, and says nothing when there are none', () => {

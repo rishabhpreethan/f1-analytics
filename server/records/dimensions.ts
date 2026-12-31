@@ -32,7 +32,7 @@ export interface DriverResult {
   started: boolean;
   /** `fastest_lap_rank = 1` on any of the driver's rows that race (the profile's rule). */
   fastestLap: boolean;
-  /** Overall qualifying P1, highest segment reached (`pickQualifying`, the profile's rule). */
+  /** Credited with the pole (`v_pole`, which the profile reads too). Can be true of a non-starter. */
   pole: boolean;
 }
 
@@ -50,24 +50,13 @@ export interface AchievementDef {
 }
 
 /**
- * The measured windows (DATABASE.md traps 23 and 24, re-counted for F8 on 2026-10-01):
+ * The one measured window (DATABASE.md trap 24, re-counted for F8 on 2026-10-01). **Fastest lap,
+ * 2004:** 1958 11/11 and 1959 9/9, **zero 1960–2003**, complete from 2004 bar one race in 2021. The
+ * 1958–59 island is excluded rather than kept: a record cell spanning a 44-year hole would make 2004
+ * "the first British fastest lap since 1959".
  *
- * - **Pole, 2003.** Rounds holding any qualifying classification against rounds with a
- *   race: 0 before 1994, 1994 15/16, 1995 17/17, then **1996 7/16 · 1997 10/17 · 1998
- *   7/16 · 1999 3/16 · 2000 4/17 · 2001 1/17 · 2002 2/17**, then complete from 2003. A
- *   window opening in 1994 would let a missing 1999 pole hold — or fail to hold — a record
- *   nobody can see, so the window opens where the data stops having holes.
- * - **Fastest lap, 2004.** 1958 11/11 and 1959 9/9, **zero 1960–2003**, complete from
- *   2004 bar one race in 2021. The 1958–59 island is excluded rather than kept: a record
- *   cell spanning a 44-year hole would make 2004 "the first British fastest lap since 1959".
- *
- * `grid = 1` is **not** used for pole at any date (trap 23): it is the post-penalty slot,
- * and 9 races carry more than one `grid = 1` row.
+ * Poles had one, from 2003, while a pole meant the fastest qualifier. `v_pole` is complete from 1950.
  */
-export const POLE_COVERAGE = {
-  since: 2003,
-  note: 'qualifying records are complete from 2003',
-} as const;
 export const FASTEST_LAP_COVERAGE = {
   since: 2004,
   note: 'fastest-lap records are complete from 2004',
@@ -83,7 +72,7 @@ export const FASTEST_LAP_COVERAGE = {
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'win', test: (r) => r.isClassified && r.position === 1, coverage: null },
   { id: 'podium', test: (r) => r.isClassified && r.position <= 3, coverage: null },
-  { id: 'pole', test: (r) => r.pole, coverage: POLE_COVERAGE },
+  { id: 'pole', test: (r) => r.pole, coverage: null },
   { id: 'fastest-lap', test: (r) => r.fastestLap, coverage: FASTEST_LAP_COVERAGE },
   { id: 'start', test: (r) => r.started, coverage: null },
 ];

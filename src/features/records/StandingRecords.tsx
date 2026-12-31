@@ -15,7 +15,6 @@ import {
   heldSince,
   heldYears,
   holderOrder,
-  measureNote,
   noteSentence,
   rankStanding,
   standingLead,
@@ -76,7 +75,6 @@ function StandingRow({ record, asOf }: { record: StandingRecord; asOf: RecordRac
   const { figure, unit } = formatReign(heldYears(record, asOf));
   const previous = displacedLine(record);
   const order = holderOrder(record);
-  const measure = measureNote(record);
 
   return (
     <li className="reign-row">
@@ -92,7 +90,6 @@ function StandingRow({ record, asOf }: { record: StandingRecord; asOf: RecordRac
         {record.coverage !== null && (
           <p className="reign-window">{noteSentence(record.coverage.note)}</p>
         )}
-        {measure !== null && <p className="reign-row-meta">{measure}</p>}
       </div>
 
       <div
