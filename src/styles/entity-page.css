@@ -365,14 +365,26 @@
     color: var(--ink-tertiary);
   }
 
+  /*
+   * The strip scrolls **inside its own container** rather than shrinking its cell below the 8px
+   * floor — §5.3's rule for a wide table, applied to a wide strip. The cells and the years share
+   * this one scroller: with one each, a scrolled strip kept its old years. The padding is room for
+   * the track's focus ring, which a scroller would clip; the margin gives it back.
+   */
+  .ribbon-scroll {
+    display: grid;
+    gap: calc(var(--spacing) * 2);
+    margin: calc(var(--spacing) * -1);
+    padding: calc(var(--spacing) * 1);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
   .ribbon-track,
   .ribbon-years {
     display: flex;
     gap: var(--size-ribbon-gap-sm);
-    /* The strip scrolls **inside its own container** rather than shrinking its cell below the 8px
-     * floor — §5.3's rule for a wide table, applied to a wide strip. */
-    overflow-x: auto;
-    scrollbar-width: thin;
+    width: max-content;
   }
 
   @media (min-width: 48rem) {
@@ -482,21 +494,20 @@
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
     font-variant-numeric: tabular-nums;
-    /* The label row must not scroll independently of the strip, or the two stop agreeing about
-     * which cell a year belongs to. It scrolls with it, which is why it carries the same gap and
-     * the same cell width. */
-    overflow-x: hidden;
   }
 
   .ribbon-year {
     flex: none;
     width: var(--size-ribbon-cell-sm);
-    /* A four-digit mono year is far wider than a cell, so it is allowed to overhang its own box
-     * and is centred on the cell it belongs to. Only every fifth one is rendered (§7.9.1), so
-     * nothing collides. */
-    overflow: visible;
-    text-align: center;
+    /* A year is far wider than a cell, so it starts at its cell's left edge and runs on over the
+     * next ones. `ribbonLabels` leaves it the room. */
     white-space: nowrap;
+  }
+
+  /* The last one ends at its cell's right edge instead, or it would be cut off by the scroller. */
+  .ribbon-year:last-child:not(:first-child) {
+    display: flex;
+    justify-content: flex-end;
   }
 
   @media (min-width: 48rem) {

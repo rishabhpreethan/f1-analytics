@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { useRibbonMount } from '@/lib/motion/chart';
-import { buildRibbon, ribbonLabelYears, type RibbonSeason } from './ribbon';
+import { buildRibbon, ribbonLabels, type RibbonSeason } from './ribbon';
 
 /**
  * **`CareerRibbon`** — `DESIGN_SYSTEM.md` §7.9, and the signature element of the three entity
@@ -55,7 +55,7 @@ export function CareerRibbon({
   pending = false,
 }: CareerRibbonProps) {
   const cells = buildRibbon(seasons);
-  const labelled = ribbonLabelYears(cells);
+  const labels = ribbonLabels(cells);
   const [cursor, setCursor] = useState<number | null>(null);
 
   /*
@@ -136,43 +136,46 @@ export function CareerRibbon({
         )}
       </p>
 
-      <div
-        ref={scope}
-        className="ribbon-track"
-        role="application"
-        tabIndex={0}
-        aria-label={ariaLabel}
-        onKeyDown={onKeyDown}
-        onBlur={() => {
-          setCursor(null);
-        }}
-        onPointerLeave={() => {
-          setCursor(null);
-        }}
-      >
-        {cells.map((cell, index) => (
-          <span
-            key={cell.year}
-            className="ribbon-cell"
-            data-kind={cell.kind}
-            data-champion={cell.champion ? 'true' : 'false'}
-            data-active={cursor === index ? 'true' : 'false'}
-            style={{ '--ribbon-fill': String(cell.fill) } as CSSProperties}
-            onPointerEnter={() => {
-              setCursor(index);
-            }}
-          >
-            <span className="ribbon-fill" data-motion="ribbon-cell" />
-          </span>
-        ))}
-      </div>
+      {/* One scroller for the cells and their years, so a year stays under its own cell. */}
+      <div className="ribbon-scroll">
+        <div
+          ref={scope}
+          className="ribbon-track"
+          role="application"
+          tabIndex={0}
+          aria-label={ariaLabel}
+          onKeyDown={onKeyDown}
+          onBlur={() => {
+            setCursor(null);
+          }}
+          onPointerLeave={() => {
+            setCursor(null);
+          }}
+        >
+          {cells.map((cell, index) => (
+            <span
+              key={cell.year}
+              className="ribbon-cell"
+              data-kind={cell.kind}
+              data-champion={cell.champion ? 'true' : 'false'}
+              data-active={cursor === index ? 'true' : 'false'}
+              style={{ '--ribbon-fill': String(cell.fill) } as CSSProperties}
+              onPointerEnter={() => {
+                setCursor(index);
+              }}
+            >
+              <span className="ribbon-fill" data-motion="ribbon-cell" />
+            </span>
+          ))}
+        </div>
 
-      <div className="ribbon-years" aria-hidden="true">
-        {cells.map((cell) => (
-          <span className="ribbon-year" key={cell.year}>
-            {labelled.has(cell.year) ? cell.year : ''}
-          </span>
-        ))}
+        <div className="ribbon-years" aria-hidden="true">
+          {cells.map((cell) => (
+            <span className="ribbon-year" key={cell.year}>
+              {labels.get(cell.year)}
+            </span>
+          ))}
+        </div>
       </div>
 
       {/* The keyboard reader's channel. §6.5.1's `aria-live` convention, same words as the visible

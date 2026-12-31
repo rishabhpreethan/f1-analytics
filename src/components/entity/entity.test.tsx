@@ -19,11 +19,12 @@ vi.hoisted(() => {
   });
 });
 
+import ENTITY_CSS from '@/styles/entity-page.css?raw';
 import { CareerRibbon } from './CareerRibbon';
 import { CircuitLocator } from './CircuitLocator';
 import { EntityPortrait } from './EntityPortrait';
 import { monogram, toDms } from './format';
-import { RIBBON_FILL_FLOOR, buildRibbon, positionFill, ribbonLabelYears } from './ribbon';
+import { RIBBON_FILL_FLOOR, buildRibbon, positionFill, ribbonLabels } from './ribbon';
 import type { RibbonSeason } from './ribbon';
 
 /**
@@ -145,27 +146,63 @@ describe('buildRibbon — a career is a span, not a list of seasons', () => {
   });
 });
 
-describe('ribbonLabelYears — both ends always, then every fifth', () => {
-  it('labels the first and last year of any career', () => {
-    const labels = ribbonLabelYears(buildRibbon(CAREER));
-    expect(labels.has(2007)).toBe(true);
-    expect(labels.has(2013)).toBe(true);
+describe('ribbonLabels — both ends always, then every fifth, and never two that touch', () => {
+  const span = (first: number, last: number) =>
+    [
+      ...ribbonLabels(
+        buildRibbon([
+          { year: first, position: 1 },
+          { year: last, position: 1 },
+        ]),
+      ),
+    ].map(([year, text]) => `${String(year)}:${text}`);
+
+  it('labels the first and last year of a career', () => {
+    expect(span(2007, 2016)).toEqual(['2007:2007', '2010:2010', '2016:2016']);
   });
 
-  it('never places a stride label adjacent to an endpoint label', () => {
-    // 2010 is a multiple of five and two years from 2012's end; 2025 beside 2026 is the collision.
-    const labels = ribbonLabelYears(
-      buildRibbon([
-        { year: 2007, position: 1 },
-        { year: 2026, position: 1 },
-      ]),
-    );
-    expect(labels.has(2025)).toBe(false);
-    expect(labels.has(2010)).toBe(true);
+  it('leaves out a fifth year too close to an end', () => {
+    // 2010 is two years from the start: 20px on a phone, for a label of 26px.
+    expect(span(2008, 2026)).toEqual(['2008:2008', '2015:2015', '2020:2020', '2026:2026']);
+    // The last label ends at its cell instead of starting there, so 2020 runs into 2024.
+    expect(span(2008, 2024)).toEqual(['2008:2008', '2015:2015', '2024:2024']);
   });
 
-  it('labels a single-season career exactly once', () => {
-    expect(ribbonLabelYears(buildRibbon([{ year: 1961, position: 3 }])).size).toBe(1);
+  it('writes a career of two to five seasons as one label, on its first cell', () => {
+    expect(span(2025, 2026)).toEqual(['2025:2025–26']);
+    expect(span(2022, 2026)).toEqual(['2022:2022–26']);
+    expect(span(2021, 2026)).toEqual(['2021:2021', '2026:2026']);
+    expect(span(1999, 2000)).toEqual(['1999:1999–2000']);
+  });
+
+  it('labels a single season once', () => {
+    expect(span(1961, 1961)).toEqual(['1961:1961']);
+  });
+
+  it('never prints one label over another, for every career from 1950 to 2030, at both widths', () => {
+    const LABEL = 26; // measured in Chrome: four digits of the mono face at --text-2xs
+    const touching: string[] = [];
+    for (const { cell, gap } of [
+      { cell: 8, gap: 2 },
+      { cell: 14, gap: 3 },
+    ]) {
+      for (let first = 1950; first <= 2030; first += 1) {
+        for (let last = first; last <= 2030; last += 1) {
+          const years = span(first, last).map((label) => Number(label.slice(0, 4)));
+          const starts = years.map((year) => {
+            const left = (year - first) * (cell + gap);
+            return year === last && last !== first ? left + cell - LABEL : left;
+          });
+          starts.forEach((start, i) => {
+            const previous = starts[i - 1];
+            if (previous !== undefined && start < previous + LABEL + 4) {
+              touching.push(`${String(first)}–${String(last)} at ${String(cell)}px`);
+            }
+          });
+        }
+      }
+    }
+    expect(touching).toEqual([]);
   });
 });
 
@@ -181,6 +218,24 @@ describe('CareerRibbon — the rendered strip', () => {
     const cells = [...container.querySelectorAll('.ribbon-cell')];
     expect(cells).toHaveLength(7);
     expect(cells[1]?.getAttribute('style')).toContain('--ribbon-fill: 1');
+  });
+
+  /* The years sat in a row of their own that did not scroll, so Ferrari's strip moved to the 2020s
+   * on a phone and went on saying 1950. One scroller for both, and neither scrolls by itself. */
+  it('scrolls the years with the cells they name', () => {
+    const { container } = render(
+      <CareerRibbon seasons={CAREER} ariaLabel="Career" measureLabel="Championship position" />,
+    );
+    const scroller = container.querySelector('.ribbon-scroll');
+    expect(scroller?.querySelector('.ribbon-track')).not.toBeNull();
+    expect(scroller?.querySelector('.ribbon-years')).not.toBeNull();
+
+    const rules = [...ENTITY_CSS.matchAll(/([^{}]*)\{([^{}]*)\}/g)];
+    const scrolls = rules
+      .filter(([, , body]) => /overflow(-x)?:\s*(auto|scroll|hidden)/.test(body ?? ''))
+      .map(([, selector]) => (selector ?? '').replace(/\/\*[\s\S]*?\*\//g, '').trim())
+      .filter((selector) => selector.includes('.ribbon'));
+    expect(scrolls).toEqual(['.ribbon-scroll']);
   });
 
   it('is one tab stop, not one per season', () => {

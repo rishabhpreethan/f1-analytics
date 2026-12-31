@@ -4774,8 +4774,8 @@ state, because the hole in a career is part of the career.
 | Title season | the cell is **fully filled** and carries a 2px `--accent-mark` cap rule at its head. A championship is the one thing on the strip that must be findable without counting |
 | Absent season | track only, no fill, plus a 1px `--border-subtle` baseline tick — visibly a cell that exists and holds nothing |
 | Unranked season | the entity raced and finished with no championship position (1950 has 59 of them). A **2px `--ink-tertiary` foot rule**, never a zero-height fill: absent and zero are different (§1.0) |
-| Year label | every 5th cell and both ends, `--text-2xs` `--font-mono` `--ink-tertiary`, below the strip. Never every cell — a 40-season career would collide at 14px |
-| Overflow | the strip scrolls **inside its own container** above 76 cells (`--size-ribbon-max`), which is the widest 1440px can hold; it never shrinks the cell below 8px |
+| Year label | both ends, and every 5th cell between them that leaves room (`ribbonLabels`): three cells from the first and five from the last. **A career of five seasons or fewer has one label**, `2025–26`. `--text-2xs` `--font-mono` `--ink-tertiary`, below the strip. A label starts at its cell's left edge; the last ends at its cell's right edge, so it is never cut off |
+| Overflow | the strip **and its years scroll together** in `.ribbon-scroll`, above 76 cells (`--size-ribbon-max`), which is the widest 1440px can hold; it never shrinks the cell below 8px |
 
 #### 7.9.2 The fill is a rank, and inverting it is the whole point
 
@@ -5973,3 +5973,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-30 | **Poles match Formula 1, from 1950.** §6.6.2.2: a pole is a plain figure on every driver page, no longer a dash or a partial count; the denominator rule now governs fastest laps alone. §6.6.7.3–4: the note *a pole here counts the fastest driver* is gone, because it no longer does. The circuit page names a pole sitter for every race run, and shows a dash for one that has not been. No token or motion change | main session |
 | 2026-12-31 | **A record several drivers reached together names all of them.** §6.6.7.1: the holder line is a list of links. The counts quoted from Spa 2026 move from 23 to 19 fallen records: the four that went were false (*Hamilton level with Alonso on 20 starts* at a race Alonso also started). No token or motion change | main session |
 | 2026-12-31 | **Retirements match Formula 1.** §6.6.2.2: the figure adds sprint retirements to race ones and a note splits it (*Retirements include 5 from sprints, as Formula 1 counts them. The other 92 are from Grands Prix.*). `/compare` still speaks of races only, and says so. No token or motion change | main session |
+| 2026-12-31 | **The career strip's years are readable.** §7.9.1: labels never touch, at either cell size, for any career; a short one gets a single range. The years scrolled separately from the cells, so a scrolled strip named the wrong seasons: one scroller now holds both. Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No token or motion change | main session |
