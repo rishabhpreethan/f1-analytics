@@ -215,9 +215,10 @@ export function recordClaim(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): s
     case 'first-since': {
       if (event.displaced !== null) {
         const { holder, since } = event.displaced;
-        /* The last to do it can be the driver themselves: *the first Thai driver … since Alexander
-         * Albon* is true of Albon and absurd. The year is the fact that is left. */
-        const by = holder.ref === event.holder.ref ? '' : `${holder.name} in `;
+        /* The last to do it can be one of the drivers doing it now: *the first Thai driver … since
+         * Alexander Albon* is true of Albon and absurd. The year is the fact that is left. */
+        const again = holdersOf(event).some((driver) => driver.ref === holder.ref);
+        const by = again ? '' : `${holder.name} in `;
         return `the first ${subject} ${verb} since ${by}${String(yearOf(since))}`;
       }
       if (event.gapYears !== undefined && asOf !== undefined) {
@@ -244,9 +245,14 @@ function mostNoun(event: RecordEvent): string {
   return `${noun}${place}`;
 }
 
+/** Everybody who set it, the best finisher first. One driver, unless several did it together. */
+export function holdersOf(event: RecordEvent): Ref[] {
+  return [event.holder, ...event.sharedWith];
+}
+
 /** The full sentence, for an accessible name or a share string. */
 export function recordSentence(event: RecordEvent, asOf?: Pick<RaceRef, 'year'>): string {
-  return `${event.holder.name} — ${recordClaim(event, asOf)}.`;
+  return `${listNames(holdersOf(event))} — ${recordClaim(event, asOf)}.`;
 }
 
 /**

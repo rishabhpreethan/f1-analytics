@@ -85,7 +85,7 @@ describe('the masthead — a dateline, not a title card', () => {
   it('leads with the news — the engine’s distinct count, not the length of the list', () => {
     render(RECORDS_FIXTURE);
     expect(
-      screen.getByText('23 records fell at Spa. The oldest of them had stood for 73 years.'),
+      screen.getByText('19 records fell at Spa. The oldest of them had stood for 73 years.'),
     ).toBeTruthy();
   });
 });
@@ -199,7 +199,7 @@ describe('the list — every other record, on the same axis', () => {
 
   it('says what the significance threshold left out', () => {
     render(RECORDS_FIXTURE);
-    expect(screen.getByText(/17 smaller records from the same race are not shown\./)).toBeTruthy();
+    expect(screen.getByText(/13 smaller records from the same race are not shown\./)).toBeTruthy();
   });
 
   it('states a no-birth-date exclusion when there is one and an age record is shown (rule 3)', () => {
@@ -226,6 +226,40 @@ describe('the list — every other record, on the same axis', () => {
     expect(within(within(news()).getByRole('list')).getAllByRole('listitem')).toHaveLength(6);
     await userEvent.click(screen.getByRole('button', { name: 'Show all 13 records from Spa' }));
     expect(within(within(news()).getByRole('list')).getAllByRole('listitem')).toHaveLength(12);
+  });
+});
+
+describe('a record several drivers reached together', () => {
+  const together = (index: number): RecordsPayload => ({
+    ...RECORDS_FIXTURE,
+    latest: LATEST_FIXTURE.map((event, i) =>
+      i === index
+        ? {
+            ...event,
+            sharedWith: [
+              { ref: 'alonso', name: 'Fernando Alonso' },
+              { ref: 'ocon', name: 'Esteban Ocon' },
+            ],
+          }
+        : event,
+    ),
+  });
+
+  it.each([
+    ['the hero', 0, '.reign-hero-holder'],
+    ['a row', 1, '.reign-row-meta'],
+  ])('%s names and links every one of them', (_, index, selector) => {
+    render(together(index));
+    const line = news().querySelector<HTMLElement>(selector);
+    if (line === null) throw new Error(`no ${selector}`);
+    const holder = LATEST_FIXTURE[index]?.holder.name ?? '';
+    expect(line.textContent).toMatch(new RegExp(`^${holder}, Fernando Alonso and Esteban Ocon`));
+    expect(within(line).getByRole('link', { name: 'Fernando Alonso' }).getAttribute('href')).toBe(
+      '/drivers/alonso',
+    );
+    expect(within(line).getByRole('link', { name: 'Esteban Ocon' }).getAttribute('href')).toBe(
+      '/drivers/ocon',
+    );
   });
 });
 

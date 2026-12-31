@@ -71,6 +71,51 @@ describe('fold', () => {
   });
 });
 
+describe('fold, when drivers share a record', () => {
+  const fr = (ref: string): DriverSpec => ({ ref, dob: '1980-01-01', nationality: 'French' });
+  const gb = (ref: string): DriverSpec => ({ ref, dob: '1980-01-01', nationality: 'British' });
+  const shared = (events: ReturnType<typeof fold>, achievement: string) =>
+    events
+      .filter((e) => e.achievement === achievement && e.scopeKind === 'nationality')
+      .map((e) => [e.kind, e.holder.ref, e.sharedWith.map((d) => d.ref)]);
+
+  it('keeps a shared podium out of one driver’s win, so the other is still named', () => {
+    // Forty races without a French driver on the podium, then a one-two.
+    const drought = Array.from({ length: 40 }, (_, i) =>
+      race(`${String(1960 + i)}-06-01`, [
+        result(gb('g1'), { position: 1 }),
+        result(fr('back'), { position: 9 }),
+      ]),
+    );
+    const engine = runEngine([
+      ...drought,
+      race('2000-06-01', [result(fr('one'), { position: 1 }), result(fr('two'), { position: 2 })]),
+    ]);
+    const folded = fold(lastRaceEvents(engine));
+    expect(shared(folded, 'win')).toEqual([['first-ever', 'one', []]]);
+    expect(shared(folded, 'podium')).toEqual([['first-ever', 'one', ['two']]]);
+  });
+
+  it('still folds what one of the sharers did in a narrower scope', () => {
+    // French and British drivers take the most podiums together; each also takes the most by
+    // their own nationality at the circuit, which the wider record already says.
+    const engine = runEngine([
+      ...Array.from({ length: 3 }, (_, i) =>
+        won(`${String(1990 + i)}-06-01`, fr('f0'), [gb('g0')], 'spa'),
+      ),
+      ...Array.from({ length: 4 }, (_, i) =>
+        won(`${String(2000 + i)}-06-01`, gb('g1'), [fr('f1')], 'spa'),
+      ),
+    ]);
+    const most = fold(lastRaceEvents(engine)).filter(
+      (e) => e.kind === 'most' && e.achievement === 'podium',
+    );
+    expect(most.map((e) => [e.scopeKind, e.holder.ref, e.sharedWith.map((d) => d.ref)])).toEqual([
+      ['all-time', 'g1', ['f1']],
+    ]);
+  });
+});
+
 describe('fold keeps a different, bigger record visible', () => {
   it('does not bury a more significant podium record under a weaker win record', () => {
     // An ancient youngest-podium mark (1960) and a fresh youngest-win mark (2019): the

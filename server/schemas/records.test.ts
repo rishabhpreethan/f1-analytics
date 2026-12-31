@@ -11,6 +11,7 @@ const event = {
   scope: { kind: 'nationality-circuit', nationality: 'Italian', countryCode: 'ITA', circuit },
   race: { year: 2026, round: 10, name: 'Belgian Grand Prix', date: '2026-07-19', circuit },
   holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+  sharedWith: [],
   team: { ref: 'mercedes', name: 'Mercedes' },
   value: {},
   displaced: {

@@ -11,6 +11,7 @@ import {
   formatAge,
   formatReign,
   fractionalYear,
+  holdersOf,
   latestLead,
   noteSentence,
   ordinal,
@@ -226,7 +227,7 @@ describe('rule 3 — state what is excluded', () => {
 
   it('says what the significance threshold left out, with both numbers', () => {
     expect(cutNote(COUNTS)).toBe(
-      'These are the 6 that clear the engine’s significance threshold. 17 smaller records from the same race are not shown.',
+      'These are the 6 that clear the engine’s significance threshold. 13 smaller records from the same race are not shown.',
     );
     expect(cutNote({ distinct: 6, shown: 6 })).toBeNull();
   });
@@ -341,7 +342,7 @@ describe('the axis', () => {
 describe('the lead', () => {
   it('counts what the engine says fell — distinct, not the shown list — and the oldest reign', () => {
     expect(latestLead(LATEST_FIXTURE, AS_OF, COUNTS)).toBe(
-      '23 records fell at Spa. The oldest of them had stood for 73 years.',
+      '19 records fell at Spa. The oldest of them had stood for 73 years.',
     );
   });
 
@@ -376,5 +377,36 @@ describe('still standing', () => {
       '22nd',
       '112th',
     ]);
+  });
+});
+
+describe('a record two drivers reached together', () => {
+  const hamilton = { ref: 'hamilton', name: 'Lewis Hamilton' };
+  const alonso = { ref: 'alonso', name: 'Fernando Alonso' };
+  const bottas = { ref: 'bottas', name: 'Valtteri Bottas' };
+  const starts = (overrides: Partial<RecordEvent>) =>
+    event({ kind: 'most', achievement: 'start', value: { count: 18 }, ...overrides });
+
+  it('names everybody, the holder first', () => {
+    expect(holdersOf(starts({ holder: hamilton, sharedWith: [alonso] }))).toEqual([
+      hamilton,
+      alonso,
+    ]);
+    expect(recordSentence(starts({ holder: hamilton, sharedWith: [alonso] }))).toMatch(
+      /^Lewis Hamilton and Fernando Alonso — the most starts/,
+    );
+    expect(recordSentence(starts({ holder: hamilton, sharedWith: [alonso, bottas] }))).toMatch(
+      /^Lewis Hamilton, Fernando Alonso and Valtteri Bottas — /,
+    );
+  });
+
+  it('does not say "since Alonso" when Alonso is one of them', () => {
+    const since = event({
+      kind: 'first-since',
+      holder: hamilton,
+      sharedWith: [alonso],
+      displaced: { holder: alonso, value: {}, since: '2012-06-24', stoodYears: 8 },
+    });
+    expect(recordClaim(since)).toMatch(/ since 2012$/);
   });
 });
