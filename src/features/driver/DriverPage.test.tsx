@@ -576,6 +576,11 @@ describe('the deeper panels — DR-6 to DR-9', () => {
     expect(region('Retirements, and why').textContent).toContain('Since 2023 it gives almost none');
   });
 
+  it('does not claim the driver never started while it loads', () => {
+    renderPage({ driver: null, pending: true });
+    expect(region('Retirements, and why').textContent).not.toContain('No starts');
+  });
+
   it('names the season its pace is for, and how many races are missing', async () => {
     const onYear = vi.fn();
     renderPage({ pace: { ...PACE, onYear } });

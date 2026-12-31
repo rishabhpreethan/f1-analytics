@@ -23,8 +23,16 @@ vi.hoisted(() => {
 });
 
 import type { Team, TeamSeason, TeamSeasonDriver } from '@schemas/team';
+import SEASON_CSS from '@/styles/season.css?raw';
 import { TeamPage } from './TeamPage';
-import { mergeYears, teamLineupRows, teamRibbon, teamSplitRows } from './presenters';
+import {
+  mergeYears,
+  pitCrewBars,
+  seasonLine,
+  teamLineupRows,
+  teamRibbon,
+  teamSplitRows,
+} from './presenters';
 
 /**
  * **The team page.** jsdom decides the seams, the copy and the arithmetic; it decides nothing about
@@ -69,6 +77,10 @@ function season(over: Partial<TeamSeason>): TeamSeason {
     isSeasonComplete: true,
     isChampion: true,
     driverRacePointsTotal: 56,
+    starts: 16,
+    dnfCauses: { mechanical: 3, accident: 1, driver: 0, unrecorded: 0 },
+    averageGrid: 3.5,
+    pitStops: null,
     drivers: [driver({}), driver({ driverRef: 'von_trips', surname: 'von Trips', racePoints: 22 })],
     ...over,
   };
@@ -89,6 +101,8 @@ const TEAM: Team = {
     wins: 12,
     podiums: 40,
     driversUsed: 14,
+    starts: 130,
+    dnfCauses: { mechanical: 40, accident: 12, driver: 0, unrecorded: 0 },
     championships: 1,
   },
   seasons: [
@@ -114,7 +128,14 @@ function renderPage(over: Partial<Parameters<typeof TeamPage>[0]> = {}) {
     >
       <CreditsProvider>
         <MemoryRouter>
-          <TeamPage team={TEAM} pending={false} error={null} onRetry={() => undefined} {...over} />
+          <TeamPage
+            team={TEAM}
+            pending={false}
+            error={null}
+            onRetry={() => undefined}
+            pitStopNotice={null}
+            {...over}
+          />
         </MemoryRouter>
       </CreditsProvider>
     </QueryClientProvider>,
@@ -394,5 +415,65 @@ describe('the loading render is silent', () => {
 
   it('raises none with the team resolved either', () => {
     expect(consoleErrorsDuring(() => renderPage())).toEqual([]);
+  });
+});
+
+describe('the deeper panels — CN-5, CN-6, CN-7', () => {
+  const crew = { secondsGained: 0.48, stops: 65, rank: 1, teams: 10 };
+  const region = (name: string) => screen.getByRole('region', { name });
+
+  it('leaves a gap for a season the team sat out', () => {
+    const line = seasonLine(
+      { ...TEAM, seasons: [season({ year: 1957 }), season({ year: 1959, averageGrid: 8 })] },
+      (row) => row.averageGrid,
+    );
+    expect(line.points).toEqual([
+      { x: 1957, y: 3.5 },
+      { x: 1958, y: null },
+      { x: 1959, y: 8 },
+    ]);
+  });
+
+  it('names each pit crew season with its rank, and skips seasons without one', () => {
+    const bars = pitCrewBars({
+      ...TEAM,
+      seasons: [
+        season({ year: 2010 }),
+        season({ year: 2019, pitStops: crew }),
+        season({ year: 2020, pitStops: { ...crew, secondsGained: -0.2, rank: 12, teams: 12 } }),
+      ],
+    });
+    expect(bars.map((bar) => [bar.label, bar.value])).toEqual([
+      ['2019 · 1st of 10', 0.48],
+      ['2020 · 12th of 12', -0.2],
+    ]);
+  });
+
+  it('gives the retirement rate over the whole history, with the causes above it', () => {
+    renderPage();
+    const panel = region('Retirements, and why');
+    expect(panel.textContent).toContain('52 of 130 starts · 40%');
+    expect(panel.textContent).toContain('Car trouble40');
+  });
+
+  it('explains a team that left before pit stops were timed', () => {
+    renderPage({ pitStopNotice: 'Pit stops aren’t available for 1961.' });
+    expect(region('Pit stops').textContent).toContain('Pit stops aren’t available for 1961.');
+  });
+
+  it('does not claim the team never started while it loads', () => {
+    renderPage({ team: null, pending: true });
+    expect(region('Retirements, and why').textContent).not.toContain('No starts');
+  });
+
+  it('does not repeat the team’s name beside its own line', () => {
+    const { container } = renderPage();
+    expect(container.querySelectorAll('.chart-direct-label')).toHaveLength(0);
+  });
+
+  /* Seen in Chrome on Simtek: a hidden "Not classified" was placed against the page, not the table,
+   * and the whole page scrolled sideways to 901px on a 390px screen. */
+  it('keeps the season table’s hidden labels inside its own scroll area', () => {
+    expect(/\.standings-scroll \{([^}]*)\}/.exec(SEASON_CSS)?.[1]).toMatch(/position: relative;/);
   });
 });

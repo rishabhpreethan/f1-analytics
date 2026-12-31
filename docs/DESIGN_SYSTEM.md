@@ -2429,7 +2429,8 @@ being wrong — it is three pages that look like three products. They share a ma
 strip, a stat-tile grid, a season table and a chart language, and every difference between them
 below is a difference the *data* forces.
 
-**DR-6…DR-9 were added on 2026-12-31** (§6.6.2.4a). CN-5…CN-7 and CI-4…CI-6 are still deferred.
+**DR-6…DR-9 and CN-5…CN-7 were added on 2026-12-31** (§6.6.2.4a, §6.6.2.4b). CI-4…CI-6 are still
+deferred.
 
 ##### 6.6.2.0 The one thing that makes these pages not a dashboard
 
@@ -2604,6 +2605,19 @@ In page order, between DR-4/5 and the season table. All four reuse forms the pro
 | **Teams** (DR-6) | a table, the most recent team first | one row per team, with every spell: `2003–2006, 2008–2009` |
 
 On a phone both tables drop Podiums and Best, and names wrap, so the average finish stays on screen.
+
+##### 6.6.2.4b CN-5 … CN-7 — the team page's three deeper panels _(added 2026-12-31)_
+
+In page order, between the honours and CN-4.
+
+| Panel | Form | Rules |
+|---|---|---|
+| **Where the cars started** (CN-7) | a line by season, P1 at the top | the place on the grid after penalties, over every car. Pit-lane starts are left out |
+| **Retirements, and why** (CN-5) | the driver page's cause tiles, then a **line** by season | a line, not the driver page's bars: Ferrari has 77 seasons. All retirements, not only mechanical ones, because the cause is missing from 2023 |
+| **Pit stops** (CN-6) | a diverging bar by season, labelled with its rank: `2019 · 1st of 10` | seconds gained on the typical stop **of the same race**, never a raw time: pit lanes differ in length. A team gone before 2011 gets the coverage sentence |
+
+A season the team sat out is a gap in the line. The line carries no name: the page is about one team
+(`directLabels={false}`).
 
 ##### 6.6.2.5 CN-4 — the intra-team points split, and why it needs a new form
 
@@ -5986,3 +6000,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-31 | **Retirements match Formula 1.** §6.6.2.2: the figure adds sprint retirements to race ones and a note splits it (*Retirements include 5 from sprints, as Formula 1 counts them. The other 92 are from Grands Prix.*). `/compare` still speaks of races only, and says so. No token or motion change | main session |
 | 2026-12-31 | **The career strip's years are readable.** §7.9.1: labels never touch, at either cell size, for any career; a short one gets a single range. The years scrolled separately from the cells, so a scrolled strip named the wrong seasons: one scroller now holds both. Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No token or motion change | main session |
 | 2026-12-31 | **Four deeper panels on the driver page.** §6.6.2.4a. Also two fixes found on the way: *Qualifying → finish* counted retirements as places lost, and the season rail's hidden radios widened the page, on `/compare` as well (1245px on a 390px screen). Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No new token or motion | main session |
+| 2026-12-31 | **Three deeper panels on the team page.** §6.6.2.4b. Three faults found on the way and fixed for every page: G-28's mask finished too far left and **hid the end of every line chart** (the 2025 title fight stopped at round 22 of 24); a line over two seasons labelled 1994.1, 1994.2; a table's hidden labels made the page scroll sideways. Looked at in Chrome at 390, 900 and 1470px, dark, and at 390 and 900px, light |

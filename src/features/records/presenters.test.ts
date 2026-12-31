@@ -14,12 +14,12 @@ import {
   holdersOf,
   latestLead,
   noteSentence,
-  ordinal,
   rankLatest,
   recordClaim,
   recordSentence,
   reignOf,
 } from './presenters';
+import { ordinal } from '@/lib/ordinal';
 import type { RecordEvent } from './types';
 
 const AS_OF = RECORDS_FIXTURE.asOf;

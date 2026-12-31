@@ -1,5 +1,4 @@
 import type { DriverRace } from '@schemas/driver';
-import type { RetirementCauses } from '@schemas/entity';
 import type { CareerRow } from './CareerTable';
 
 /**
@@ -114,20 +113,4 @@ function mostRaced(races: readonly DriverRace[]): string {
     ([aRef, a], [bRef, b]) => b.length - a.length || (aRef < bRef ? -1 : 1),
   );
   return first?.[0] ?? '';
-}
-
-/** The causes as tiles. A cause nobody had is left out, but the car and accidents always show. */
-export function causeTiles(causes: RetirementCauses) {
-  const tiles = [
-    { key: 'mechanical', label: 'Car trouble', value: causes.mechanical },
-    { key: 'accident', label: 'Accidents', value: causes.accident },
-    { key: 'driver', label: 'Driver unwell or hurt', value: causes.driver },
-    {
-      key: 'unrecorded',
-      label: 'Cause not recorded',
-      value: causes.unrecorded,
-      note: 'unrecorded',
-    },
-  ];
-  return tiles.filter(({ key, value }) => value > 0 || key === 'mechanical' || key === 'accident');
 }

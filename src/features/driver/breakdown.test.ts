@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DriverRace } from '@schemas/driver';
-import { causeTiles, circuitForm, reliabilityBySeason, teamHistory, yearSpans } from './breakdown';
+import { circuitForm, reliabilityBySeason, teamHistory, yearSpans } from './breakdown';
 
 function race(over: Partial<DriverRace>): DriverRace {
   return {
@@ -124,20 +124,6 @@ describe('reliabilityBySeason — DR-8', () => {
     expect(rows.map(({ year, starts, retirements }) => [year, starts, retirements])).toEqual([
       [2004, 2, 1],
       [2005, 1, 0],
-    ]);
-  });
-});
-
-describe('causeTiles', () => {
-  it('always shows the car and accidents, and the other two only when they happened', () => {
-    const labels = (driver: number, unrecorded: number) =>
-      causeTiles({ mechanical: 0, accident: 0, driver, unrecorded }).map((tile) => tile.label);
-    expect(labels(0, 0)).toEqual(['Car trouble', 'Accidents']);
-    expect(labels(1, 1)).toEqual([
-      'Car trouble',
-      'Accidents',
-      'Driver unwell or hurt',
-      'Cause not recorded',
     ]);
   });
 });

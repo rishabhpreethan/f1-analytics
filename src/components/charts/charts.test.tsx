@@ -133,6 +133,36 @@ describe('§6 — a `null` reading is a gap in the line, never a zero', () => {
     expect((norris.match(/M/g) ?? []).length).toBe(2);
   });
 
+  /* Seen in Chrome on a team that raced for two seasons: 1994, 1994.1, 1994.2. */
+  it('never invents a season between two seasons', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 900, 300),
+    );
+    const { container } = render(
+      <LineChart
+        series={[
+          {
+            reference: 'simtek',
+            teamReference: 'simtek',
+            label: 'Simtek',
+            points: [
+              { x: 1994, y: 55 },
+              { x: 1995, y: 62 },
+            ],
+          },
+        ]}
+        title="Retirement rate"
+        ariaLabel="Retirement rate by season"
+        formatY={(y) => `${String(y)}%`}
+      />,
+    );
+    const years = [...container.querySelectorAll('svg text')]
+      .map((node) => node.textContent)
+      .filter((text) => text?.startsWith('199'));
+    vi.restoreAllMocks();
+    expect(years).toEqual(['1994', '1995']);
+  });
+
   it('draws a marker only where there is a reading', () => {
     const { container } = render(
       <LineChart series={SEASON} title="Points" ariaLabel="Points by round" />,

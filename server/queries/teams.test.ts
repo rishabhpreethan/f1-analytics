@@ -31,6 +31,9 @@ function row(overrides: Partial<TeamRaceRow> & { round: number; driverRef: strin
     position: null,
     points: 0,
     status: 11,
+    detail: 'Engine',
+    grid: null,
+    isClassified: (overrides.status ?? 11) <= 1 ? 1 : 0,
     ...overrides,
   };
 }
@@ -43,6 +46,50 @@ const SHARED_WIN: TeamRaceRow[] = [
   row({ round: 4, driverRef: 'fangio', position: 1, points: 5, status: 0 }),
   row({ round: 4, driverRef: 'fagioli', position: 1, points: 4, status: 0 }),
 ];
+
+describe('reliability, starting place and best finish — CN-5, CN-7, trap 27', () => {
+  const [season] = buildTeamSeasons(
+    [
+      row({ round: 1, driverRef: 'a', status: 0, position: 12, grid: 4 }),
+      row({ round: 1, driverRef: 'b', status: 11, position: 9, grid: 8 }),
+      row({ round: 2, driverRef: 'a', status: 10, detail: 'Collision', position: 18, grid: 0 }),
+      row({ round: 2, driverRef: 'b', status: 30, detail: 'Withdrew', position: 20, grid: 20 }),
+    ],
+    [],
+    new Map(),
+  );
+
+  it('counts retirements by cause, against starts', () => {
+    expect(season?.starts).toBe(3);
+    expect(season?.dnfCauses).toEqual({ mechanical: 1, accident: 1, driver: 0, unrecorded: 0 });
+  });
+
+  it('averages the grid over cars that started from it', () => {
+    // Not the pit-lane start, which is grid 0, nor the car that never started.
+    expect(season?.averageGrid).toBe(6);
+  });
+
+  it('never takes the order the cars stopped for a best finish', () => {
+    expect(season?.bestFinish).toBe(12);
+    expect(season?.drivers.map((driver) => [driver.driverRef, driver.bestFinish])).toEqual([
+      ['a', 12],
+      ['b', null],
+    ]);
+  });
+
+  it('counts a car two drivers shared once in the average', () => {
+    const [shared] = buildTeamSeasons(
+      [
+        row({ round: 1, driverRef: 'a', status: 0, position: 1, grid: 1 }),
+        row({ round: 1, driverRef: 'b', status: 0, position: 1, grid: 1 }),
+        row({ round: 1, driverRef: 'c', status: 0, position: 5, grid: 7 }),
+      ],
+      [],
+      new Map(),
+    );
+    expect(shared?.averageGrid).toBe(4);
+  });
+});
 
 describe('buildTeamSeasons — a win is a race, a podium is a place', () => {
   it('counts a shared drive as one win for the constructor, not two', () => {
@@ -106,12 +153,7 @@ describe('buildTeamSeasons — a win is a race, a podium is a place', () => {
   });
 
   it('excludes a did-not-start from a driver`s starts', () => {
-    const dns = [
-      row({ round: 1, driverRef: 'a', status: 30, detail: 'Withdrew' } as Partial<TeamRaceRow> & {
-        round: number;
-        driverRef: string;
-      }),
-    ];
+    const dns = [row({ round: 1, driverRef: 'a', status: 30, detail: 'Withdrew' })];
     expect(buildTeamSeasons(dns, [], new Map()).at(0)?.drivers[0]?.starts).toBe(0);
   });
 

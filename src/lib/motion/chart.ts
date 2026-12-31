@@ -114,6 +114,9 @@ export function useChartMount<T extends HTMLElement = HTMLDivElement>(
           {
             scaleX: 1,
             svgOrigin: `${String(reveal.x)} 0`,
+            /* The origin is set while the mask is squashed to nothing. By default GSAP then shifts it
+             * left to "keep it in place", and it hides the end of every line for good. */
+            smoothOrigin: false,
             duration: dur.chart,
             ease: ease.none,
           },

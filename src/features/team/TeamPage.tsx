@@ -12,6 +12,7 @@ import { StateCard } from '@/components/ui/StateCard';
 import { Trophy } from '@/components/ui/icons';
 import { hasTeamImagery } from '@/features/credits/imagery';
 import { adjustmentNote } from '@/features/season/presenters';
+import { TeamPitCrew, TeamReliability, TeamStartingPlace } from './TeamPanels';
 import { teamLineupRows, teamRibbon, teamSplitRows, teamTiles } from './presenters';
 
 /**
@@ -38,12 +39,14 @@ export interface TeamPageProps {
   pending: boolean;
   error: { code: string } | null;
   onRetry: () => void;
+  /** Set when the team's last season was before pit stops were timed. */
+  pitStopNotice: string | null;
 }
 
 /** §6.6.2.6 — above this the plot cannot label its rows and the note states the cap. */
 const LINEUP_CAP = 24;
 
-export function TeamPage({ team, pending, error, onRetry }: TeamPageProps) {
+export function TeamPage({ team, pending, error, onRetry, pitStopNotice }: TeamPageProps) {
   if (error?.code === 'DATABASE_UNAVAILABLE') {
     return (
       <div className="shell-container entity-page px-4 md:px-6 xl:px-8">
@@ -150,6 +153,10 @@ export function TeamPage({ team, pending, error, onRetry }: TeamPageProps) {
               tiles={team === null ? PLACEHOLDER_TILES : teamTiles(team)}
             />
           </section>
+
+          <TeamStartingPlace team={team} pending={pending} />
+          <TeamReliability team={team} pending={pending} />
+          <TeamPitCrew team={team} pending={pending} notice={pitStopNotice} />
 
           <section className="season-section" aria-labelledby="team-split-title">
             <div>

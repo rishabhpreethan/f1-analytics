@@ -1,6 +1,14 @@
-import type { Team, TeamSeason, TeamSeasonDriver, TeamTotals } from '../schemas/team';
-import type { EntityRoundRef } from '../schemas/entity';
-import { classifyAdjustment, readSeasonCompleteness } from './seasons';
+import type {
+  PitCrewSeason,
+  Team,
+  TeamSeason,
+  TeamSeasonDriver,
+  TeamTotals,
+} from '../schemas/team';
+import type { EntityRoundRef, RetirementCause, RetirementCauses } from '../schemas/entity';
+import { readPitCrews } from './pitCrew';
+import { retirementCause } from './race';
+import { classifyAdjustment, readSeasonCompleteness, toBoolean } from './seasons';
 import { prepared } from './prepared';
 
 /**
@@ -88,7 +96,10 @@ WITH team_entry AS MATERIALIZED (
          td.driver_id     AS driver_id,
          se.position      AS position,
          se.points        AS points,
-         se.status        AS status
+         se.status        AS status,
+         se.detail        AS detail,
+         se.grid          AS grid,
+         se.is_classified AS is_classified
   FROM team t
   JOIN team_driver td   ON td.team_id = t.id
   JOIN round_entry re   ON re.team_driver_id = td.id
@@ -106,7 +117,10 @@ SELECT s.year        AS year,
        d.forename, d.surname,
        te.position   AS position,
        te.points     AS points,
-       te.status     AS status
+       te.status     AS status,
+       te.detail     AS detail,
+       te.grid       AS grid,
+       te.is_classified AS isClassified
 FROM team_entry te
 JOIN session ses    ON ses.id = te.session_id AND ses.type = 'R'
 JOIN round r        ON r.id = ses.round_id
@@ -170,6 +184,10 @@ export interface TeamRaceRow {
   position: number | null;
   points: number;
   status: number;
+  detail: string;
+  /** `0` is a start from the pit lane (trap 9). */
+  grid: number | null;
+  isClassified: number;
 }
 
 export interface TeamChampionshipRow {
@@ -183,6 +201,15 @@ export interface TeamChampionshipRow {
 /* ------------------------------------------------------- pure builders (no database) */
 
 const NON_START_STATUS = new Set([30, 40]);
+
+const noRetirements = (): RetirementCauses => ({
+  mechanical: 0,
+  accident: 0,
+  driver: 0,
+  unrecorded: 0,
+});
+
+const total = (values: Iterable<number>): number => [...values].reduce((sum, n) => sum + n, 0);
 
 interface DriverAccumulator {
   driverRef: string;
@@ -209,6 +236,9 @@ interface SeasonAccumulator {
   /** `round:position` for every top-three placing, so a shared podium counts once. */
   podiumSlots: Set<string>;
   bestFinish: number | null;
+  /** `round:grid`, so a car two drivers shared counts once. */
+  gridSlots: Map<string, number>;
+  causes: RetirementCauses;
   drivers: Map<string, DriverAccumulator>;
 }
 
@@ -241,6 +271,8 @@ export function foldTeamRaces(rows: readonly TeamRaceRow[]): Map<number, SeasonA
         winRounds: new Set<number>(),
         podiumSlots: new Set<string>(),
         bestFinish: null,
+        gridSlots: new Map<string, number>(),
+        causes: noRetirements(),
         drivers: new Map<string, DriverAccumulator>(),
       };
       byYear.set(row.year, season);
@@ -252,8 +284,13 @@ export function foldTeamRaces(rows: readonly TeamRaceRow[]): Map<number, SeasonA
     if (row.position !== null && row.position <= 3) {
       season.podiumSlots.add(`${String(row.round)}:${String(row.position)}`);
     }
-    if (row.position !== null && (season.bestFinish === null || row.position < season.bestFinish)) {
-      season.bestFinish = row.position;
+    /* A retirement holds a `position` too, the order the cars stopped (trap 27). */
+    const finish = toBoolean(row.isClassified) ? row.position : null;
+    if (finish !== null && (season.bestFinish === null || finish < season.bestFinish)) {
+      season.bestFinish = finish;
+    }
+    if (row.grid !== null && row.grid > 0 && !NON_START_STATUS.has(row.status)) {
+      season.gridSlots.set(`${String(row.round)}:${String(row.grid)}`, row.grid);
     }
 
     let driver = season.drivers.get(row.driverRef);
@@ -288,12 +325,11 @@ export function foldTeamRaces(rows: readonly TeamRaceRow[]): Map<number, SeasonA
       if (!NON_START_STATUS.has(row.status)) driver.starts += 1;
       if (row.position === 1) driver.wins += 1;
       if (row.position !== null && row.position <= 3) driver.podiums += 1;
-      if (
-        row.position !== null &&
-        (driver.bestFinish === null || row.position < driver.bestFinish)
-      ) {
-        driver.bestFinish = row.position;
+      if (finish !== null && (driver.bestFinish === null || finish < driver.bestFinish)) {
+        driver.bestFinish = finish;
       }
+      const cause = retirementCause(row.status, row.detail);
+      if (cause !== null) season.causes[cause] += 1;
     }
   }
 
@@ -304,6 +340,7 @@ export function buildTeamSeasons(
   rows: readonly TeamRaceRow[],
   championships: readonly TeamChampionshipRow[],
   seasonComplete: ReadonlyMap<number, boolean>,
+  pitCrews: ReadonlyMap<number, PitCrewSeason> = new Map(),
 ): TeamSeason[] {
   const byYear = foldTeamRaces(rows);
   const championshipByYear = new Map<number, TeamChampionshipRow>();
@@ -364,6 +401,13 @@ export function buildTeamSeasons(
         isSeasonComplete: isComplete,
         isChampion: isComplete && snapshot?.position === 1,
         driverRacePointsTotal,
+        starts: total(drivers.map((driver) => driver.starts)),
+        dnfCauses: season.causes,
+        averageGrid:
+          season.gridSlots.size === 0
+            ? null
+            : total(season.gridSlots.values()) / season.gridSlots.size,
+        pitStops: pitCrews.get(season.year) ?? null,
         drivers,
       };
     });
@@ -377,6 +421,9 @@ export function buildTeamTotals(
   const winRaces = new Set<string>();
   const podiumSlots = new Set<string>();
   const drivers = new Set<string>();
+
+  const causeTotal = (cause: RetirementCause) =>
+    total(seasons.map((season) => season.dnfCauses[cause]));
 
   for (const row of rows) {
     const key = `${String(row.year)}:${String(row.round)}`;
@@ -394,6 +441,13 @@ export function buildTeamTotals(
     wins: winRaces.size,
     podiums: podiumSlots.size,
     driversUsed: drivers.size,
+    starts: total(seasons.map((season) => season.starts)),
+    dnfCauses: {
+      mechanical: causeTotal('mechanical'),
+      accident: causeTotal('accident'),
+      driver: causeTotal('driver'),
+      unrecorded: causeTotal('unrecorded'),
+    },
     championships: seasons.filter((season) => season.isChampion).length,
   };
 }
@@ -416,8 +470,9 @@ export function buildTeam(
   raceRows: readonly TeamRaceRow[],
   championshipRows: readonly TeamChampionshipRow[],
   seasonComplete: ReadonlyMap<number, boolean>,
+  pitCrews?: ReadonlyMap<number, PitCrewSeason>,
 ): Team {
-  const seasons = buildTeamSeasons(raceRows, championshipRows, seasonComplete);
+  const seasons = buildTeamSeasons(raceRows, championshipRows, seasonComplete, pitCrews);
 
   return {
     team: {
@@ -455,5 +510,6 @@ export function readTeam(reference: string): Team | null {
     Q_TEAM_RACES().all({ ref: reference }) as TeamRaceRow[],
     Q_TEAM_CHAMPIONSHIPS().all({ ref: reference }) as TeamChampionshipRow[],
     readSeasonCompleteness(),
+    readPitCrews().get(reference),
   );
 }

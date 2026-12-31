@@ -183,7 +183,16 @@ export const teamFixture: Team = {
       circuitName: 'Yas Marina Circuit',
     },
   },
-  totals: { races: 17, entries: 34, wins: 8, podiums: 15, driversUsed: 2, championships: 1 },
+  totals: {
+    races: 17,
+    entries: 34,
+    wins: 8,
+    podiums: 15,
+    driversUsed: 2,
+    starts: 34,
+    dnfCauses: { mechanical: 1, accident: 2, driver: 0, unrecorded: 0 },
+    championships: 1,
+  },
   seasons: [
     {
       year: 2009,
@@ -201,6 +210,10 @@ export const teamFixture: Team = {
       isChampion: true,
       // Race points, never the championship figure above — see `schemas/team.ts`.
       driverRacePointsTotal: 172,
+      starts: 34,
+      dnfCauses: { mechanical: 1, accident: 2, driver: 0, unrecorded: 0 },
+      averageGrid: 6.2,
+      pitStops: null,
       drivers: [
         {
           driverRef: 'button',

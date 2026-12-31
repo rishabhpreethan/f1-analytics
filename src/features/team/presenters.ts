@@ -1,8 +1,9 @@
 import type { Team, TeamSeason } from '@schemas/team';
-import type { ShareRow } from '@/components/charts';
+import type { BarDatum, SeriesInput, ShareRow } from '@/components/charts';
 import type { SpanRow } from '@/components/charts';
 import type { StatTile } from '@/components/entity/StatTiles';
 import type { RibbonSeason } from '@/components/entity/ribbon';
+import { ordinal } from '@/lib/ordinal';
 
 /**
  * **Presentation grouping for the team page.** Same boundary as the driver page's: this folds
@@ -49,6 +50,43 @@ export function teamTiles(team: Team): StatTile[] {
     { key: 'drivers', label: 'Drivers', value: team.totals.driversUsed },
     { key: 'championships', label: 'Championships', value: team.totals.championships },
   ];
+}
+
+/* -------------------------------------------------------- CN-5 … CN-7, one value a season */
+
+/** A line with a value for each season. A season the team sat out is a gap, not a join. */
+export function seasonLine(
+  team: Team,
+  valueOf: (season: TeamSeason) => number | null,
+): SeriesInput {
+  const byYear = new Map(team.seasons.map((season) => [season.year, valueOf(season)]));
+  const first = Math.min(...byYear.keys());
+  const last = Math.max(...byYear.keys());
+  return {
+    reference: team.team.ref,
+    teamReference: team.team.ref,
+    label: team.team.name,
+    points: Array.from({ length: byYear.size === 0 ? 0 : last - first + 1 }, (_, i) => ({
+      x: first + i,
+      y: byYear.get(first + i) ?? null,
+    })),
+  };
+}
+
+/** CN-6. One bar a season, named with the rank it earned: `2019 · 1st of 10`. */
+export function pitCrewBars(team: Team): BarDatum[] {
+  return team.seasons.flatMap(({ year, pitStops }) =>
+    pitStops === null
+      ? []
+      : [
+          {
+            key: String(year),
+            label: `${String(year)} · ${ordinal(pitStops.rank)} of ${String(pitStops.teams)}`,
+            value: pitStops.secondsGained,
+            teamReference: team.team.ref,
+          },
+        ],
+  );
 }
 
 /* ------------------------------------------------------------------ CN-4, the points split */

@@ -178,9 +178,9 @@ not see**, and never report a visual behaviour as working on the strength of a p
 misled an agent once, and this section has since gone stale twice more.*
 
 - **`main` holds everything through F8.** `feat/records` and `feat/foundation` are historical.
-- **2923 tests / 127 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
-- **Initial JS 169.95 KB / 250 (68.0%)** — the twelve routes are lazy chunks, which took it from
-  225.76 KB. **Render-blocking CSS 21.59 KB / 25 (86.3%) is now the binding budget**, with 3.41 KB
+- **2944 tests / 130 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
+- **Initial JS 170.03 KB / 250 (68.0%)** — the twelve routes are lazy chunks, which took it from
+  225.76 KB. **Render-blocking CSS 21.59 KB / 25 (86.4%) is now the binding budget**, with 3.41 KB
   left. Size an asset by building with it and reading `check:budget`, **never** by gzipping the
   candidate alone — that understates marginal cost by ~19%.
 - `npm audit` is its own CI job. When it fails, new advisories have been published: read that job for the

@@ -187,8 +187,11 @@ including mid-season team changes. `role` is an undocumented enum — do not dis
 `id`, `api_id`, `session_entry_id`, `lap_id`, `number`, `duration_str`, `duration_ms`,
 `local_timestamp`.
 
-Joins to a specific `lap` row, not a lap number. **Duration semantics vary across eras** (some
-stationary time, some pit-lane transit) — never compare durations across decades without a caveat.
+Joins to a specific `lap` row, not a lap number. **Every duration is the whole trip through the pit
+lane**, not the tyre change: the shortest in each season, 2011 to 2026, is 12 to 17 seconds. Pit lanes
+differ in length, so compare a stop only with others in the same race. **634 stops last over a minute,
+and 577 of those over five:** cars waiting for a stopped race to restart. Leave them out of any
+average. Measured 2026-12-31; `queries/pitCrew.ts` does both.
 
 ### 2.5 Championships
 
@@ -627,7 +630,7 @@ count quoted outside this table** — read §7 itself.
 | 7 | Unbounded `lap` scans | Always filter by session/driver/range |
 | 8 | `is_deleted` laps in pace metrics | Always `AND l.is_deleted = 0` |
 | 9 | `grid = 0` means pit-lane start | Exclude from "positions gained" |
-| 10 | Pit durations not era-comparable | Caveat any cross-era comparison |
+| 10 | Pit durations are not comparable between races, and 577 are stoppages, not stops | Compare with the same race's median, and leave out stops over a minute (§2.4) |
 | 11 | Internal `id` in a URL | Use `reference` slugs |
 | 12 | `is_cancelled` rounds | Not a data gap; render distinctly |
 | 13 | Future rounds in the current season | Not missing data; render as scheduled |
