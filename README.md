@@ -8,12 +8,12 @@ mutations, and no third-party network calls on any request path.
 
 | | |
 |---|---|
-| Node | **≥ 22.22.0** — `.nvmrc` pins **22.23.2**. `npm install` enforces the floor via `engines`. |
+| Node | **≥ 22.22.2** — `.nvmrc` pins **22.23.2**. `npm install` enforces the floor via `engines`. |
 | npm | 10+ (ships with Node 22) |
 
 ```bash
 nvm use          # reads .nvmrc
-node -v          # must report v22.22.0 or later
+node -v          # must report v22.22.2 or later
 ```
 
 The floor is not arbitrary: `react-router@8` requires it, and it is the version on which the whole

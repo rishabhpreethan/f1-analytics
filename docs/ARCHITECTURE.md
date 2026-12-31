@@ -60,7 +60,7 @@ user data. This is a deliberate security posture, not an omission — see §7.
 |---|---|---|
 | Language | **TypeScript**, `strict: true` | Non-negotiable. `@typescript-eslint/no-explicit-any` and `no-non-null-assertion` are `'error'`, so `any` fails `npm run lint` — mechanically, not by someone noticing. |
 | Client | **React 19** + **Vite** | Required by the brief. Vite for dev speed and build output. |
-| Runtime | **Node 22 LTS**, floor `>=22.22.0` | See §2.1. Set by `react-router@8`; keeps the toolchain on current majors and the audit clean. |
+| Runtime | **Node 22 LTS**, floor `>=22.22.2` | See §2.1. Set by `jsdom@31`; keeps the toolchain on current majors and the audit clean. |
 | Routing | **React Router v8** (declarative mode) | URL-addressable state is a hard requirement (NV-4). v8 is the audit-clean line; declarative mode is unchanged from v7, and all APIs used are exported from `react-router` itself. |
 | Server data | **TanStack Query v5** | Cache, dedupe, background refetch, loading/error states. Server data is not app state — never mirror it into a store. |
 | API server | **Hono** on Node 22+, with **`@hono/node-server`** | Tiny, TS-first, fast. No framework weight needed for GET-only JSON. Hono is runtime-agnostic, so the Node adapter is a required companion, not an optional extra; it also supplies the `conninfo` helper (S-13) and `serve-static`. |
@@ -82,19 +82,24 @@ user data. This is a deliberate security posture, not an omission — see §7.
 document. That includes a dependency the `designer` needs: it reports the need, the senior engineer
 vets licence, install scripts, `npm audit` and measured gzipped cost, and records the outcome here.
 
-### 2.1 Runtime floor — `node >= 22.22.0`
+### 2.1 Runtime floor — `node >= 22.22.2`
 
 **One number, and it is enforced mechanically**, not by convention: `package.json` `engines` plus a
 committed `.nvmrc`. The earlier per-package version-floor table is retired — on Node 22 the whole
 toolchain sits on current majors, so there is nothing left to tabulate.
 
-`22.22.0` is the highest floor any direct dependency declares (`react-router@8.3.0`), and it also
-satisfies `eslint@10`'s `^22.13.0`. Recommended install: **v22.23.2** (Latest LTS "Jod").
+`22.22.2` is the highest floor any direct dependency declares (`jsdom@31.3.0`, tests
+only). Recommended install: **v22.23.2** (Latest LTS "Jod").
 
-Verified 2026-08-04 by resolving the full set: **320 packages · `npm audit` → 0 vulnerabilities · 0
-of 320 packages exclude Node 22.22.0** (checked with `semver.satisfies` across every resolved
-`engines.node`, not merely from `npm`'s warnings). Evidence in
+Verified 2026-12-31 by resolving the full set: **411 packages · `npm audit` → 0 vulnerabilities · 0
+of 411 packages exclude Node 22.22.2** (checked with `semver.satisfies` across every resolved
+`engines.node`, not merely from `npm`'s warnings). The first such check is in
 `docs/archive/PLAN-F0-archive.md` → F0 Technical Spec §0.1.
+
+**`npm audit fix` and `npm install vitest@…` crash on npm 10.9.8** (`Cannot read properties of null
+(reading 'edgesOut')`), on vitest's optional peers. Resolve with `npx npm@11 install --package-lock-only`,
+then `npm ci` as usual. **Read "0 vulnerabilities" only with `vite` and `vitest` installed:** a tree
+the crash left without them reports 0 too.
 
 **One exception to "current majors": `typescript` stays `~5.9.3`.** TypeScript 7 is a hard
 `ERESOLVE` failure against `typescript-eslint@8.66.0`, whose peer range is `>=4.8.4 <6.1.0`; no v9 is
