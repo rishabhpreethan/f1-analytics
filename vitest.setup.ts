@@ -3,14 +3,10 @@
  * both exist because jsdom implements less of the DOM than GSAP assumes, and the
  * alternative in each case would be to weaken a real assertion.
  *
- * **jsdom implements no media-query engine, so `window.matchMedia` does not exist**
- * (probed: `typeof window.matchMedia === 'undefined'` under `jsdom@26` / `vitest@4`).
- * Every module in `src/` copes with that on its own — `prefersReducedMotion()` treats an
- * absent `matchMedia` as "no stated preference", and `useMotion` falls through to the
- * permitted branch (Technical Spec §S.5) — but **`ScrollTrigger.register()` does not**: it
- * calls `gsap.matchMedia()` unconditionally, and registration happens at *module
- * evaluation* of `src/lib/motion/gsap.ts`, which is before any `beforeEach` in any test
- * file can run.
+ * **`window.matchMedia` is replaced for every test.** jsdom had none until 31, and 31 answers from a
+ * made-up 1024px window, so a test that sets no width would silently be a desktop test. It is needed
+ * at all because `ScrollTrigger.register()` calls `gsap.matchMedia()` unconditionally, at *module
+ * evaluation* of `src/lib/motion/gsap.ts`, before any `beforeEach` can run.
  *
  * So the stub has to exist before the first import, which is what a setup file is. The
  * alternative — making `gsap.ts` register `ScrollTrigger` conditionally — would mean the
@@ -25,7 +21,7 @@
 /*
  * ---------------------------------------------------------------------- 1. matchMedia
  */
-if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     configurable: true,

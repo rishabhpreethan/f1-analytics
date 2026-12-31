@@ -170,7 +170,7 @@ describe('the coverage ruler’s axis is responsive, and its bars are reachable 
   }
 
   it('shows three ticks below 768px', async () => {
-    // Design Spec §3.6: `1950 / 1990 / latestYear` at 390px. jsdom's own `matchMedia` answers
+    // Design Spec §3.6: `1950 / 1990 / latestYear` at 390px. The `matchMedia` stub in `vitest.setup.ts` answers
     // `false`, which is the narrow case. **This branch was unreachable in the product before
     // this change** — `Landing` passed `dense: true` unconditionally, so five 4-digit mono
     // labels were rendered into the ~170px of track a 390px viewport leaves.

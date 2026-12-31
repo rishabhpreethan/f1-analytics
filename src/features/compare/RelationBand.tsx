@@ -134,7 +134,7 @@ export function RelationBand({
                            */}
                           <span className="relation-cell-tier">
                             {verdict(pair, row, column, null).tier}
-                          </span>
+                          </span>{' '}
                           <span className="relation-cell-figure">
                             {pair.relation === 'teammate'
                               ? scoreLabel(oriented.race)

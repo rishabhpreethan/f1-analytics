@@ -147,8 +147,7 @@ export function SeasonPicker({ year, years, headingId }: SeasonPickerProps) {
           }}
           {...press}
         >
-          {year}
-          <span className="sr-only"> season</span>
+          {year} <span className="sr-only">season</span>
           <ChevronDown size={20} />
         </button>
       </h1>
