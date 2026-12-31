@@ -12,6 +12,12 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { StateCard } from '@/components/ui/StateCard';
 import { MapPin } from '@/components/ui/icons';
 import { formatIsoDate } from '@/lib/format';
+import {
+  CircuitFromPole,
+  CircuitOvertakingPanel,
+  CircuitStrategy,
+  type Overtaking,
+} from './CircuitPanels';
 import { circuitRibbon, circuitTiles, topEntityBars } from './presenters';
 
 /**
@@ -34,9 +40,19 @@ export interface CircuitPageProps {
   pending: boolean;
   error: { code: string } | null;
   onRetry: () => void;
+  overtaking: Overtaking;
+  /** Set when the last race here was before pit stops were recorded. */
+  pitStopNotice: string | null;
 }
 
-export function CircuitPage({ circuit, pending, error, onRetry }: CircuitPageProps) {
+export function CircuitPage({
+  circuit,
+  pending,
+  error,
+  onRetry,
+  overtaking,
+  pitStopNotice,
+}: CircuitPageProps) {
   const [board, setBoard] = useState<'drivers' | 'teams'>('drivers');
 
   if (error?.code === 'DATABASE_UNAVAILABLE') {
@@ -251,6 +267,10 @@ export function CircuitPage({ circuit, pending, error, onRetry }: CircuitPagePro
               />
             </div>
           </section>
+
+          <CircuitOvertakingPanel {...overtaking} pending={pending} />
+          <CircuitFromPole circuit={circuit} pending={pending} />
+          <CircuitStrategy circuit={circuit} pending={pending} notice={pitStopNotice} />
 
           <CircuitHistory
             races={circuit?.races ?? []}

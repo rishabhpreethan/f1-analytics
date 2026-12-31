@@ -1,3 +1,4 @@
+import { circuitOvertakingSchema, type CircuitOvertaking } from '@schemas/overtaking';
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Circuit, circuitSchema } from '@schemas/circuit';
 import { type Driver, driverSchema } from '@schemas/driver';
@@ -92,6 +93,20 @@ export function useCircuit(reference: string | null): UseQueryResult<Circuit, Ap
   return useQuery<Circuit, ApiRequestError>({
     queryKey: circuitQueryKey(reference ?? ''),
     queryFn: () => apiGet(`/api/circuits/${String(reference)}`, circuitSchema),
+    enabled: reference !== null,
+    staleTime: HOUR_MS,
+    gcTime: HOUR_MS,
+    retry,
+  });
+}
+
+/** CI-4. Fetched apart from the circuit, which never waits for it. */
+export function useCircuitOvertaking(
+  reference: string | null,
+): UseQueryResult<CircuitOvertaking, ApiRequestError> {
+  return useQuery<CircuitOvertaking, ApiRequestError>({
+    queryKey: ['circuit-overtaking', reference],
+    queryFn: () => apiGet(`/api/circuits/${String(reference)}/overtaking`, circuitOvertakingSchema),
     enabled: reference !== null,
     staleTime: HOUR_MS,
     gcTime: HOUR_MS,

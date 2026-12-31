@@ -2,7 +2,9 @@ import { useParams } from 'react-router';
 import { StateCard } from '@/components/ui/StateCard';
 import { MapPin } from '@/components/ui/icons';
 import { CircuitPage } from '@/features/circuit/CircuitPage';
-import { useCircuit, useRetryEntity } from '@/features/entity/useEntity';
+import { useCircuit, useCircuitOvertaking, useRetryEntity } from '@/features/entity/useEntity';
+import { selectCoverageNotice } from '@/features/meta/selectors';
+import { useMeta } from '@/features/meta/useMeta';
 import { resolveEntityRef } from '@/lib/entityRef';
 
 /**
@@ -33,6 +35,13 @@ export function CircuitProfile() {
   const circuit = useCircuit(reference);
   const retry = useRetryEntity('circuit', reference);
 
+  const meta = useMeta().data;
+  const lastYear = circuit.data?.lastYear ?? null;
+  const notice = (key: 'laps' | 'pitStops') =>
+    meta === undefined || lastYear === null ? null : selectCoverageNotice(meta, key, lastYear);
+  const lapNotice = notice('laps');
+  const overtaking = useCircuitOvertaking(circuit.data === undefined ? null : reference);
+
   if (ref.status === 'invalid') {
     return (
       <div className="shell-container entity-page px-4 md:px-6 xl:px-8">
@@ -56,6 +65,15 @@ export function CircuitProfile() {
       pending={circuit.data === undefined && circuit.error === null}
       error={circuit.error === null ? null : { code: circuit.error.code }}
       onRetry={retry}
+      overtaking={{
+        data: overtaking.data ?? null,
+        failed: overtaking.error !== null,
+        onRetry: () => {
+          void overtaking.refetch();
+        },
+        notice: lapNotice,
+      }}
+      pitStopNotice={notice('pitStops')}
     />
   );
 }
