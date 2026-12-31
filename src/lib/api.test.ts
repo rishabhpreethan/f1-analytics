@@ -72,6 +72,28 @@ describe('apiGet', () => {
     expect(err.code).toBe('MALFORMED');
   });
 
+  /* Chrome keeps a response for an hour, so after a release it can answer with the last one's. */
+  it('asks the server again when the browser’s copy is from before a release', async () => {
+    const fetched = vi.fn((_path: string, init?: RequestInit) =>
+      Promise.resolve(jsonResponse(init?.cache === 'reload' ? META_REAL : { seasons: {} })),
+    );
+    vi.stubGlobal('fetch', fetched);
+    await expect(apiGet('/api/meta', metaSchema)).resolves.toEqual(META_REAL);
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks only once more, and only when the response did not fit', async () => {
+    const bad = vi.fn(() => Promise.resolve(jsonResponse({ seasons: {} })));
+    vi.stubGlobal('fetch', bad);
+    await expectApiError(apiGet('/api/meta', metaSchema));
+    expect(bad).toHaveBeenCalledTimes(2);
+
+    const good = vi.fn(() => Promise.resolve(jsonResponse(META_REAL)));
+    vi.stubGlobal('fetch', good);
+    await apiGet('/api/meta', metaSchema);
+    expect(good).toHaveBeenCalledTimes(1);
+  });
+
   it('treats a network rejection as NETWORK', async () => {
     mockFetch(() => Promise.reject(new TypeError('Failed to fetch')));
     const err = await expectApiError(apiGet('/api/meta', metaSchema));

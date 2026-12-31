@@ -5,7 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { laps2026Fixture, race1988Fixture, race2026Fixture } from '@schemas/race.fixture';
+import {
+  laps2026Fixture,
+  race1988Fixture,
+  race2026Fixture,
+  stints2026Fixture,
+} from '@schemas/race.fixture';
 import { useRace, useRaceLaps, useRaceStints } from './useRace';
 
 /**
@@ -31,6 +36,13 @@ function jsonResponse(body: unknown): Response {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
+}
+
+/** Each address gets its own kind of answer: one that does not fit is asked for again. */
+function answerLapQueries(): void {
+  fetchMock.mockImplementation((path: string) =>
+    Promise.resolve(jsonResponse(path.endsWith('/stints') ? stints2026Fixture : laps2026Fixture)),
+  );
 }
 
 beforeEach(() => {
@@ -85,7 +97,7 @@ describe('useRaceLaps / useRaceStints — the request that must not happen', () 
   });
 
   it('fires both for a race that has everything', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(laps2026Fixture));
+    answerLapQueries();
     renderHook(
       () => {
         useRaceLaps(race2026Fixture);
@@ -107,7 +119,7 @@ describe('useRaceLaps / useRaceStints — the request that must not happen', () 
    * are independent, so the halfway case must fetch exactly one of the two.
    */
   it('fires only the lap query when pit data is absent', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(laps2026Fixture));
+    answerLapQueries();
     const race = { ...race2026Fixture, availability: { hasLapData: true, hasPitData: false } };
     renderHook(
       () => {
@@ -139,7 +151,7 @@ describe('useRaceLaps / useRaceStints — the request that must not happen', () 
    * that renders perfectly.
    */
   it('keys the cache by year and round, so two races cannot share an entry', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(laps2026Fixture));
+    answerLapQueries();
     const other = { ...race2026Fixture, round: 2 };
     renderHook(
       () => {

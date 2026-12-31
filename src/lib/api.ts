@@ -9,7 +9,7 @@ import type { ZodType } from 'zod';
  * network call on any request path) enforced by the type system, and `connect-src
  * 'self'` enforces the same rule again in the browser.
  *
- * There is no retry logic here — TanStack Query owns retries.
+ * TanStack Query owns retries. The one second request here is not a retry of a failure: see `apiGet`.
  */
 
 export type ApiRequestErrorCode = ErrorCode | 'NETWORK' | 'MALFORMED';
@@ -54,10 +54,10 @@ async function readJson(res: Response): Promise<unknown> {
   }
 }
 
-export async function apiGet<T>(path: `/api/${string}`, schema: ZodType<T>): Promise<T> {
+async function getJson(path: `/api/${string}`, cache: RequestCache): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetch(path, { headers: { Accept: 'application/json' } });
+    res = await fetch(path, { headers: { Accept: 'application/json' }, cache });
   } catch {
     throw new ApiRequestError('NETWORK', null, 'The request could not be completed.');
   }
@@ -73,16 +73,21 @@ export async function apiGet<T>(path: `/api/${string}`, schema: ZodType<T>): Pro
       'The server returned an unexpected response.',
     );
   }
+  return readJson(res);
+}
+
+export async function apiGet<T>(path: `/api/${string}`, schema: ZodType<T>): Promise<T> {
+  const parsed = schema.safeParse(await getJson(path, 'default'));
+  if (parsed.success) return parsed.data;
+
+  /*
+   * The browser keeps a response for an hour, so its copy can be from before a release that changed
+   * this shape. One more request goes past that copy. "Try again" alone would read it again.
+   */
+  const fresh = schema.safeParse(await getJson(path, 'reload'));
+  if (fresh.success) return fresh.data;
 
   // A response that does not match its own schema is an error, not something to
   // render. Half-rendering a drifted payload is how a wrong number reaches a reader.
-  const parsed = schema.safeParse(await readJson(res));
-  if (!parsed.success) {
-    throw new ApiRequestError(
-      'MALFORMED',
-      res.status,
-      'The server returned an unexpected response.',
-    );
-  }
-  return parsed.data;
+  throw new ApiRequestError('MALFORMED', 200, 'The server returned an unexpected response.');
 }
