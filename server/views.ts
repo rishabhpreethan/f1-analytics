@@ -16,28 +16,38 @@
  * page can disagree with another. `official.test.ts` holds them to formula1.com's own totals.
  */
 
-/** The race session of one round, as a subquery. `CROSS JOIN` keeps SQLite entering by season. */
-const raceSession = (year: number, round: number): string =>
+type SessionType = 'R' | 'SR';
+
+/** One round's race or sprint, as a subquery. `CROSS JOIN` keeps SQLite entering by season. */
+const sessionOf = (year: number, round: number, type: SessionType = 'R'): string =>
   `(SELECT x.id FROM season xs
     CROSS JOIN round xr ON xr.season_id = xs.id AND xr.number = ${String(round)}
-    CROSS JOIN session x ON x.round_id = xr.id AND x.type = 'R'
+    CROSS JOIN session x ON x.round_id = xr.id AND x.type = '${type}'
     WHERE xs.year = ${String(year)})`;
 
-/** Out before the start, and recorded as retirements. formula1.com lists both as DNS. */
-const NEVER_STARTED = [
-  [2017, 15, 'raikkonen'],
-  [2025, 1, 'hadjar'],
-] as const;
-
-const NEVER_STARTED_SQL = NEVER_STARTED.map(
-  ([year, round, ref]) => `(se.session_id = ${raceSession(year, round)}
+/** One driver's entry in one race or sprint, as a condition on `se`. */
+const isEntry = (year: number, round: number, type: SessionType, ref: string): string =>
+  `(se.session_id = ${sessionOf(year, round, type)}
       AND se.round_entry_id IN (SELECT xe.id FROM round_entry xe
         JOIN team_driver xt ON xt.id = xe.team_driver_id
-        JOIN driver xd ON xd.id = xt.driver_id WHERE xd.reference = '${ref}'))`,
-).join(' OR ');
+        JOIN driver xd ON xd.id = xt.driver_id WHERE xd.reference = '${ref}'))`;
+
+/** Out before the start, and recorded as retirements. formula1.com lists each as DNS. */
+const NEVER_STARTED = [
+  isEntry(2017, 15, 'R', 'raikkonen'),
+  isEntry(2025, 1, 'R', 'hadjar'),
+  isEntry(2022, 11, 'SR', 'alonso'),
+  isEntry(2025, 6, 'SR', 'leclerc'),
+].join(' OR ');
+
+/** Tenth, a lap down, and DNF: formula1.com lists him as both. */
+const RETIRED_TENTH = isEntry(2014, 15, 'R', 'perez');
+
+/** Ninth on the lead lap, with a finishing time, and recorded as out with a broken power unit. */
+const FINISHED_NINTH = isEntry(2015, 11, 'R', 'bottas');
 
 /**
- * `session_entry`, with the outcome of three groups of race entries put right. **It takes the
+ * `session_entry`, with the outcome of 42 race and sprint entries put right. **It takes the
  * table's name on purpose:** SQLite resolves an unqualified name in `temp` first, so every query
  * reads the corrected rows without having to know about them. The table is `main.session_entry`.
  *
@@ -46,6 +56,9 @@ const NEVER_STARTED_SQL = NEVER_STARTED.map(
  * | withdrawn after running laps (22) | did not start | retired | Lauda drove two laps at Fuji in 1976 |
  * | United States 2005, the Michelin cars (14) | did not start | retired | formula1.com lists each as DNF |
  * | Räikkönen, Malaysia 2017; Hadjar, Australia 2025 | retired | did not start | out before the start; formula1.com lists DNS |
+ * | sprints: Alonso, Austria 2022; Leclerc, Miami 2025 | retired | did not start | the same |
+ * | Pérez, Japan 2014 | finished tenth | retired, still tenth | formula1.com lists 10th and DNF |
+ * | Bottas, Belgium 2015 | retired | finished | ninth on the lead lap, 61 seconds behind |
  *
  * The subqueries take no outer column, so each runs once per statement rather than once per row.
  */
@@ -55,12 +68,16 @@ SELECT
   se.laps_completed,
   CASE
     WHEN se.status = 30 AND se.laps_completed > 0 THEN 11
-    WHEN se.status = 30 AND se.session_id = ${raceSession(2005, 9)} THEN 11
-    WHEN se.status = 11 AND (${NEVER_STARTED_SQL}) THEN 30
+    WHEN se.status = 30 AND se.session_id = ${sessionOf(2005, 9)} THEN 11
+    WHEN se.status = 11 AND (${NEVER_STARTED}) THEN 30
+    WHEN se.status = 11 AND ${FINISHED_NINTH} THEN 0
+    WHEN se.status = 1 AND ${RETIRED_TENTH} THEN 11
     ELSE se.status
   END AS status,
   CASE
-    WHEN se.detail = 'Retired' AND (${NEVER_STARTED_SQL}) THEN 'Did not start'
+    WHEN se.detail = 'Retired' AND (${NEVER_STARTED}) THEN 'Did not start'
+    WHEN se.detail = 'Power Unit' AND ${FINISHED_NINTH} THEN 'Finished'
+    WHEN se.detail = '+1 Lap' AND ${RETIRED_TENTH} THEN 'Retired'
     ELSE se.detail
   END AS detail,
   se.fastest_lap_rank, se.is_classified, se.is_eligible_for_points, se.time_str, se.time_ms

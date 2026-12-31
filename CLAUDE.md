@@ -178,7 +178,7 @@ not see**, and never report a visual behaviour as working on the strength of a p
 misled an agent once, and this section has since gone stale twice more.*
 
 - **`main` holds everything through F8.** `feat/records` and `feat/foundation` are historical.
-- **2875 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
+- **2881 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
 - **Initial JS 170.20 KB / 250 (68.1%)** — the twelve routes are lazy chunks, which took it from
   225.76 KB. **Render-blocking CSS 21.52 KB / 25 (86.1%) is now the binding budget**, with 3.47 KB
   left. Size an asset by building with it and reading `check:budget`, **never** by gzipping the

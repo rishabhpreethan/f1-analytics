@@ -172,6 +172,16 @@ JOIN team t         ON t.id = de.team_id
 WHERE r.number IS NOT NULL
 ORDER BY s.year, r.number, (de.position IS NULL), de.position`;
 
+/** Sprints the driver retired from. A sprint is not a race here, so it is counted on its own. */
+export const SQL_DRIVER_SPRINT_DNFS = `
+SELECT count(*) AS sprintDnfs
+FROM driver d
+JOIN team_driver td   ON td.driver_id = d.id
+JOIN round_entry re   ON re.team_driver_id = td.id
+JOIN session_entry se ON se.round_entry_id = re.id
+JOIN session ses      ON ses.id = se.session_id AND ses.type = 'SR'
+WHERE d.reference = @ref AND se.status IN (10, 11)`;
+
 /**
  * The driver's qualifying classifications, every segment, for DR-5.
  *
@@ -238,6 +248,7 @@ const Q_DRIVER_PROFILE = prepared(SQL_DRIVER_PROFILE);
 const Q_DRIVER_RACES = prepared(SQL_DRIVER_RACES);
 const Q_DRIVER_QUALIFYING = prepared(SQL_DRIVER_QUALIFYING);
 const Q_DRIVER_CHAMPIONSHIPS = prepared(SQL_DRIVER_CHAMPIONSHIPS);
+const Q_DRIVER_SPRINT_DNFS = prepared(SQL_DRIVER_SPRINT_DNFS);
 
 /* ------------------------------------------------------------------------- row shapes */
 
@@ -473,6 +484,7 @@ export function buildTotals(
   races: readonly DriverRace[],
   entryCount: number,
   championships: number,
+  sprintDnfs: number,
 ): DriverTotals {
   let starts = 0;
   let wins = 0;
@@ -512,6 +524,7 @@ export function buildTotals(
     fastestLaps,
     racesWithFastestLapData,
     dnfs,
+    sprintDnfs,
     mechanicalDnfs,
     accidentDnfs,
     disqualifications,
@@ -757,6 +770,7 @@ export function buildDriver(
   qualifyingRows: readonly DriverQualifyingRow[],
   championshipRows: readonly DriverChampionshipRow[],
   seasonComplete: ReadonlyMap<number, boolean>,
+  sprintDnfs: number,
 ): Driver {
   const races = collapseRaces(raceRows, qualifyingRows);
   const seasons = buildSeasons(races, championshipRows, seasonComplete);
@@ -784,7 +798,7 @@ export function buildDriver(
       ageAtFirstRace: ageYears(profile.dateOfBirth, firstRace?.date ?? null),
       ageAtLastRace: ageYears(profile.dateOfBirth, lastRace?.date ?? null),
     },
-    totals: buildTotals(races, raceRows.length, championships),
+    totals: buildTotals(races, raceRows.length, championships, sprintDnfs),
     seasons,
     races,
     gridVsFinish: buildGridVsFinish(races),
@@ -815,5 +829,6 @@ export function readDriver(reference: string): Driver | null {
     Q_DRIVER_QUALIFYING().all({ ref: reference }) as DriverQualifyingRow[],
     Q_DRIVER_CHAMPIONSHIPS().all({ ref: reference }) as DriverChampionshipRow[],
     readSeasonCompleteness(),
+    (Q_DRIVER_SPRINT_DNFS().get({ ref: reference }) as { sprintDnfs: number }).sprintDnfs,
   );
 }

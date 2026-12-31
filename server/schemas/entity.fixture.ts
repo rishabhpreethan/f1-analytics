@@ -60,6 +60,7 @@ export const driverFixture: Driver = {
     fastestLaps: 0,
     racesWithFastestLapData: 0,
     dnfs: 0,
+    sprintDnfs: 0,
     mechanicalDnfs: 0,
     accidentDnfs: 0,
     disqualifications: 0,

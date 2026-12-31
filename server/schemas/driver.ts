@@ -176,6 +176,11 @@ export const driverTotalsSchema = z.strictObject({
    * car and finished second in another, and the race's result is the second place.
    */
   dnfs: z.number().int().nonnegative(),
+  /**
+   * Sprints that ended the same way, 2021+. **Not in `dnfs`**, which is a count of races and is
+   * read beside `starts`. Formula 1's published total is the two added together.
+   */
+  sprintDnfs: z.number().int().nonnegative(),
   /** `status = 11`. The reliability half of a DNF. */
   mechanicalDnfs: z.number().int().nonnegative(),
   /** `status = 10`. Accident, collision, spun off. */

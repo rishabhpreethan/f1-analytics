@@ -12,8 +12,8 @@ import { writePartRunSeasonDatabase } from './queries/partRunSeason.fixture';
 
 /**
  * **What the site counts is what Formula 1 counts.** Two facts are not in the database as the sport
- * records them: who is credited with a pole, and three groups of race starts. `server/views.ts`
- * corrects both, and this file holds it to F1's published numbers.
+ * records them: who is credited with a pole, and how 42 entries ended. `server/views.ts` corrects
+ * both, and this file holds it to F1's published numbers.
  */
 
 /* ==================================================================================
@@ -118,6 +118,59 @@ describe('the corrections, on a written database', () => {
     expect(entry(1, 2)).toEqual({ status: 11, detail: 'Retired' });
     db.close();
   });
+
+  const named = (file: string, sql: string) => {
+    const write = new Database(file);
+    write.exec(sql);
+    write.close();
+  };
+
+  it('does the same for a sprint, and leaves that driver’s race alone (Leclerc, Miami 2025)', () => {
+    const at = { season: 1, year: 2025, number: 6 } as const;
+    const set = `status = 11, detail = 'Retired', laps_completed = 0`;
+    const leclerc = `UPDATE driver SET reference = 'leclerc' WHERE id = 1;`;
+    open('miami-sprint', (file) => {
+      stage(file, 1, at, [{ driver: 1, set }]);
+      named(file, `${leclerc} UPDATE session SET type = 'SR' WHERE round_id = 1 AND type = 'R';`);
+    });
+    expect(entry(1, 1)).toEqual({ status: 30, detail: 'Did not start' });
+    db.close();
+
+    open('miami-race', (file) => {
+      stage(file, 1, at, [{ driver: 1, set }]);
+      named(file, leclerc);
+    });
+    expect(entry(1, 1)).toEqual({ status: 11, detail: 'Retired' });
+    db.close();
+  });
+
+  it('calls Pérez’s tenth place at Japan 2014 a retirement, as F1 does', () => {
+    open('suzuka', (file) => {
+      const lapped = `status = 1, detail = '+1 Lap'`;
+      stage(file, 1, { season: 1, year: 2014, number: 15 }, [
+        { driver: 1, set: lapped },
+        { driver: 2, set: lapped },
+      ]);
+      named(file, `UPDATE driver SET reference = 'perez' WHERE id = 1`);
+    });
+    expect(entry(1, 1)).toEqual({ status: 11, detail: 'Retired' });
+    expect(entry(1, 2)).toEqual({ status: 1, detail: '+1 Lap' });
+    db.close();
+  });
+
+  it('calls Bottas’s ninth place at Belgium 2015 a finish', () => {
+    open('spa', (file) => {
+      const broke = `status = 11, detail = 'Power Unit'`;
+      stage(file, 1, { season: 1, year: 2015, number: 11 }, [
+        { driver: 1, set: broke },
+        { driver: 2, set: broke },
+      ]);
+      named(file, `UPDATE driver SET reference = 'bottas' WHERE id = 1`);
+    });
+    expect(entry(1, 1)).toEqual({ status: 0, detail: 'Finished' });
+    expect(entry(1, 2)).toEqual({ status: 11, detail: 'Power Unit' });
+    db.close();
+  });
 });
 
 /* ==================================================================================
@@ -126,31 +179,31 @@ describe('the corrections, on a written database', () => {
 
 /**
  * Career totals as published on each driver's page at formula1.com, read on 2026-12-30, after the
- * 2026 finale: *Grands Prix entered* (which counts races started) and *pole positions*. Every
- * driver on the 2026 grid.
+ * 2026 finale: *Grands Prix entered* (which counts races started), *pole positions* and *DNFs*
+ * (which counts sprints too). Every driver on the 2026 grid.
  */
-const PUBLISHED: Readonly<Record<string, { starts: number; poles: number }>> = {
-  albon: { starts: 149, poles: 0 },
-  alonso: { starts: 450, poles: 22 },
-  antonelli: { starts: 47, poles: 7 },
-  arvid_lindblad: { starts: 22, poles: 0 },
-  bearman: { starts: 50, poles: 0 },
-  bortoleto: { starts: 46, poles: 0 },
-  bottas: { starts: 268, poles: 20 },
-  colapinto: { starts: 49, poles: 0 },
-  gasly: { starts: 200, poles: 1 },
-  hadjar: { starts: 43, poles: 1 },
-  hamilton: { starts: 403, poles: 105 },
-  hulkenberg: { starts: 272, poles: 1 },
-  lawson: { starts: 58, poles: 0 },
-  leclerc: { starts: 194, poles: 27 },
-  max_verstappen: { starts: 256, poles: 51 },
-  norris: { starts: 174, poles: 20 },
-  perez: { starts: 304, poles: 3 },
-  piastri: { starts: 91, poles: 6 },
-  russell: { starts: 175, poles: 14 },
-  sainz: { starts: 252, poles: 6 },
-  stroll: { starts: 212, poles: 1 },
+const PUBLISHED: Readonly<Record<string, { starts: number; poles: number; dnfs: number }>> = {
+  albon: { starts: 149, poles: 0, dnfs: 30 },
+  alonso: { starts: 450, poles: 22, dnfs: 97 },
+  antonelli: { starts: 47, poles: 7, dnfs: 5 },
+  arvid_lindblad: { starts: 22, poles: 0, dnfs: 5 },
+  bearman: { starts: 50, poles: 0, dnfs: 9 },
+  bortoleto: { starts: 46, poles: 0, dnfs: 9 },
+  bottas: { starts: 268, poles: 20, dnfs: 41 },
+  colapinto: { starts: 49, poles: 0, dnfs: 8 },
+  gasly: { starts: 200, poles: 1, dnfs: 30 },
+  hadjar: { starts: 43, poles: 1, dnfs: 5 },
+  hamilton: { starts: 403, poles: 105, dnfs: 35 },
+  hulkenberg: { starts: 272, poles: 1, dnfs: 50 },
+  lawson: { starts: 58, poles: 0, dnfs: 8 },
+  leclerc: { starts: 194, poles: 27, dnfs: 26 },
+  max_verstappen: { starts: 256, poles: 51, dnfs: 37 },
+  norris: { starts: 174, poles: 20, dnfs: 18 },
+  perez: { starts: 304, poles: 3, dnfs: 49 },
+  piastri: { starts: 91, poles: 6, dnfs: 8 },
+  russell: { starts: 175, poles: 14, dnfs: 23 },
+  sainz: { starts: 252, poles: 6, dnfs: 46 },
+  stroll: { starts: 212, poles: 1, dnfs: 49 },
 };
 
 /** Retired drivers' poles, from formula1.com articles. All but Vettel's reach back past 2003. */
@@ -173,17 +226,36 @@ describe.skipIf(!hasDatabase)('the archive against formula1.com', () => {
   const upTo2026 = (ref: string) =>
     (readDriver(ref)?.races ?? []).filter((race) => race.year <= 2026);
 
-  it.each(Object.entries(PUBLISHED))('%s: starts and poles', (ref, published) => {
+  const sprintRetirements = (ref: string): number =>
+    (
+      getDb()
+        .prepare(
+          `SELECT count(*) AS n FROM v_entry
+           WHERE session_type = 'SR' AND status IN (10, 11) AND driver_ref = ? AND year <= 2026`,
+        )
+        .get(ref) as { n: number }
+    ).n;
+
+  it.each(Object.entries(PUBLISHED))('%s: starts, poles and retirements', (ref, published) => {
     const races = upTo2026(ref);
     expect({
       starts: races.filter((r) => r.outcome !== 'didNotStart' && r.outcome !== 'didNotQualify')
         .length,
       poles: races.filter((r) => r.isPole).length,
+      dnfs:
+        races.filter((r) => r.outcome === 'accident' || r.outcome === 'mechanical').length +
+        sprintRetirements(ref),
     }).toEqual(published);
   });
 
   it.each(Object.entries(PUBLISHED_POLES))('%s: %i poles', (ref, published) => {
     expect(readDriver(ref)?.totals.poles).toBe(published);
+  });
+
+  /** Neither will race again, so these do not move. Vettel: Austria 2022. Senna had no sprints. */
+  it('publishes sprint retirements beside the race ones, never inside them', () => {
+    expect(readDriver('vettel')?.totals).toMatchObject({ sprintDnfs: 1 });
+    expect(readDriver('senna')?.totals).toMatchObject({ sprintDnfs: 0 });
   });
 
   it('has exactly one pole for every race with a result, back to 1950', () => {
