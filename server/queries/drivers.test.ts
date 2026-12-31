@@ -294,8 +294,7 @@ describe('buildTotals — DR-2', () => {
 
   it('counts a retirement by `status`, never by a null position (traps 3 and 27)', () => {
     expect(totals.dnfs).toBe(1);
-    expect(totals.accidentDnfs).toBe(1);
-    expect(totals.mechanicalDnfs).toBe(0);
+    expect(totals.dnfCauses).toEqual({ mechanical: 0, accident: 1, driver: 0, unrecorded: 0 });
   });
 
   it('publishes the row count beside the race count so a shared drive is visible', () => {

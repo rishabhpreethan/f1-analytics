@@ -35,8 +35,7 @@ const TOTALS: DriverTotals = {
   racesWithFastestLapData: 0,
   dnfs: 61,
   sprintDnfs: 0,
-  mechanicalDnfs: 42,
-  accidentDnfs: 19,
+  dnfCauses: { mechanical: 42, accident: 19, driver: 0, unrecorded: 0 },
   disqualifications: 0,
   championships: 2,
 };
@@ -57,6 +56,7 @@ function race(over: Partial<DriverRace>): DriverRace {
     gridStatus: 'grid',
     position: 1,
     outcome: 'finished',
+    retirementCause: null,
     detail: 'Finished',
     isClassified: true,
     points: 10,

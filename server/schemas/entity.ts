@@ -72,6 +72,28 @@ export const entityRoundRefSchema = z.strictObject({
 export const qualifyingSessionSchema = z.enum(['Q3', 'Q2', 'Q1', 'QA', 'QB']);
 
 /**
+ * Why a car retired, as far as the source says (trap 31).
+ *
+ * `status` alone cannot answer it. **From 2023 the source records nearly every retirement as
+ * `Retired` under the mechanical code, crashes included**: at Monaco in 2024 four cars crashed and
+ * all four carry it. So a retirement whose `detail` names no cause is `unrecorded`, never a guess.
+ *
+ * `driver` is a driver who was hurt or unwell, which is neither the car nor an accident.
+ */
+export const retirementCauseSchema = z.enum(['mechanical', 'accident', 'driver', 'unrecorded']);
+
+/** One count per cause. They add up to the retirements they describe. */
+export const retirementCausesSchema = z.strictObject({
+  mechanical: z.number().int().nonnegative(),
+  accident: z.number().int().nonnegative(),
+  driver: z.number().int().nonnegative(),
+  unrecorded: z.number().int().nonnegative(),
+});
+
+export type RetirementCause = z.infer<typeof retirementCauseSchema>;
+export type RetirementCauses = z.infer<typeof retirementCausesSchema>;
+
+/**
  * DR-4's career figure, with **its own exclusions counted**.
  *
  * A mean over "the races where the metric applies" is only honest if the reader can see
