@@ -2,12 +2,15 @@ import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-q
 import {
   type Race,
   type RaceLaps,
+  type RacePractice,
   type RaceStints,
   raceLapsSchema,
+  racePracticeSchema,
   raceSchema,
   raceStintsSchema,
 } from '@schemas/race';
 import { type ApiRequestError, apiGet, isTerminalApiError } from '@/lib/api';
+import { hasPractice } from './practice';
 
 /**
  * The only place the race endpoints are fetched. Components never fetch
@@ -39,6 +42,8 @@ export const raceLapsQueryKey = (year: number, round: number) =>
   ['race-laps', year, round] as const;
 export const raceStintsQueryKey = (year: number, round: number) =>
   ['race-stints', year, round] as const;
+export const racePracticeQueryKey = (year: number, round: number) =>
+  ['race-practice', year, round] as const;
 
 const HOUR_MS = 3_600_000;
 
@@ -116,6 +121,28 @@ export function useRaceStints(race: Race | undefined): UseQueryResult<RaceStints
 }
 
 /**
+ * Practice results. **Fires only once the reader has opened the section**, and only for a race with
+ * practice laps. What was fetched stays when it is closed again.
+ */
+export function useRacePractice(
+  race: Race | undefined,
+  open: boolean,
+): UseQueryResult<RacePractice, ApiRequestError> {
+  return useQuery<RacePractice, ApiRequestError>({
+    queryKey: racePracticeQueryKey(race?.year ?? 0, race?.round ?? 0),
+    queryFn: () =>
+      apiGet(
+        `/api/seasons/${String(race?.year)}/races/${String(race?.round)}/practice`,
+        racePracticeSchema,
+      ),
+    enabled: open && race !== undefined && hasPractice(race),
+    staleTime: HOUR_MS,
+    gcTime: HOUR_MS,
+    retry,
+  });
+}
+
+/**
  * The "Try again" action behind a race-page state card.
  *
  * It lives in the feature rather than in the state components so the query keys stay in one
@@ -132,5 +159,6 @@ export function useRetryRace(ref: { year: number; round: number } | null): () =>
     void client.invalidateQueries({ queryKey: raceQueryKey(ref.year, ref.round) });
     void client.invalidateQueries({ queryKey: raceLapsQueryKey(ref.year, ref.round) });
     void client.invalidateQueries({ queryKey: raceStintsQueryKey(ref.year, ref.round) });
+    void client.invalidateQueries({ queryKey: racePracticeQueryKey(ref.year, ref.round) });
   };
 }

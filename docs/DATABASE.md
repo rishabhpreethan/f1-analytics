@@ -137,14 +137,15 @@ including mid-season team changes. `role` is an undocumented enum — do not dis
 > **Never gate a feature on this flag.** Test for the existence of `lap` rows instead
 > (`EXISTS (SELECT 1 FROM lap …)`).
 
-> ### ⚠ PRACTICE IS NOT A USABLE DATASET
+> ### ⚠ PRACTICE IS USABLE FOR 2025 AND 2026 ONLY
 > 423 FP1 sessions hold **982 entries between them**, and `session_entry.time_ms` is **NULL for
-> every practice row**. Practice carries position, `laps_completed` and `fastest_lap_rank` only.
-> **Do not build practice features.** Treat practice as schedule metadata.
+> every practice row**. Before 2025 that leaves a few places with no times, so there is nothing to
+> show; one weekend of 2023 (Mexico City) is the exception.
 >
-> **2025 and 2026 are the exception, and only at lap level**: 24 of 24 and 22 of 23 FP1 sessions
-> have `lap` rows with times (one weekend of 2023 does too; nothing else before 2025). That is two
-> seasons of 77, so the rule stands. Changing it is a product decision, not a query.
+> **2025 and 2026 have laps**: all 60 sessions of 2025, and 56 of the 57 run in 2026 — first
+> practice at Las Vegas is missing. The race page shows those, closed until clicked (Rishabh,
+> 2026-12-31). A driver's time comes from `lap`, by trap 32's rule. There are no tyres and no fuel,
+> so practice says nothing about race pace.
 
 #### `round_entry` — 27,847 rows
 `id`, `api_id`, `round_id`, `team_driver_id`, `car_number`. A car's entry into a weekend.
@@ -281,7 +282,7 @@ Derived groupings the app should use:
 | **Pit stops** | **2011** | |
 | Sprint | **2021** | |
 | Sprint qualifying | **2023** | |
-| Practice | *never* | present but unusable (§2.3) |
+| Practice | **2025** | and one weekend of 2023 (§2.3) |
 
 **Race lap coverage by decade** — the constraint on the flagship features:
 
@@ -622,7 +623,7 @@ count quoted outside this table** — read §7 itself.
 | # | Trap | Rule |
 |---|---|---|
 | 1 | `has_time_data` is wrong in both directions | Test for `lap` rows (§6.4) |
-| 2 | Practice looks available but is empty | Do not build practice features |
+| 2 | Practice looks available from 2006 and is empty before 2025 | Test for `lap` rows per session (§2.3) |
 | 3 | `position IS NULL` ≠ DNF | Use `is_classified` / `status` (§3). **On a race row it is stronger than that — see trap 27**: `position` is never NULL there at all, so the NULL test is not merely wrong, it is unreachable |
 | 4 | Summing points across eras | Use `driver_championship`, or rate metrics (§5) |
 | 5 | `base_team` and `penalty` are empty | No lineage or penalty features |
@@ -652,6 +653,7 @@ count quoted outside this table** — read §7 itself.
 | 29 | **Fastest in qualifying is not pole** | Formula 1 credits pole to whoever starts first, so a grid penalty or a sprint moves it: at Monaco in 2012 Michael Schumacher was 1st in `Q3` and Webber has the pole. **Read `v_pole`, never `Q3` position 1 and never a bare `grid = 1`**: nine races hold two or three `grid = 1` rows. Checked on 2026-12-30 against formula1.com: career totals for all 21 current drivers with a race (Hamilton 105, Verstappen 51), 25 races from 1953 to 2001, the nine shared rows, and every race from 2003 where the two differ. **São Paulo 2022 is Russell's here**, who won the sprint, because formula1.com's total for him counts it, though its report of that Friday gives Magnussen the pole |
 | 30 | **`status` is wrong about how 42 entries ended** | 22 are "did not start" after running laps (Lauda, two at Fuji in 1976; Norris, 48 in Mexico in 2019). 14 are the Michelin cars at Indianapolis in 2005, which formula1.com lists as DNF. Two are the reverse: Räikkönen in Malaysia 2017 and Hadjar in Australia 2025 are "retired" and never started. Two sprints are the same: Alonso in Austria 2022 and Leclerc in Miami 2025. Pérez was tenth at Japan 2014 *and* a DNF on formula1.com. Bottas at Belgium 2015 is "Power Unit" and finished ninth on the lead lap. The temp view `session_entry` corrects all 42. **What is not checked:** a retired driver's DNS recorded as a lap-0 retirement, where formula1.com publishes no career total to catch it. **formula1.com's *DNF* totals count sprints, and its race starts do not.** Races and sprints with `status IN (10, 11)`, added together, equal its figure for all 21 current drivers (read 2026-12-30) |
 | 31 | **From 2023 the source does not say why a car retired** | 246 of the 249 race retirements from 2023 to 2026 read just `Retired`, all but one under `status = 11`, the mechanical code. Crashes are in there: Pérez, Hülkenberg, Magnussen and Ocon at Monaco in 2024. So a mechanical count from `status = 11` blames the car for every recent accident. **Read `retirementCause(status, detail)`** (`server/queries/race.ts`), which answers `unrecorded` where `detail` names no cause. It also keeps apart 47 entries where the driver was hurt or unwell, which carry the mechanical code too |
+| 32 | **A practice lap can have a time, not be deleted, and still not count** | Nine practice results show it. Eight drivers have one timed lap and no fastest lap at all (Lawson, Australia 2025 FP3: 1:46.861); formula1.com shows no time for the five that were looked up. Albon, Austin 2026 FP1, has a 1:42.316 that did not count and a 2:16.468 that did; formula1.com has him 40.416 s behind, which is the second. **Take the lap with `is_entry_fastest_lap = 1`, never `min(time_ms)`.** With that rule, times and places agree in all 119 sessions; without it they do not |
 
 ---
 

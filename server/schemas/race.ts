@@ -497,6 +497,36 @@ export const raceStintsSchema = z.strictObject({
   durations: pitDurationSummarySchema,
 });
 
+/* ---------------------------- GET /api/seasons/:year/races/:round/practice */
+
+export const practiceTypeSchema = z.enum(['FP1', 'FP2', 'FP3']);
+
+/** One driver in one practice session. */
+export const practiceResultSchema = raceDriverSchema.extend({
+  position: z.number().int().positive(),
+  /** The lap the source calls the driver's fastest. Null when no lap counted. */
+  bestLapMs: durationMsSchema.nullable(),
+  laps: z.number().int().nonnegative(),
+});
+
+export const practiceSessionSchema = z.strictObject({
+  type: practiceTypeSchema,
+  /** By place. **Empty when the session is not in the data**, which is not "nobody ran". */
+  results: z.array(practiceResultSchema),
+});
+
+/** Fetched only when a reader opens practice: most visits never pay for it. */
+export const racePracticeSchema = z.strictObject({
+  year: seasonYearSchema,
+  round: roundNumberSchema,
+  /** Every practice session of the weekend, in order: three, or one on a sprint weekend. */
+  sessions: z.array(practiceSessionSchema),
+});
+
+export type PracticeType = z.infer<typeof practiceTypeSchema>;
+export type PracticeResult = z.infer<typeof practiceResultSchema>;
+export type PracticeSession = z.infer<typeof practiceSessionSchema>;
+export type RacePractice = z.infer<typeof racePracticeSchema>;
 export type GridStatus = z.infer<typeof gridStatusSchema>;
 export type RaceOutcome = z.infer<typeof raceOutcomeSchema>;
 export type RaceDriver = z.infer<typeof raceDriverSchema>;

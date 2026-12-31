@@ -1109,6 +1109,38 @@
    * weight rather than by colour: a retirement is not a status to be alarmed by (§3.4.3), it is the
    * ordinary outcome of about a fifth of every race ever run.
    */
+  /* The closed line is the whole panel until it is clicked, so all of it is the target. */
+  .race-practice summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--size-touch);
+    padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4);
+    color: var(--ink-tertiary);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .race-practice summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* The site's own ring, drawn inside: the panel clips anything beyond its edge. */
+  .race-practice summary:focus-visible {
+    border-radius: var(--radius-lg);
+    outline-offset: -2px;
+  }
+
+  .race-practice[open] summary svg {
+    rotate: 180deg;
+  }
+
+  .race-practice-head {
+    display: grid;
+    gap: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 1) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+  }
+
   .race-result {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;

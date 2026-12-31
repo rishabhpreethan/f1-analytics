@@ -11,6 +11,8 @@ import { RaceDataState } from '@/features/race/RaceDataState';
 import { LapTimeTrace, PitTimeline, StintChart } from '@/features/race/RaceLapCharts';
 import { PaceDegradation } from '@/features/race/RacePaceDegradation';
 import { RaceMasthead } from '@/features/race/RaceMasthead';
+import { RacePractice } from '@/features/race/RacePractice';
+import { hasPractice } from '@/features/race/practice';
 import {
   resolveRaceRef,
   selectClassificationView,
@@ -18,7 +20,13 @@ import {
   selectRaceDataStates,
 } from '@/features/race/selectors';
 import { selectRankChart } from '@/features/race/series';
-import { useRace, useRaceLaps, useRaceStints, useRetryRace } from '@/features/race/useRace';
+import {
+  useRace,
+  useRaceLaps,
+  useRacePractice,
+  useRaceStints,
+  useRetryRace,
+} from '@/features/race/useRace';
 import { snapToPositionTick } from '@/features/season/progression';
 
 /**
@@ -59,6 +67,9 @@ export function RaceDeepDive() {
    * Belgian Grand Prix that ran two laps behind the safety car — has lap rows and no stops, which is
    * the one race in the data where `hasPitData` is false inside its coverage window. */
   const stints = useRaceStints(race.data);
+  /* Closed until clicked, and nothing is asked for before that. */
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const practice = useRacePractice(race.data, practiceOpen);
   const retry = useRetryRace(address);
 
   /* The whole field is the default: §6.5.4a's rank chart plots the field as context and caps the
@@ -289,6 +300,17 @@ export function RaceDeepDive() {
               </>
             )}
           </section>
+
+          {/* About 1,130 races have no practice laps. They get no line at all, not an empty one. */}
+          {data !== undefined && hasPractice(data) && (
+            <RacePractice
+              practice={practice.data ?? null}
+              errorCode={practice.error?.code ?? null}
+              open={practiceOpen}
+              onToggle={setPracticeOpen}
+              onRetry={retry}
+            />
+          )}
         </>
       )}
     </div>

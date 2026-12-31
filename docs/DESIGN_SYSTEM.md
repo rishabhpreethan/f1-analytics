@@ -2203,8 +2203,8 @@ scope is visible when the F1/F2 decision is made (⚑ Rishabh's call, §6):
 | **Composition split** | part-to-whole within a category | **share bar** — one row per category, segments per entity, normalised to 1 | `scaleBand` + `scaleLinear`. **Built F5** as `ShareChart`, §6.6.3 |
 
 **Not in this list, and not to be added:** anything requiring tyre compounds, weather, sector times,
-telemetry or practice analysis. None of it exists in the data (`REQUIREMENTS.md` §6), and 423 FP1
-sessions hold 698 entries with no times at all.
+telemetry or analysis of practice. None of it exists in the data (`REQUIREMENTS.md` §6): practice has
+lap times for 2025 and 2026, without tyres or fuel, so it is a results table (RD-13) and never a chart.
 
 **Two rows above were wrong and are corrected here rather than edited silently.**
 
@@ -2420,6 +2420,14 @@ look at nine-in-ten will otherwise reasonably conclude it is broken.
 **Queued, not yet specified:** RD-5 gap to leader (P1), RD-6 position-change events (P1), RD-9
 consistency (P1), RD-8 and RD-12 (P2). RD-11 weekend session times needs `session.timestamp` and
 `session.timezone` and is a list, not a chart.
+
+**RD-13 — practice, closed until clicked** _(2026-12-31, Rishabh's brief)_. The last thing on the page:
+one line, "Practice sessions", with a chevron. It is a `<details>` in a `season-panel`, and the whole
+line is the target, 48px high. Opening it is what asks for the data. Inside are the session buttons
+(none on a sprint weekend, which has one session) and the classification's own table: place, driver,
+best lap, gap, laps. The gap goes below 768px. The heading is "Best lap" and not "Fastest lap" because
+the longer one pushed Laps off a 390px screen. The focus ring is drawn inside the panel, which clips
+anything outside it. Seen in Chrome at 1470 and 390px, light and dark, with the keyboard.
 
 #### 6.6.2 F4 / F5 / F6 — the three entity pages, specified _(2026-08-08)_
 
@@ -4466,7 +4474,7 @@ It is neutral, not a warning (§3.4.3). Concrete copy per boundary:
 | Qualifying (1994) | "Qualifying positions aren't available for 1985. Qualifying data begins in 1994." |
 | Q1/Q2/Q3 (2006) | "Segment-by-segment qualifying isn't available for 2001. Q1, Q2 and Q3 times begin in 2006." |
 | Sprint (2021) | "There was no sprint at this event. Sprint races begin in 2021." |
-| Practice | "Practice sessions are listed for schedule only — no timing is available for them." |
+| Practice (2025) | None. A race with no practice laps has no practice section, so there is no gap to explain. One session missing from a weekend that has others: "Practice 1 is missing from the data." |
 
 Coverage-aware controls (NV-8) reuse the same sentences in a tooltip on the disabled control, so the
 explanation is identical wherever the user meets the boundary.
