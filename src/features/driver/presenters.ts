@@ -42,6 +42,7 @@ export function driverRibbon(seasons: readonly DriverSeason[]): RibbonSeason[] {
 
 /** Which coverage footnote a tile points at. One key per distinct *reason*, never per tile. */
 export const FASTEST_LAP_NOTE = 'fastest-lap';
+export const SPRINT_RETIREMENTS_NOTE = 'sprint-retirements';
 
 /**
  * §6.6.2.2 — the eight figures, and the **denominator rule** applied to the one that needs it.
@@ -80,7 +81,13 @@ export function driverTiles(totals: DriverTotals): StatTile[] {
       value: figure(totals.fastestLaps, totals.racesWithFastestLapData),
       ...(covered(totals.racesWithFastestLapData) ? {} : { note: FASTEST_LAP_NOTE }),
     },
-    { key: 'dnfs', label: 'Retirements', value: totals.dnfs },
+    {
+      key: 'dnfs',
+      label: 'Retirements',
+      /* Formula 1's DNF figure counts sprints, though its starts do not. */
+      value: totals.dnfs + totals.sprintDnfs,
+      ...(totals.sprintDnfs === 0 ? {} : { note: SPRINT_RETIREMENTS_NOTE }),
+    },
     { key: 'championships', label: 'Championships', value: totals.championships, emphasis: true },
   ];
 }
@@ -105,6 +112,13 @@ export function driverCoverageNotes(totals: DriverTotals): CoverageNote[] {
         totals.racesWithFastestLapData === 0
           ? `Fastest laps are not recorded for any of this driver's races, so a count cannot be given. The fastest-lap flag exists for 1958 and 1959 and again from 2004, and for no season in between. Finishing positions and points are complete for this career.`
           : `Fastest laps are recorded for ${String(totals.racesWithFastestLapData)} of ${String(totals.starts)} starts, so the count covers only those. The flag exists for 1958 and 1959 and again from 2004, and for no season in between. Finishing positions and points are complete for this career.`,
+    });
+  }
+
+  if (totals.sprintDnfs > 0) {
+    notes.push({
+      key: SPRINT_RETIREMENTS_NOTE,
+      text: `Retirements include ${String(totals.sprintDnfs)} from sprints, as Formula 1 counts them. The other ${String(totals.dnfs)} ${totals.dnfs === 1 ? 'is' : 'are'} from Grands Prix.`,
     });
   }
 

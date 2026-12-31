@@ -272,7 +272,7 @@ describe('buildTotals — DR-2', () => {
     race({ round: 4, position: 19, status: 10, detail: 'Accident' }),
     race({ round: 5, position: 12, grid: 0, status: 1, isClassified: 1, detail: '+2 Laps' }),
   ];
-  const totals = buildTotals(collapseRaces(rows, []), rows.length, 1);
+  const totals = buildTotals(collapseRaces(rows, []), rows.length, 1, 0);
 
   /**
    * The resolved doc conflict, asserted. `REQUIREMENTS.md` §5.1 said a start was
@@ -299,7 +299,7 @@ describe('buildTotals — DR-2', () => {
   });
 
   it('publishes the row count beside the race count so a shared drive is visible', () => {
-    const shared = buildTotals(collapseRaces(ASCARI_1950_R7, []), ASCARI_1950_R7.length, 0);
+    const shared = buildTotals(collapseRaces(ASCARI_1950_R7, []), ASCARI_1950_R7.length, 0, 0);
     expect(shared.races).toBe(1);
     expect(shared.entries).toBe(2);
   });
@@ -320,7 +320,7 @@ describe('buildTotals — DR-2', () => {
       ],
     );
     expect(races.map((r) => r.isPole)).toEqual([false, true, true]);
-    expect(buildTotals(races, 3, 0).poles).toBe(2);
+    expect(buildTotals(races, 3, 0, 0).poles).toBe(2);
   });
 });
 

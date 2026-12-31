@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DriverRace, DriverSeason, DriverTotals } from '@schemas/driver';
 import {
   FASTEST_LAP_NOTE,
+  SPRINT_RETIREMENTS_NOTE,
   driverCoverageNotes,
   driverRibbon,
   driverTiles,
@@ -33,6 +34,7 @@ const TOTALS: DriverTotals = {
   fastestLaps: 25,
   racesWithFastestLapData: 0,
   dnfs: 61,
+  sprintDnfs: 0,
   mechanicalDnfs: 42,
   accidentDnfs: 19,
   disqualifications: 0,
@@ -98,6 +100,25 @@ describe('driverTiles — §6.6.2.2, the denominator rule has three states', () 
     expect(poles).toMatchObject({ value: 26 });
     expect(poles?.note).toBeUndefined();
     expect(driverTiles({ ...TOTALS, poles: 0 }).find((t) => t.key === 'poles')?.value).toBe(0);
+  });
+
+  it('adds sprint retirements to the race ones, as Formula 1 does, and says how many', () => {
+    const modern = { ...TOTALS, racesWithFastestLapData: 161, dnfs: 92, sprintDnfs: 5 };
+    const tile = driverTiles(modern).find((t) => t.key === 'dnfs');
+    expect(tile).toMatchObject({ value: 97, note: SPRINT_RETIREMENTS_NOTE });
+    expect(driverCoverageNotes(modern)).toEqual([
+      {
+        key: SPRINT_RETIREMENTS_NOTE,
+        text: 'Retirements include 5 from sprints, as Formula 1 counts them. The other 92 are from Grands Prix.',
+      },
+    ]);
+  });
+
+  it('says nothing about sprints when none ended early', () => {
+    const tile = driverTiles(TOTALS).find((t) => t.key === 'dnfs');
+    expect(tile).toMatchObject({ value: 61 });
+    expect(tile?.note).toBeUndefined();
+    expect(driverCoverageNotes(TOTALS).map((n) => n.key)).not.toContain(SPRINT_RETIREMENTS_NOTE);
   });
 
   it('never publishes a career points total', () => {

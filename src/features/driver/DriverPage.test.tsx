@@ -85,6 +85,7 @@ const DRIVER: Driver = {
     fastestLaps: 0,
     racesWithFastestLapData: 0,
     dnfs: 61,
+    sprintDnfs: 0,
     mechanicalDnfs: 42,
     accidentDnfs: 19,
     disqualifications: 0,

@@ -732,7 +732,8 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
         bareWord += row.n;
       }
     }
-    expect(statesDeficit).toBe(7279);
+    // 7,279 in the file. `views.ts` makes Pérez's +1 Lap at Japan 2014 the retirement F1 lists.
+    expect(statesDeficit).toBe(7278);
     expect(bareWord).toBe(443);
   });
 
@@ -769,7 +770,7 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
       'Not classified | classified=0': 171,
       'Not classified | classified=1': 1,
       'states a figure | classified=0': 26,
-      'states a figure | classified=1': 7253,
+      'states a figure | classified=1': 7252, // 7,253 in the file, less Pérez at Japan 2014
     });
   });
 
@@ -861,10 +862,10 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
   /**
    * **The invariant the negative-gap defect violated**, stated as data rather than as
    * behaviour: a full-distance finisher's time is never below the winner's, so the one
-   * subtraction the selector still performs cannot go negative — while **668 non-finishers
+   * subtraction the selector still performs cannot go negative — while **667 non-finishers
    * carry a time**, which is why that subtraction must never be reached for them.
    */
-  it('no finisher’s time is below the winner’s, and 668 non-finishers carry a time anyway', () => {
+  it('no finisher’s time is below the winner’s, and 667 non-finishers carry a time anyway', () => {
     const row = getDb()
       .prepare(
         `WITH lead AS (
@@ -887,11 +888,12 @@ describe.skipIf(!hasDatabase)('race queries against the live database', () => {
     };
 
     expect(row.finisherBelowLeader).toBe(0);
-    expect(row.nonFinishersWithTime).toBe(668);
+    // 668 in the file. `views.ts` makes Bottas at Belgium 2015 the finisher his time says he was.
+    expect(row.nonFinishersWithTime).toBe(667);
     // The two halves of the defect: the visible one that was reported, and the larger
     // invisible one a `delta < 0` guard would have left in place.
     expect(row.wouldReadNegative).toBe(216);
-    expect(row.wouldReadPlausible).toBe(452);
+    expect(row.wouldReadPlausible).toBe(451);
   });
 
   it('the weekend list is schedule metadata, and practice carries almost nothing', () => {
