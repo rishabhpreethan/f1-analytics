@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useParams } from 'react-router';
 import { StateCard } from '@/components/ui/StateCard';
 import { Users } from '@/components/ui/icons';
 import { DriverPage } from '@/features/driver/DriverPage';
-import { useDriver, useRetryEntity } from '@/features/entity/useEntity';
+import { useDriver, useDriverPace, useRetryEntity } from '@/features/entity/useEntity';
+import { isSeasonInCoverage, selectCoverageNotice } from '@/features/meta/selectors';
+import { useMeta } from '@/features/meta/useMeta';
 import { resolveEntityRef } from '@/lib/entityRef';
 
 /**
@@ -27,6 +30,20 @@ export function DriverProfile() {
   const driver = useDriver(reference);
   const retry = useRetryEntity('driver', reference);
 
+  const meta = useMeta().data;
+  const [choice, setChoice] = useState<{ reference: string; year: number } | null>(null);
+  const seasons = driver.data?.seasons.map((season) => season.year).reverse() ?? [];
+  const paceYears =
+    meta === undefined ? [] : seasons.filter((year) => isSeasonInCoverage(meta, 'laps', year));
+  const paceYear =
+    choice !== null && choice.reference === reference ? choice.year : (paceYears[0] ?? null);
+  const pace = useDriverPace(reference, paceYear);
+  const lastSeason = seasons[0];
+  const paceNotice =
+    meta === undefined || lastSeason === undefined || paceYears.length > 0
+      ? null
+      : selectCoverageNotice(meta, 'laps', lastSeason);
+
   if (ref.status === 'invalid') {
     return (
       <div className="shell-container entity-page px-4 md:px-6 xl:px-8">
@@ -45,6 +62,19 @@ export function DriverProfile() {
       pending={driver.data === undefined && driver.error === null}
       error={driver.error === null ? null : { code: driver.error.code }}
       onRetry={retry}
+      pace={{
+        years: paceYears,
+        year: paceYear,
+        onYear: (year) => {
+          if (reference !== null) setChoice({ reference, year });
+        },
+        data: pace.data ?? null,
+        failed: pace.error !== null,
+        onRetry: () => {
+          void pace.refetch();
+        },
+        notice: paceNotice,
+      }}
     />
   );
 }
