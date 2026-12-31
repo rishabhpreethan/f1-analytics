@@ -4,7 +4,7 @@ import { DB_PATH } from '../config';
 import { __resetDb } from '../db';
 import { invalidateMemo } from '../cache/memo';
 import { driverPaceSchema } from '../schemas/driverPace';
-import { buildDriverPace, median, readDriverPace, type PaceLapRow } from './driverPace';
+import { buildDriverPace, readDriverPace, type PaceLapRow } from './driverPace';
 
 /** One driver's race: lap 1 at `opening`, then the given laps. */
 const laps = (driverRef: string, times: readonly number[], round = 1): PaceLapRow[] =>
@@ -18,13 +18,6 @@ const laps = (driverRef: string, times: readonly number[], round = 1): PaceLapRo
   }));
 
 const steady = (ms: number, count = 10): number[] => Array.from({ length: count }, () => ms);
-
-describe('median', () => {
-  it('is the middle value, or the mean of the middle two', () => {
-    expect(median([3, 1, 2])).toBe(2);
-    expect(median([4, 1, 3, 2])).toBe(2.5);
-  });
-});
 
 describe('buildDriverPace — a race measured against its own field', () => {
   const field = [

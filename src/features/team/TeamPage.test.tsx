@@ -69,6 +69,10 @@ function season(over: Partial<TeamSeason>): TeamSeason {
     isSeasonComplete: true,
     isChampion: true,
     driverRacePointsTotal: 56,
+    starts: 16,
+    dnfCauses: { mechanical: 3, accident: 1, driver: 0, unrecorded: 0 },
+    averageGrid: 3.5,
+    pitStops: null,
     drivers: [driver({}), driver({ driverRef: 'von_trips', surname: 'von Trips', racePoints: 22 })],
     ...over,
   };
@@ -89,6 +93,8 @@ const TEAM: Team = {
     wins: 12,
     podiums: 40,
     driversUsed: 14,
+    starts: 130,
+    dnfCauses: { mechanical: 40, accident: 12, driver: 0, unrecorded: 0 },
     championships: 1,
   },
   seasons: [

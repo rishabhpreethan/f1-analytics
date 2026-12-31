@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { entityRoundRefSchema } from './entity';
+import { entityRoundRefSchema, retirementCausesSchema } from './entity';
 import { seasonYearSchema } from './meta';
 import {
   adjustmentSchema,
@@ -90,6 +90,10 @@ export const teamTotalsSchema = z.strictObject({
   podiums: z.number().int().nonnegative(),
   /** Distinct drivers who started a race for the team. */
   driversUsed: z.number().int().nonnegative(),
+  /** Races started, once per driver: two cars in one race are two. The sum of the seasons'. */
+  starts: z.number().int().nonnegative(),
+  /** CN-5. The starts that ended in retirement, by cause (`retirementCauseSchema`). */
+  dnfCauses: retirementCausesSchema,
   /**
    * Constructors' Championships won.
    *
@@ -141,6 +145,22 @@ export const teamSeasonDriverSchema = z.strictObject({
   racePointsShare: z.number().min(0).max(1).nullable(),
 });
 
+/**
+ * CN-6. A season of a team's pit stops against everybody's stops **in the same races**.
+ *
+ * The source times the whole trip through the pit lane, not the wheel change, and pit lanes differ
+ * in length. Each stop is therefore measured against the median stop of its own race. Stops over a
+ * minute are left out: 581 of the 634 are cars waiting out a red flag, and the rest are repairs.
+ */
+export const pitCrewSeasonSchema = z.strictObject({
+  /** The median of the season's stops. **Positive is quicker** than the race's median stop. */
+  secondsGained: z.number(),
+  stops: z.number().int().positive(),
+  /** 1 is the quickest of `teams`. */
+  rank: z.number().int().positive(),
+  teams: z.number().int().positive(),
+});
+
 export const teamSeasonSchema = z.strictObject({
   year: seasonYearSchema,
   entries: z.number().int().nonnegative(),
@@ -171,6 +191,13 @@ export const teamSeasonSchema = z.strictObject({
    * `points` in any best-N era and in any season with a shared drive.
    */
   driverRacePointsTotal: championshipPointsSchema,
+  /** The drivers' starts together, and CN-5: those that ended in retirement, by cause. */
+  starts: z.number().int().nonnegative(),
+  dnfCauses: retirementCausesSchema,
+  /** CN-7. Mean starting place of the team's cars. Null when every car started from the pits. */
+  averageGrid: z.number().positive().nullable(),
+  /** Null before 2011, when stops were first recorded. */
+  pitStops: pitCrewSeasonSchema.nullable(),
   /** Ordered by race points descending, then by first round, then surname. */
   drivers: z.array(teamSeasonDriverSchema),
 });
@@ -187,5 +214,6 @@ export type TeamProfile = z.infer<typeof teamProfileSchema>;
 export type TeamCareerSpan = z.infer<typeof teamCareerSpanSchema>;
 export type TeamTotals = z.infer<typeof teamTotalsSchema>;
 export type TeamSeasonDriver = z.infer<typeof teamSeasonDriverSchema>;
+export type PitCrewSeason = z.infer<typeof pitCrewSeasonSchema>;
 export type TeamSeason = z.infer<typeof teamSeasonSchema>;
 export type Team = z.infer<typeof teamSchema>;
