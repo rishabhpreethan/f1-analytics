@@ -233,14 +233,108 @@ describe('first-ever and first-since', () => {
   });
 });
 
-describe('the same race is not a record being broken', () => {
-  it('withholds youngest when the holding was taken earlier in that same race', () => {
-    // Both start for the first time at a new circuit: one first-ever, no "youngest".
+describe('a race is judged whole, not driver by driver', () => {
+  const a: DriverSpec = { ref: 'a', dob: '1970-01-01' };
+  const b: DriverSpec = { ref: 'b', dob: '1972-01-01' };
+  const c: DriverSpec = { ref: 'c', dob: '1974-01-01' };
+  const START = { achievement: 'start', scopeKind: 'all-time' } as const;
+  /** Both reading orders of every result list. Neither may change what a race did. */
+  const bothWays = (races: RaceInput[]) =>
+    [races, races.map((r) => ({ ...r, results: [...r.results].reverse() }))].map((input) =>
+      runEngine(input),
+    );
+  const tallies = (events: RawEvent[]) =>
+    find(events, START).filter((e) => e.kind === 'most' || e.kind === 'equal');
+  const names = (events: RawEvent[]) =>
+    events.map((e) => [e.kind, e.holder.ref, e.sharedWith.map((d) => d.ref), e.value.count]);
+
+  it('does not call a driver level with a holder who added to the record in the same race', () => {
+    const races = [won('2000-03-01', b), won('2000-04-01', b, [a]), won('2000-05-01', b, [a])];
+    for (const engine of bothWays(races)) {
+      expect(tallies(eventsAt(engine, 1))).toEqual([]);
+      expect(tallies(eventsAt(engine, 2))).toEqual([]);
+    }
+  });
+
+  it('keeps a shared lead with whoever had it first, and its date', () => {
+    const races = [won('2000-03-01', b), won('2000-04-01', a), won('2000-05-01', a, [b])];
+    for (const engine of bothWays(races)) {
+      expect(find(eventsAt(engine, 2), { ...START, kind: 'most' })).toEqual([]);
+      const most = standingRecords(engine.state).find(
+        (s) => s.event.kind === 'most' && s.event.achievement === 'start',
+      );
+      expect(most?.event.holder.ref).toBe('b');
+      expect(most?.event.race.date).toBe('2000-03-01');
+      expect(most?.coHolders.map((d) => d.ref)).toEqual(['a']);
+    }
+  });
+
+  it('names both drivers who pass a record together, the better finisher first', () => {
+    const races = [won('2000-03-01', c, [a, b]), won('2000-04-01', b, [a])];
+    for (const engine of bothWays(races)) {
+      expect(names(tallies(eventsAt(engine, 1)))).toEqual([['most', 'b', ['a'], 2]]);
+    }
+  });
+
+  it('names both drivers who draw level together', () => {
+    const races = [won('2000-03-01', c), won('2000-04-01', a, [b])];
+    for (const engine of bothWays(races)) {
+      expect(names(tallies(eventsAt(engine, 1)))).toEqual([['equal', 'a', ['b'], 1]]);
+    }
+  });
+
+  it('gives an age record to the youngest or oldest of those who beat it, and to nobody else', () => {
+    const races = [won('2000-06-01', b), won('2001-06-01', old, [a, kid, c])];
+    for (const engine of bothWays(races)) {
+      const events = find(eventsAt(engine, 1), START);
+      expect(names(events.filter((e) => e.kind === 'youngest'))).toEqual([
+        ['youngest', 'kid', [], undefined],
+      ]);
+      expect(names(events.filter((e) => e.kind === 'oldest'))).toEqual([
+        ['oldest', 'old', [], undefined],
+      ]);
+    }
+  });
+
+  it('does not take "oldest" from a holder who is older again today', () => {
+    // a was 30 when it was set. b is 31 here, but a is racing too, and is 33.
+    const races = [won('2000-06-01', a), won('2003-06-01', b, [a])];
+    for (const engine of bothWays(races)) {
+      expect(find(eventsAt(engine, 1), { ...START, kind: 'oldest' })).toEqual([]);
+      const oldest = standingRecords(engine.state).find(
+        (s) => s.event.kind === 'oldest' && s.event.achievement === 'start',
+      );
+      expect(oldest?.event.holder.ref).toBe('a');
+      expect(oldest?.event.race.date).toBe('2000-06-01');
+    }
+  });
+
+  it('names both when two drivers end a wait, or do it first', () => {
+    const fr1: DriverSpec = { ref: 'fr1', nationality: 'French' };
+    const fr2: DriverSpec = { ref: 'fr2', nationality: 'French' };
+    const podium = { achievement: 'podium', scopeKind: 'nationality' } as const;
+    const races = [
+      won('2000-06-01', a),
+      won('2001-06-01', fr2, [fr1]),
+      won('2002-06-01', a),
+      won('2010-06-01', fr1, [fr2]),
+    ];
+    for (const engine of bothWays(races)) {
+      expect(names(find(eventsAt(engine, 1), { ...podium, kind: 'first-ever' }))).toEqual([
+        ['first-ever', 'fr2', ['fr1'], undefined],
+      ]);
+      const [since] = find(eventsAt(engine, 3), { ...podium, kind: 'first-since' });
+      expect(since?.holder.ref).toBe('fr1');
+      expect(since?.sharedWith.map((d) => d.ref)).toEqual(['fr2']);
+      expect(since?.displaced?.holder.ref).toBe('fr2');
+    }
+  });
+
+  it('says only "first" of a scope’s first race, whoever is youngest in it', () => {
     const e = runEngine([race('2000-06-01', [result(old), result(kid, { position: 11 })], 'new')]);
     const events = eventsAt(e, 0);
     expect(find(events, { kind: 'youngest' })).toEqual([]);
     expect(find(events, { kind: 'equal' })).toEqual([]);
-    // …but the younger driver still holds it afterwards.
     const youngestStart = standingRecords(e.state).find(
       (s) => s.event.kind === 'youngest' && s.event.achievement === 'start',
     );

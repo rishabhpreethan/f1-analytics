@@ -233,6 +233,26 @@ describe.skipIf(!hasDatabase)('the records engine — against the archive', () =
     expect(Math.max(...shown)).toBeLessThanOrEqual(15);
   });
 
+  it('says the same thing whichever order a race’s drivers are read in', () => {
+    const { races } = readRaceInputs();
+    const said = (input: typeof races) =>
+      [...runEngine(input).eventsByRace.values()].map((events) => fold(events));
+    const reversed = races.map((r) => ({ ...r, results: [...r.results].reverse() }));
+    // Until 2026-12-31 the shown list differed at 323 of 1,172 races.
+    expect(said(reversed)).toEqual(said(races));
+  });
+
+  it('names both drivers when two pass a record together — Bahrain 2025, 18 starts each', () => {
+    const { races } = readRaceInputs();
+    const [most] = fold(runEngine(races).eventsByRace.get('2025-4') ?? []).filter(
+      (e) => e.kind === 'most' && e.achievement === 'start' && e.scopeKind === 'circuit',
+    );
+    expect(most?.value.count).toBe(18);
+    expect(most?.holder.name).toBe('Lewis Hamilton'); // fifth; Alonso was fifteenth
+    expect(most?.sharedWith.map((d) => d.name)).toEqual(['Fernando Alonso']);
+    expect(most?.displaced?.holder.name).toBe('Kimi Räikkönen');
+  });
+
   it('excludes nobody for a missing birth date today — the 16 without one never raced', () => {
     expect(live().excluded).toBe(0);
   });

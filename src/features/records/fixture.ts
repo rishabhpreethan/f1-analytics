@@ -13,7 +13,8 @@ import type { RecordEvent, RecordsPayload } from './types';
  * A fixture typed from a brief would have shipped the brief's version.
  *
  * Regenerated from the same July data on 2026-12-30, when a pole became the one Formula 1 credits
- * and three groups of race starts were corrected (`server/views.ts`).
+ * and three groups of race starts were corrected (`server/views.ts`), and on 2026-12-31, when a
+ * race began to be judged whole and every record gained `sharedWith`.
  *
  * Regenerate it, never edit it by hand.
  */
@@ -45,6 +46,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: {},
       displaced: {
@@ -82,6 +84,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { age: 19.899, ageParts: { years: 19, days: 328 } },
       displaced: {
@@ -147,6 +150,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { age: 19.899, ageParts: { years: 19, days: 328 } },
       displaced: {
@@ -196,6 +200,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+      sharedWith: [],
       team: { ref: 'ferrari', name: 'Ferrari' },
       value: { age: 41.529, ageParts: { years: 41, days: 193 } },
       displaced: {
@@ -227,6 +232,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'arvid_lindblad', name: 'Arvid Lindblad' },
+      sharedWith: [],
       team: { ref: 'rb', name: 'RB F1 Team' },
       value: { age: 18.946, ageParts: { years: 18, days: 345 } },
       displaced: {
@@ -258,6 +264,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'spa', name: 'Circuit de Spa-Francorchamps' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: {},
       displaced: {
@@ -273,7 +280,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       racesWithout: 6,
     },
   ],
-  latestCounts: { raw: 31, distinct: 23, shown: 6 },
+  latestCounts: { raw: 27, distinct: 19, shown: 6 },
   threshold: 12,
   atStake: {
     race: {
@@ -387,6 +394,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'albon', name: 'Alexander Albon' },
+          sharedWith: [],
           team: { ref: 'williams', name: 'Williams' },
           value: {},
           displaced: null,
@@ -422,6 +430,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'alonso', name: 'Fernando Alonso' },
+          sharedWith: [],
           team: { ref: 'aston_martin', name: 'Aston Martin' },
           value: {},
           displaced: null,
@@ -456,6 +465,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bearman', name: 'Oliver Bearman' },
+          sharedWith: [],
           team: { ref: 'haas', name: 'Haas F1 Team' },
           value: {},
           displaced: null,
@@ -490,6 +500,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'ocon', name: 'Esteban Ocon' },
+          sharedWith: [],
           team: { ref: 'haas', name: 'Haas F1 Team' },
           value: {},
           displaced: null,
@@ -524,6 +535,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'stroll', name: 'Lance Stroll' },
+          sharedWith: [],
           team: { ref: 'aston_martin', name: 'Aston Martin' },
           value: {},
           displaced: null,
@@ -558,6 +570,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'colapinto', name: 'Franco Colapinto' },
+          sharedWith: [],
           team: { ref: 'alpine', name: 'Alpine F1 Team' },
           value: {},
           displaced: {
@@ -589,6 +602,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'lawson', name: 'Liam Lawson' },
+          sharedWith: [],
           team: { ref: 'rb', name: 'RB F1 Team' },
           value: {},
           displaced: {
@@ -620,6 +634,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'stroll', name: 'Lance Stroll' },
+          sharedWith: [],
           team: { ref: 'aston_martin', name: 'Aston Martin' },
           value: {},
           displaced: {
@@ -661,6 +676,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'arvid_lindblad', name: 'Arvid Lindblad' },
+          sharedWith: [],
           team: { ref: 'rb', name: 'RB F1 Team' },
           value: {},
           displaced: null,
@@ -695,6 +711,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'lawson', name: 'Liam Lawson' },
+          sharedWith: [],
           team: { ref: 'rb', name: 'RB F1 Team' },
           value: {},
           displaced: null,
@@ -729,6 +746,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'albon', name: 'Alexander Albon' },
+          sharedWith: [],
           team: { ref: 'williams', name: 'Williams' },
           value: {},
           displaced: null,
@@ -764,6 +782,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'arvid_lindblad', name: 'Arvid Lindblad' },
+          sharedWith: [],
           team: { ref: 'rb', name: 'RB F1 Team' },
           value: { age: 18.965, ageParts: { years: 18, days: 352 } },
           displaced: {
@@ -804,6 +823,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bearman', name: 'Oliver Bearman' },
+          sharedWith: [],
           team: { ref: 'haas', name: 'Haas F1 Team' },
           value: { age: 21.216, ageParts: { years: 21, days: 79 } },
           displaced: {
@@ -844,6 +864,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'alonso', name: 'Fernando Alonso' },
+          sharedWith: [],
           team: { ref: 'aston_martin', name: 'Aston Martin' },
           value: {},
           displaced: null,
@@ -878,6 +899,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'colapinto', name: 'Franco Colapinto' },
+          sharedWith: [],
           team: { ref: 'alpine', name: 'Alpine F1 Team' },
           value: {},
           displaced: null,
@@ -912,6 +934,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'gasly', name: 'Pierre Gasly' },
+          sharedWith: [],
           team: { ref: 'alpine', name: 'Alpine F1 Team' },
           value: {},
           displaced: null,
@@ -946,6 +969,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'ocon', name: 'Esteban Ocon' },
+          sharedWith: [],
           team: { ref: 'haas', name: 'Haas F1 Team' },
           value: {},
           displaced: null,
@@ -980,6 +1004,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bortoleto', name: 'Gabriel Bortoleto' },
+          sharedWith: [],
           team: { ref: 'audi', name: 'Audi' },
           value: {},
           displaced: {
@@ -1021,6 +1046,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+          sharedWith: [],
           team: { ref: 'mercedes', name: 'Mercedes' },
           value: { age: 19.918, ageParts: { years: 19, days: 335 } },
           displaced: {
@@ -1060,6 +1086,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bortoleto', name: 'Gabriel Bortoleto' },
+          sharedWith: [],
           team: { ref: 'audi', name: 'Audi' },
           value: { age: 21.78, ageParts: { years: 21, days: 285 } },
           displaced: {
@@ -1100,6 +1127,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hadjar', name: 'Isack Hadjar' },
+          sharedWith: [],
           team: { ref: 'red_bull', name: 'Red Bull' },
           value: { age: 21.824, ageParts: { years: 21, days: 301 } },
           displaced: {
@@ -1148,6 +1176,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'gasly', name: 'Pierre Gasly' },
+          sharedWith: [],
           team: { ref: 'alpine', name: 'Alpine F1 Team' },
           value: {},
           displaced: {
@@ -1189,6 +1218,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hadjar', name: 'Isack Hadjar' },
+          sharedWith: [],
           team: { ref: 'red_bull', name: 'Red Bull' },
           value: {},
           displaced: {
@@ -1230,6 +1260,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'sainz', name: 'Carlos Sainz' },
+          sharedWith: [],
           team: { ref: 'williams', name: 'Williams' },
           value: {},
           displaced: {
@@ -1270,6 +1301,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bottas', name: 'Valtteri Bottas' },
+          sharedWith: [],
           team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
           value: { age: 36.91, ageParts: { years: 36, days: 332 } },
           displaced: {
@@ -1310,6 +1342,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hulkenberg', name: 'Nico Hülkenberg' },
+          sharedWith: [],
           team: { ref: 'audi', name: 'Audi' },
           value: { age: 38.936, ageParts: { years: 38, days: 341 } },
           displaced: {
@@ -1350,6 +1383,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'perez', name: 'Sergio Pérez' },
+          sharedWith: [],
           team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
           value: { age: 36.496, ageParts: { years: 36, days: 181 } },
           displaced: {
@@ -1380,6 +1414,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+          sharedWith: [],
           team: { ref: 'ferrari', name: 'Ferrari' },
           value: { age: 41.548, ageParts: { years: 41, days: 200 } },
           displaced: {
@@ -1428,6 +1463,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+          sharedWith: [],
           team: { ref: 'ferrari', name: 'Ferrari' },
           value: { age: 41.548, ageParts: { years: 41, days: 200 } },
           displaced: {
@@ -1458,6 +1494,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'hulkenberg', name: 'Nico Hülkenberg' },
+          sharedWith: [],
           team: { ref: 'audi', name: 'Audi' },
           value: { age: 38.936, ageParts: { years: 38, days: 341 } },
           displaced: {
@@ -1493,6 +1530,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+          sharedWith: [],
           team: { ref: 'mercedes', name: 'Mercedes' },
           value: {},
           displaced: null,
@@ -1523,6 +1561,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'sainz', name: 'Carlos Sainz' },
+          sharedWith: [],
           team: { ref: 'williams', name: 'Williams' },
           value: {},
           displaced: {
@@ -1554,6 +1593,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'bottas', name: 'Valtteri Bottas' },
+          sharedWith: [],
           team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
           value: {},
           displaced: null,
@@ -1588,6 +1628,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'perez', name: 'Sergio Pérez' },
+          sharedWith: [],
           team: { ref: 'cadillac', name: 'Cadillac F1 Team' },
           value: {},
           displaced: null,
@@ -1627,6 +1668,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'piastri', name: 'Oscar Piastri' },
+          sharedWith: [],
           team: { ref: 'mclaren', name: 'McLaren' },
           value: {},
           displaced: null,
@@ -1657,6 +1699,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'leclerc', name: 'Charles Leclerc' },
+          sharedWith: [],
           team: { ref: 'ferrari', name: 'Ferrari' },
           value: {},
           displaced: null,
@@ -1687,6 +1730,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
             circuit: { ref: 'hungaroring', name: 'Hungaroring' },
           },
           holder: { ref: 'leclerc', name: 'Charles Leclerc' },
+          sharedWith: [],
           team: { ref: 'ferrari', name: 'Ferrari' },
           value: {},
           displaced: null,
@@ -1712,6 +1756,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'silverstone', name: 'Silverstone Circuit' },
       },
       holder: { ref: 'fagioli', name: 'Luigi Fagioli' },
+      sharedWith: [],
       team: { ref: 'alfa', name: 'Alfa Romeo' },
       value: { age: 53.058, ageParts: { years: 53, days: 22 } },
       displaced: null,
@@ -1734,6 +1779,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'silverstone', name: 'Silverstone Circuit' },
       },
       holder: { ref: 'farina', name: 'Nino Farina' },
+      sharedWith: [],
       team: { ref: 'alfa', name: 'Alfa Romeo' },
       value: { age: 47.218, ageParts: { years: 47, days: 79 } },
       displaced: null,
@@ -1756,6 +1802,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'reims', name: 'Reims-Gueux' },
       },
       holder: { ref: 'fagioli', name: 'Luigi Fagioli' },
+      sharedWith: [],
       team: { ref: 'alfa', name: 'Alfa Romeo' },
       value: { age: 53.058, ageParts: { years: 53, days: 22 } },
       displaced: {
@@ -1784,6 +1831,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'monaco', name: 'Circuit de Monaco' },
       },
       holder: { ref: 'chiron', name: 'Louis Chiron' },
+      sharedWith: [],
       team: { ref: 'lancia', name: 'Lancia' },
       value: { age: 55.799, ageParts: { years: 55, days: 292 } },
       displaced: {
@@ -1795,7 +1843,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       coverage: null,
       implies: [],
       significance: 33.8,
-      achievers: 217,
+      achievers: 216,
       lineageLength: 2,
       coHolders: [],
     },
@@ -1812,6 +1860,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'albert_park', name: 'Albert Park Grand Prix Circuit' },
       },
       holder: { ref: 'michael_schumacher', name: 'Michael Schumacher' },
+      sharedWith: [],
       team: { ref: 'ferrari', name: 'Ferrari' },
       value: { age: 43.549, ageParts: { years: 43, days: 201 } },
       displaced: null,
@@ -1834,6 +1883,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'albert_park', name: 'Albert Park Grand Prix Circuit' },
       },
       holder: { ref: 'max_verstappen', name: 'Max Verstappen' },
+      sharedWith: [],
       team: { ref: 'toro_rosso', name: 'Toro Rosso' },
       value: { age: 17.454, ageParts: { years: 17, days: 166 } },
       displaced: {
@@ -1845,7 +1895,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
       coverage: null,
       implies: [],
       significance: 41.1,
-      achievers: 756,
+      achievers: 754,
       lineageLength: 7,
       coHolders: [],
     },
@@ -1862,6 +1912,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'catalunya', name: 'Circuit de Barcelona-Catalunya' },
       },
       holder: { ref: 'max_verstappen', name: 'Max Verstappen' },
+      sharedWith: [],
       team: { ref: 'red_bull', name: 'Red Bull' },
       value: { age: 18.623, ageParts: { years: 18, days: 228 } },
       displaced: {
@@ -1890,6 +1941,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'catalunya', name: 'Circuit de Barcelona-Catalunya' },
       },
       holder: { ref: 'max_verstappen', name: 'Max Verstappen' },
+      sharedWith: [],
       team: { ref: 'red_bull', name: 'Red Bull' },
       value: { age: 18.623, ageParts: { years: 18, days: 228 } },
       displaced: {
@@ -1918,6 +1970,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'monza', name: 'Autodromo Nazionale di Monza' },
       },
       holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { count: 104 },
       displaced: {
@@ -1946,6 +1999,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'silverstone', name: 'Silverstone Circuit' },
       },
       holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { count: 69 },
       displaced: {
@@ -1974,6 +2028,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'catalunya', name: 'Circuit de Barcelona-Catalunya' },
       },
       holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { count: 207 },
       displaced: {
@@ -2002,6 +2057,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'portimao', name: 'Autódromo Internacional do Algarve' },
       },
       holder: { ref: 'hamilton', name: 'Lewis Hamilton' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { count: 106 },
       displaced: {
@@ -2030,6 +2086,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'marina_bay', name: 'Marina Bay Street Circuit' },
       },
       holder: { ref: 'alonso', name: 'Fernando Alonso' },
+      sharedWith: [],
       team: { ref: 'alpine', name: 'Alpine F1 Team' },
       value: { count: 437 },
       displaced: {
@@ -2058,6 +2115,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'suzuka', name: 'Suzuka Circuit' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { age: 18.615, ageParts: { years: 18, days: 224 } },
       displaced: {
@@ -2086,6 +2144,7 @@ export const RECORDS_FIXTURE: RecordsPayload = {
         circuit: { ref: 'shanghai', name: 'Shanghai International Circuit' },
       },
       holder: { ref: 'antonelli', name: 'Andrea Kimi Antonelli' },
+      sharedWith: [],
       team: { ref: 'mercedes', name: 'Mercedes' },
       value: { age: 19.554, ageParts: { years: 19, days: 202 } },
       displaced: {

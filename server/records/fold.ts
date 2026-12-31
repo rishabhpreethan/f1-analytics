@@ -14,7 +14,8 @@ import { significance } from './significance';
  *
  * ======================================================================== the relation
  *
- * `p` absorbs `e` when, for the same driver in the same race and the same `kind`:
+ * `p` absorbs `e` when, in the same race and for the same `kind`, everybody named by `e` is also
+ * named by `p` (a podium two drivers shared is not swallowed by one of them winning), and:
  *
  * 1. `p`'s achievement implies `e`'s (a win is a podium; everything is a start), **and**
  * 2. `p`'s scope contains `e`'s (all-time contains Dutch; Dutch contains Dutch-at-Catalunya),
@@ -42,9 +43,14 @@ export function score(event: RawEvent): Scored {
   return { ...event, significance: significance(event), implies: [] };
 }
 
+function namesAll(p: Scored, e: Scored): boolean {
+  const named = [p.holder, ...p.sharedWith];
+  return [e.holder, ...e.sharedWith].every((d) => named.some((n) => n.ref === d.ref));
+}
+
 function absorbs(p: Scored, e: Scored): boolean {
-  if (p.holder.ref !== e.holder.ref || raceId(p.race) !== raceId(e.race)) return false;
-  if (p.kind !== e.kind) return false;
+  if (p.kind !== e.kind || raceId(p.race) !== raceId(e.race)) return false;
+  if (!namesAll(p, e)) return false;
   if (p.achievement === e.achievement && p.scopeKind === e.scopeKind) return false;
   if (!achievementImplies(p.achievement, e.achievement)) return false;
   if (!scopeContains(p.scopeKind, e.scopeKind)) return false;
@@ -92,6 +98,7 @@ export function toRecordEvent(event: Scored): RecordEvent {
     scope: event.scope,
     race: event.race,
     holder: event.holder,
+    sharedWith: event.sharedWith,
     team: event.team,
     value: event.value,
     displaced: event.displaced,

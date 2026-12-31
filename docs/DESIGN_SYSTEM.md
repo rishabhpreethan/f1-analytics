@@ -4078,7 +4078,7 @@ needs no colour and survives every CVD simulation by construction.
 **Masthead.** `.season-eyebrow` `The record book · rewritten after every race`; `h1` *After the
 Belgian Grand Prix* at `--display-md`; a mono dateline in `--text-xs` uppercase `--ink-tertiary` —
 `2026 · Round 10` (a link to `/seasons/2026/races/10`, §1.0a) · `19 Jul 2026`; and the **lead**, at
-`--text-md` / `--text-lg` ≥768, 52ch: *23 records fell at Spa. The oldest of them had stood for 73
+`--text-md` / `--text-lg` ≥768, 52ch: *19 records fell at Spa. The oldest of them had stood for 73
 years.* The count is `latestCounts.distinct` — after the engine folds implied duplicates, before its
 significance threshold — because the shown list is the cut, not the race.
 
@@ -4087,8 +4087,8 @@ order). Two columns ≥1024 (`minmax(0,1fr) auto`, 48px gap, aligned to the bott
 
 | Part | Spec |
 |---|---|
-| Portrait | `EntityPortrait` box, the holder, team bar from `event.team`; its `CreditLine` under the words (§7.18.1 — CC BY wants the photographer's name visible beside the photograph) |
-| Holder | the full name — never a derived surname (*Zhou Guanyu*) — as a link to `/drivers/:ref`; Archivo 700, `--display-md` → `--display-lg` ≥768 → `--display-xl` ≥1440. Affordance: a 2px `--accent-mark` underline at 0.14em offset, transparent at rest, arriving at `dur.fast` on hover / focus |
+| Portrait | `EntityPortrait` box, the holder (the best finisher, when several share it), team bar from `event.team`; its `CreditLine` under the words (§7.18.1 — CC BY wants the photographer's name visible beside the photograph) |
+| Holder | the full name — never a derived surname (*Zhou Guanyu*) — as a link to `/drivers/:ref`; Archivo 700, `--display-md` → `--display-lg` ≥768 → `--display-xl` ≥1440. Affordance: a 2px `--accent-mark` underline at 0.14em offset, transparent at rest, arriving at `dur.fast` on hover / focus. **Drivers who did it together are all named**, each their own link: *Hamilton, Alonso and Bottas* (`HolderLinks`), in the hero and in the rows. Five names were looked at, 390 / 768 / 1470px |
 | Claim | `h3`, the sentence (§6.6.7.2), capitalised and closed. `--text-lg` Inter 500 < 768, `--display-sm` Archivo 600 above; `--ink-secondary`; 34ch |
 | Second line | `displacedLine` — *Previously Graham Hill, aged 41 years, 112 days, in 1967.* — omitted for `first-since`, whose sentence already names the predecessor |
 | Window note | `coverage.note` as a sentence (`noteSentence`, capitalised, never reworded), with a 12px hatch swatch so the note and the hatch it explains read as one thing |
@@ -4115,7 +4115,7 @@ predecessor line at `--text-xs` tertiary; the window note; an 8px reign with its
 **and every other row's bar drops to `opacity: 0.32`** (`:has()`), so the pointed-at reign reads against
 the axis alone — a state, so it survives reduced motion. More than 8 rows: the first 6 and *Show all
 N records from Spa* (secondary `Button`); revealed rows are drawn, never grown (G-29). Under the list,
-`cutNote`: *These are the 6 that clear the engine's significance threshold. 17 smaller records from
+`cutNote`: *These are the 6 that clear the engine's significance threshold. 13 smaller records from
 the same race are not shown.*
 
 ##### 6.6.7.2 The sentence — `presenters.ts`, and its three rules
@@ -4221,6 +4221,7 @@ sideways, and the bars grow from a fixed right edge once the section is reached.
 | a year the scope opened, for `first-ever` | ✗ (`racesWithout` instead) | `first-ever` draws no bar |
 | the current grid, so a driver with nothing at stake is still listed | ✅ `atStake.grid` (2026-12-30) | — |
 | a circuit short name | ✗ | `CIRCUIT_SHORT` in `presenters.ts` |
+| everybody who set a record together | ✅ `event.sharedWith` (2026-12-31) | the hero and the rows name them all |
 
 Unused for now and worth using later: `achievers` (*the youngest of 29 winners here*), `racesWithout`
 (*at the 41st attempt*), `implies` (*and the youngest podium too*).
@@ -5970,3 +5971,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-30 | **F8 surface 3 — still standing.** §6.6.7.4 rewritten from specification to what was built; `ReignTrack` gains `standing` (§7.20); G-35 gains a scroll-started form. Two figures the specification would have printed were wrong and were corrected at the source: the holder count was counted per driver read rather than per race (Alonso the 25th holder of the most starts, not the 11th), and a pole record did not say it counts the fastest qualifier. No colour token added or changed → no §9 run | main session |
 | 2026-12-30 | **F8 surface 2 — at stake.** §6.6.7.3 rewritten from specification to what was built; `ReignTrack` gains `threatened` (§7.20); the payload gains `atStake.grid` (§6.6.7.6). Three lines of the specification changed because they would have been wrong or unsupported: *if he wins*, *nothing in the record book turns on Sunday*, and a season-opener judged on last year's grid without saying so. No colour token added or changed → no §9 run | main session |
 | 2026-12-30 | **Poles match Formula 1, from 1950.** §6.6.2.2: a pole is a plain figure on every driver page, no longer a dash or a partial count; the denominator rule now governs fastest laps alone. §6.6.7.3–4: the note *a pole here counts the fastest driver* is gone, because it no longer does. The circuit page names a pole sitter for every race run, and shows a dash for one that has not been. No token or motion change | main session |
+| 2026-12-31 | **A record several drivers reached together names all of them.** §6.6.7.1: the holder line is a list of links. The counts quoted from Spa 2026 move from 23 to 19 fallen records: the four that went were false (*Hamilton level with Alonso on 20 starts* at a race Alonso also started). No token or motion change | main session |

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link } from 'react-router';
 import { ReignTrack } from '@/components/charts/ReignTrack';
 import { EntityPortrait } from '@/components/entity/EntityPortrait';
 import { Button } from '@/components/ui/Button';
@@ -20,6 +19,7 @@ import {
   reignReadout,
   useReignMount,
 } from '@/lib/motion/records';
+import { HolderLinks } from './HolderLinks';
 import {
   ARCHIVE_START,
   axisPosition,
@@ -235,9 +235,7 @@ function ReignHero({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
           />
           <div className="reign-hero-words">
             <p className="reign-hero-holder">
-              <Link className="reign-holder-link" to={`/drivers/${event.holder.ref}`}>
-                {event.holder.name}
-              </Link>
+              <HolderLinks event={event} />
             </p>
             <h3 className="reign-hero-claim" id={claimId}>
               {`${capitalise(recordClaim(event, asOf))}.`}
@@ -321,9 +319,7 @@ function ReignRow({ event, asOf }: { event: RecordEvent; asOf: RaceRef }) {
       <div className="reign-row-text">
         <p className="reign-row-claim">{`${capitalise(recordClaim(event, asOf))}.`}</p>
         <p className="reign-row-meta">
-          <Link className="reign-holder-link" to={`/drivers/${event.holder.ref}`}>
-            {event.holder.name}
-          </Link>
+          <HolderLinks event={event} />
           {second !== null && <span>{` · ${second}`}</span>}
         </p>
         {event.coverage !== null && (

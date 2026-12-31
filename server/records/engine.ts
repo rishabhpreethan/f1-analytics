@@ -31,10 +31,19 @@ import {
  * ========================================================================= one rule, twice
  *
  * **`assess` decides and `commit` mutates, and they are separate functions on purpose.**
- * The historical walk calls `assess` then `commit` for every result; the what-if mode calls
+ * The historical walk calls `assess` for every result and then `commit`; the what-if mode calls
  * `assess` alone against the final state. So a hypothetical is judged by *exactly* the code
  * that judged history — there is no second implementation to drift — and it can never
  * mutate the state it reads. Replaying the archive per hypothetical is never needed.
+ *
+ * ============================================================== a race is judged whole
+ *
+ * Every driver in a race is assessed against the records as they stood **before** it, then
+ * `settle` keeps what is still true with the whole result in: a tally counts only if nobody ended
+ * the race above it, an age record goes to the youngest or oldest of those who beat it, and
+ * drivers who did the same thing together share one event. Until 2026-12-31 each driver was
+ * committed before the next was read, in alphabetical order, and the order decided what was shown
+ * at 323 of 1,172 races.
  *
  * ============================================================ the dates a record carries
  *
@@ -51,7 +60,9 @@ export interface RawEvent {
   scopeKey: string;
   scope: RecordScope;
   race: RecordRace;
+  /** The best-placed finisher, when several drivers share the event. */
   holder: RecordRef;
+  sharedWith: RecordRef[];
   team: RecordRef;
   value: RecordValue;
   displaced: RecordDisplaced | null;
@@ -85,11 +96,8 @@ interface MostHolding {
 }
 
 /**
- * The driver who last held a record **outright**, and how many have. Counted once a race is
- * complete, never per result: inside a race each driver is read in turn, so a grid walked from
- * its youngest to its oldest would otherwise credit every one of them with the oldest start. A
- * shared lead changes nothing — the count moves when one driver is alone at the top and was not
- * the last to be.
+ * The driver who last held a record **outright**, and how many have. A shared lead changes
+ * nothing — the count moves when one driver is alone at the top and was not the last to be.
  */
 interface Outright {
   ref: string | null;
@@ -146,7 +154,7 @@ export const FIRST_SINCE_MIN_YEARS = 5;
 export const raceId = (race: Pick<RecordRace, 'year' | 'round'>): string =>
   `${String(race.year)}-${String(race.round)}`;
 
-/** The distinct first seasons across the achievements — `[0, 2003, 2004]` today. */
+/** The distinct first seasons across the achievements — `[0, 2004]` today. */
 const WINDOW_STARTS: readonly number[] = [...new Set(ACHIEVEMENTS.map(windowStart))].sort(
   (a, b) => a - b,
 );
@@ -208,6 +216,11 @@ interface Context {
   truncated: boolean;
 }
 
+const refOf = (result: DriverResult): RecordRef => ({
+  ref: result.driverRef,
+  name: result.driverName,
+});
+
 function base(ctx: Context, kind: RecordKind): Omit<RawEvent, 'kind' | 'value' | 'displaced'> {
   return {
     achievement: ctx.def.id,
@@ -215,7 +228,8 @@ function base(ctx: Context, kind: RecordKind): Omit<RawEvent, 'kind' | 'value' |
     scopeKey: ctx.scopeKey,
     scope: ctx.scopeDef.describe(ctx.result, ctx.race),
     race: ctx.race,
-    holder: { ref: ctx.result.driverRef, name: ctx.result.driverName },
+    holder: refOf(ctx.result),
+    sharedWith: [],
     team: { ref: ctx.result.teamRef, name: ctx.result.teamName },
     // A `first-since` names a previous occurrence **inside** the window, and nothing between
     // it and now is missing — so it is true outright and carries no caveat. Every other kind
@@ -225,25 +239,8 @@ function base(ctx: Context, kind: RecordKind): Omit<RawEvent, 'kind' | 'value' |
 }
 
 /**
- * A holding taken earlier in this same race is not a record being broken — it is two
- * drivers doing something for the first time at once, which `first-ever` already said. The
- * younger still becomes the holder (`commit`); only the event is withheld.
- *
- * Module-level rather than a closure inside `assess`: this runs ~10⁵ times per walk, and a
- * per-call closure was a measurable share of it.
- */
-function takenBefore(holding: { since: string } | null, race: RecordRace): boolean {
-  return holding !== null && holding.since < race.date;
-}
-
-function eventOfKind(events: readonly RawEvent[], kind: RecordKind): RawEvent | null {
-  for (const e of events) if (e.kind === kind) return e;
-  return null;
-}
-
-/**
- * What this result would do to this cell — **without changing it**. `cell` is undefined
- * when nobody has achieved this in this scope yet.
+ * What this result, on its own, would do to this cell — **without changing it**. `cell` is
+ * undefined when nobody has achieved this in this scope yet.
  */
 export function assess(cell: Cell | undefined, ctx: Context): RawEvent[] {
   const { result, race } = ctx;
@@ -291,13 +288,7 @@ export function assess(cell: Cell | undefined, ctx: Context): RawEvent[] {
   const age = ctx.age;
 
   // Youngest *to* do it is decided at a driver's first time, never at a repeat.
-  if (
-    age !== null &&
-    firstTime &&
-    cell.youngest !== null &&
-    takenBefore(cell.youngest, race) &&
-    age.days < cell.youngest.ageDays
-  ) {
+  if (age !== null && firstTime && cell.youngest !== null && age.days < cell.youngest.ageDays) {
     events.push({
       ...base(ctx, 'youngest'),
       kind: 'youngest',
@@ -316,7 +307,6 @@ export function assess(cell: Cell | undefined, ctx: Context): RawEvent[] {
   if (
     age !== null &&
     cell.oldest !== null &&
-    takenBefore(cell.oldest, race) &&
     age.days > cell.oldest.ageDays &&
     cell.oldest.holder.ref !== ref
   ) {
@@ -335,7 +325,7 @@ export function assess(cell: Cell | undefined, ctx: Context): RawEvent[] {
   }
 
   const most = cell.most;
-  if (most !== null && most.holder.ref !== ref && takenBefore(most, race)) {
+  if (most !== null && most.holder.ref !== ref) {
     const count = (cell.counts.get(ref) ?? 0) + 1;
     if (count >= most.count) {
       events.push({
@@ -356,87 +346,149 @@ export function assess(cell: Cell | undefined, ctx: Context): RawEvent[] {
   return events;
 }
 
-/** Apply a result to the state. `events` is `assess`'s output for the same context. */
-export function commit(ctx: Context, events: readonly RawEvent[]): void {
-  let cell = ctx.slot.cells[ctx.achievementIndex];
-  if (cell === undefined) {
-    cell = {
-      achievement: ctx.def.id,
-      scopeKind: ctx.scopeDef.kind,
-      scope: ctx.scopeDef.describe(ctx.result, ctx.race),
-      youngest: null,
-      oldest: null,
-      most: null,
-      outright: {
-        youngest: { ref: null, holders: 0 },
-        oldest: { ref: null, holders: 0 },
-        most: { ref: null, holders: 0 },
-      },
-      counts: new Map(),
-      names: new Map(),
-      achievers: new Set(),
-      last: null,
-    };
-    ctx.slot.cells[ctx.achievementIndex] = cell;
+/** Best finisher first. Shared drives share a position, so the name settles those. */
+const byFinish = (a: DriverResult, b: DriverResult): number =>
+  a.position - b.position || a.driverRef.localeCompare(b.driverRef);
+
+const daysOf = (ctx: Context): number | null => ctx.age?.days ?? null;
+
+/** The youngest (`-1`) or oldest (`1`) of a group; the better finisher where two are level. */
+function extreme(group: readonly Context[], sign: 1 | -1): Context | null {
+  let best: Context | null = null;
+  for (const ctx of group) {
+    const days = daysOf(ctx);
+    if (days === null) continue;
+    const bestDays = best === null ? null : daysOf(best);
+    if (bestDays === null || (days - bestDays) * sign > 0) best = ctx;
+  }
+  return best;
+}
+
+const countAfter = (cell: Cell | undefined, ctx: Context): number =>
+  (cell?.counts.get(ctx.result.driverRef) ?? 0) + 1;
+
+/**
+ * What a race did to one cell. `group` is everyone in the race who achieved it in this scope, best
+ * finisher first, and `cell` is as it stood before the race.
+ */
+function settle(cell: Cell | undefined, group: readonly Context[]): RawEvent[] {
+  const found = group.map((ctx) => ({ ctx, events: assess(cell, ctx) }));
+  if (group.length === 1) return found[0]?.events ?? [];
+
+  const holds = (kind: 'oldest' | 'most'): boolean =>
+    cell !== undefined && group.some((ctx) => ctx.result.driverRef === cell[kind]?.holder.ref);
+  const top = Math.max(...group.map((ctx) => countAfter(cell, ctx)));
+  /* A driver's first time only: someone younger who has done it before is not "youngest to". */
+  const youngest = extreme(
+    group.filter((ctx) => cell?.achievers.has(ctx.result.driverRef) !== true),
+    -1,
+  );
+  const oldest = extreme(group, 1);
+
+  const stands = (event: RawEvent, ctx: Context): boolean => {
+    switch (event.kind) {
+      case 'first-ever':
+      case 'first-since':
+        return true;
+      case 'youngest':
+        return ctx === youngest;
+      case 'oldest':
+        return ctx === oldest;
+      case 'most':
+      case 'equal':
+        /* A holder in the same race added to it too, so nobody gained on them. */
+        return !holds('most') && countAfter(cell, ctx) === top;
+    }
+  };
+
+  const out: RawEvent[] = [];
+  for (const { ctx, events } of found) {
+    for (const event of events) {
+      if (!stands(event, ctx)) continue;
+      const together = out.find((e) => e.kind === event.kind);
+      if (together === undefined) out.push(event);
+      else together.sharedWith.push(event.holder);
+    }
+  }
+  return out;
+}
+
+function newCell(ctx: Context): Cell {
+  return {
+    achievement: ctx.def.id,
+    scopeKind: ctx.scopeDef.kind,
+    scope: ctx.scopeDef.describe(ctx.result, ctx.race),
+    youngest: null,
+    oldest: null,
+    most: null,
+    outright: {
+      youngest: { ref: null, holders: 0 },
+      oldest: { ref: null, holders: 0 },
+      most: { ref: null, holders: 0 },
+    },
+    counts: new Map(),
+    names: new Map(),
+    achievers: new Set(),
+    last: null,
+  };
+}
+
+/** Apply a race to one cell. `group` and `events` are `settle`'s input and output. */
+function commit(group: readonly Context[], events: readonly RawEvent[]): void {
+  const [first] = group;
+  if (first === undefined) return;
+  const cell = (first.slot.cells[first.achievementIndex] ??= newCell(first));
+  const { race } = first;
+  const taken = (ctx: Context, kind: StandingKind) => ({
+    holder: refOf(ctx.result),
+    team: { ref: ctx.result.teamRef, name: ctx.result.teamName },
+    since: race.date,
+    race,
+    created: events.find((e) => e.kind === kind) ?? null,
+  });
+
+  const youngest = extreme(
+    group.filter((ctx) => !cell.achievers.has(ctx.result.driverRef)),
+    -1,
+  );
+  if (
+    youngest?.age != null &&
+    (cell.youngest === null || youngest.age.days < cell.youngest.ageDays)
+  ) {
+    const { age } = youngest;
+    cell.youngest = { ...taken(youngest, 'youngest'), ageDays: age.days, value: ageValue(age) };
   }
 
-  const { result, race } = ctx;
-  const ref = result.driverRef;
-  const holder = { ref, name: result.driverName };
-  const team = { ref: result.teamRef, name: result.teamName };
-  const firstTime = !cell.achievers.has(ref);
-  const age = ctx.age;
-
-  if (age !== null && firstTime && (cell.youngest === null || age.days < cell.youngest.ageDays)) {
-    cell.youngest = {
-      holder,
-      team,
-      ageDays: age.days,
-      value: ageValue(age),
-      since: race.date,
-      race,
-      created: eventOfKind(events, 'youngest'),
-    };
-  }
-
-  if (age !== null && (cell.oldest === null || age.days > cell.oldest.ageDays)) {
-    if (cell.oldest !== null && cell.oldest.holder.ref === ref) {
+  const oldest = extreme(group, 1);
+  if (oldest?.age != null && (cell.oldest === null || oldest.age.days > cell.oldest.ageDays)) {
+    const { age } = oldest;
+    if (cell.oldest?.holder.ref === oldest.result.driverRef) {
       // Extending one's own record moves the value and never the date it was taken.
       cell.oldest.ageDays = age.days;
       cell.oldest.value = ageValue(age);
     } else {
-      cell.oldest = {
-        holder,
-        team,
-        ageDays: age.days,
-        value: ageValue(age),
-        since: race.date,
-        race,
-        created: eventOfKind(events, 'oldest'),
-      };
+      cell.oldest = { ...taken(oldest, 'oldest'), ageDays: age.days, value: ageValue(age) };
     }
   }
 
-  const count = (cell.counts.get(ref) ?? 0) + 1;
-  cell.counts.set(ref, count);
-  cell.names.set(ref, result.driverName);
-  if (cell.most === null) {
-    cell.most = { holder, team, count, since: race.date, race, created: null };
-  } else if (cell.most.holder.ref === ref) {
-    cell.most.count = count;
-  } else if (count > cell.most.count) {
-    cell.most = {
-      holder,
-      team,
-      count,
-      since: race.date,
-      race,
-      created: eventOfKind(events, 'most'),
-    };
+  for (const { result } of group) {
+    cell.counts.set(result.driverRef, (cell.counts.get(result.driverRef) ?? 0) + 1);
+    cell.names.set(result.driverRef, result.driverName);
+    cell.achievers.add(result.driverRef);
+  }
+  const countOf = (ctx: Context): number => cell.counts.get(ctx.result.driverRef) ?? 0;
+  if (cell.most !== null) cell.most.count = cell.counts.get(cell.most.holder.ref) ?? 0;
+  for (const ctx of group) {
+    // Level is not passed: a shared record stays with whoever had it first.
+    if (cell.most !== null && countOf(ctx) <= cell.most.count) continue;
+    cell.most = { ...taken(ctx, 'most'), count: countOf(ctx) };
   }
 
-  cell.achievers.add(ref);
-  cell.last = { holder, date: race.date, scopeRacesBefore: ctx.scopeRacesBefore };
+  cell.last = {
+    holder: refOf(first.result),
+    date: race.date,
+    scopeRacesBefore: first.scopeRacesBefore,
+  };
 }
 
 /** The one driver alone at the top of a tally, or `null` when two or more are level. */
@@ -539,15 +591,27 @@ export function runEngine(races: readonly RaceInput[]): EngineResult {
     previous = input.race.date;
 
     const events: RawEvent[] = [];
-    const slotsByResult = input.results.map((r) => slotsFor(state, input.race, r, true));
-    input.results.forEach((result, i) => {
+    const results = [...input.results].sort(byFinish);
+    const slotsByResult = results.map((r) => slotsFor(state, input.race, r, true));
+    /* Everyone who touched a cell in this race, together. A cell is a slot and an achievement. */
+    const groups = new Map<ScopeSlot, Context[][]>();
+    results.forEach((result, i) => {
       for (const ctx of contexts(input.race, result, slotsByResult[i] ?? [])) {
-        const found = assess(ctx.slot.cells[ctx.achievementIndex], ctx);
-        commit(ctx, found);
-        events.push(...found);
+        let bySlot = groups.get(ctx.slot);
+        if (bySlot === undefined) groups.set(ctx.slot, (bySlot = []));
+        (bySlot[ctx.achievementIndex] ??= []).push(ctx);
       }
     });
-    countScopeRaces(input.race, input.results, slotsByResult);
+    for (const bySlot of groups.values()) {
+      for (const group of bySlot) {
+        const [first] = group ?? [];
+        if (first === undefined) continue;
+        const found = settle(first.slot.cells[first.achievementIndex], group);
+        commit(group, found);
+        events.push(...found);
+      }
+    }
+    countScopeRaces(input.race, results, slotsByResult);
     countOutrightHolders(state);
     eventsByRace.set(raceId(input.race), events);
   }
@@ -644,6 +708,7 @@ function holdingEvent(
     scope: cell.scope,
     race,
     holder,
+    sharedWith: [],
     team,
     value: {},
     displaced: null,

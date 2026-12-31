@@ -174,16 +174,17 @@ not see**, and never report a visual behaviour as working on the strength of a p
 
 ## 8. Where we are right now
 
-*Last updated 2026-12-30. Correct this whenever it drifts — a stale "next action" here has already
+*Last updated 2026-12-31. Correct this whenever it drifts — a stale "next action" here has already
 misled an agent once, and this section has since gone stale twice more.*
 
 - **`main` holds everything through F8.** `feat/records` and `feat/foundation` are historical.
-- **2860 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
+- **2875 tests / 124 files**, typecheck / lint / `format:check` / `validate:palette` / build clean.
 - **Initial JS 170.20 KB / 250 (68.1%)** — the twelve routes are lazy chunks, which took it from
   225.76 KB. **Render-blocking CSS 21.52 KB / 25 (86.1%) is now the binding budget**, with 3.47 KB
   left. Size an asset by building with it and reading `check:budget`, **never** by gzipping the
   candidate alone — that understates marginal cost by ~19%.
-- `npm audit` **fails in CI** on advisories published since September. Open; the main CI job passes.
+- `npm audit` is its own CI job. When it fails, new advisories have been published: read that job for the
+  list, never a count quoted here.
 - **GSAP replaced `framer-motion`.** Importing `framer-motion` is a **defect**.
 - **`/` is the landing page; the season hub is `/seasons`**, no redirect either way.
 - **The accent is monochrome** — the pole of the neutral scale, `#08090C` light / `#FFFFFF` dark.

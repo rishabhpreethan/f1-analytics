@@ -195,7 +195,14 @@ export const recordEventSchema = z.strictObject({
   scope: recordScopeSchema,
   /** The race where it happened. For an `atStake` record this is the hypothetical race. */
   race: recordRaceSchema,
+  /** Who set it; the best finisher among them when several drivers did it in the same race. */
   holder: recordRefSchema,
+  /**
+   * Everybody else who did the same thing in the same race, best finisher first. Never on an age
+   * record, which has one youngest and one oldest. On a standing record it says who took it
+   * alongside the holder; `coHolders` says who is level today.
+   */
+  sharedWith: z.array(recordRefSchema),
   /** The holder's team **in that race**. */
   team: recordRefSchema,
   value: recordValueSchema,
