@@ -54,6 +54,27 @@ export function measureTickCount(lengthPx: number): number {
 }
 
 /**
+ * The ticks of a measure axis that lies flat, thinned until their labels no longer touch. d3 takes
+ * the count as a hint and can return half as many again, and a phone leaves 180px beside the names.
+ */
+export function ticksThatFit(
+  scale: { ticks: (count: number) => number[]; domain: () => number[] },
+  count: number,
+  format: (value: number) => string,
+  lengthPx: number,
+): number[] {
+  const [from = 0, to = 1] = scale.domain();
+  for (let tries = count; tries > 1; tries -= 1) {
+    const ticks = scale.ticks(tries);
+    const [first = 0, second = to] = ticks;
+    const gap = (lengthPx * (second - first)) / (to - from);
+    const widest = Math.max(...ticks.map((tick) => monoTextWidth(format(tick))));
+    if (gap >= widest + TICK_LABEL_SIZE / 2) return ticks;
+  }
+  return scale.ticks(1);
+}
+
+/**
  * §6.3 — the time / round axis (usually x) takes `max(2, min(12, round(px / 72)))`.
  *
  * This is the count handed to `scale.ticks(n)`; d3 treats it as a hint and returns a "nice" count

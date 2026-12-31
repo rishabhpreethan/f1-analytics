@@ -33,6 +33,7 @@ import {
   POSITION_TICKS,
   prefersHorizontalBars,
   TICK_LABEL_SIZE,
+  ticksThatFit,
   timeTickCount,
 } from './geometry';
 
@@ -692,5 +693,20 @@ describe('computeMargin — the axis title is an occupant of the gutter, not a r
     const width = monoTextWidth('Verstappen');
     const { left } = computeMargin({ measureLabels: ['Verstappen'], hasMeasureTitle: true });
     expect(left - AXIS_GAP - width).toBeGreaterThanOrEqual(AXIS_TITLE_LINE);
+  });
+});
+
+describe('ticksThatFit', () => {
+  /* Seen in Chrome: the overtaking chart on a phone, 180px between −40% and +120%. */
+  const scale = scaleLinear().domain([-40, 120]);
+  const format = (value: number) => `${value > 0 ? '+' : ''}${String(value)}%`;
+
+  it('drops ticks until their labels stop touching', () => {
+    const ticks = ticksThatFit(scale, 6, format, 180);
+    expect(ticks).toEqual([0, 50, 100]);
+  });
+
+  it('keeps every tick where there is room', () => {
+    expect(ticksThatFit(scale, 6, format, 900)).toEqual([-40, -20, 0, 20, 40, 60, 80, 100, 120]);
   });
 });
