@@ -18,6 +18,7 @@ import type { RetirementCause } from '../schemas/entity';
 import { toBoolean } from './seasons';
 import { LONGEST_STOP_MS } from './pitCrew';
 import { prepared } from './prepared';
+import { findRedFlags } from './redFlags';
 
 /**
  * ALL SQL for the race page (ARCHITECTURE.md §3). Every statement is parameterised —
@@ -762,7 +763,12 @@ export function buildPitDurationSummary(rows: readonly PitStopRow[]): PitDuratio
 }
 
 /** The whole lap payload, from one query's rows. */
-export function buildRaceLaps(year: number, round: number, rows: readonly LapQueryRow[]): RaceLaps {
+export function buildRaceLaps(
+  year: number,
+  round: number,
+  rows: readonly LapQueryRow[],
+  stops: readonly PitStopRow[] = [],
+): RaceLaps {
   const drivers = buildDriverLaps(rows);
   let firstLap: number | null = null;
   let lastLap: number | null = null;
@@ -778,6 +784,7 @@ export function buildRaceLaps(year: number, round: number, rows: readonly LapQue
     lastLap,
     lapCount: rows.length,
     pace: buildPaceSummary(rows),
+    redFlags: findRedFlags(rows, stops),
     drivers,
   };
 }
@@ -849,7 +856,12 @@ export function readRace(year: number, round: number): Race | null {
  */
 export function readRaceLaps(year: number, round: number): RaceLaps | null {
   if (!roundExists(year, round)) return null;
-  return buildRaceLaps(year, round, Q_RACE_LAPS().all({ year, round }) as LapQueryRow[]);
+  return buildRaceLaps(
+    year,
+    round,
+    Q_RACE_LAPS().all({ year, round }) as LapQueryRow[],
+    Q_RACE_PITS().all({ year, round }) as PitStopRow[],
+  );
 }
 
 /** `GET /api/seasons/:year/races/:round/stints`, or null when the round is absent. */
