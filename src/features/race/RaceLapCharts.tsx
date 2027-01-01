@@ -187,7 +187,7 @@ export function PitTimeline({ stints }: { stints: RaceStints }) {
           caption="One bar per stop. The axis ends at twice the race's typical stop, so that a long one does not squash the rest."
           {...(chart.ceilingMs === null ? {} : { ceiling: chart.ceilingMs })}
           offScaleNote={(count) =>
-            `${count === 1 ? '1 stop lasted' : `${String(count)} stops lasted`} longer than ${formatDuration(chart.ceilingMs ?? 0)} and ${count === 1 ? 'is' : 'are'} cut short here. A stop of many minutes is usually a red flag, with the cars waiting in the pit lane.`
+            `${count === 1 ? '1 stop lasted' : `${String(count)} stops lasted`} longer than ${String(Math.round((chart.ceilingMs ?? 0) / 1000))} seconds and ${count === 1 ? 'is' : 'are'} cut short here. A stop of many minutes is usually a red flag, with the cars waiting in the pit lane.`
           }
           notes={notes}
           valueTitle="Stop duration"

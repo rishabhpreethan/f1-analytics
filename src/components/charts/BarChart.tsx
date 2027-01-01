@@ -17,6 +17,7 @@ import {
   plotArea,
   prefersHorizontalBars,
   ticksThatFit,
+  tooltipHeight,
 } from './geometry';
 import type { BarDatum, PlotState } from './types';
 import { useChartSize } from './useChartSize';
@@ -182,6 +183,18 @@ export function BarChart({
     ],
   });
 
+  const active = data.find((d) => d.key === activeKey);
+
+  /* On a rotated chart the tooltip sits under the row it reads, or over it at the foot of the plot.
+   * At the top of a chart sixty rows tall it was off the screen. */
+  const tooltipTop = () => {
+    if (!horizontal || active === undefined) return plot.top + 8;
+    const row = plot.top + (band(active.key) ?? 0);
+    const below = row + band.bandwidth() + 4;
+    const box = tooltipHeight(1);
+    return below + box <= plot.top + plot.innerHeight ? below : Math.max(plot.top, row - box - 4);
+  };
+
   const tokenFor = (datum: BarDatum) =>
     datum.teamReference === undefined ? undefined : plotToken(datum.teamReference);
 
@@ -318,23 +331,19 @@ export function BarChart({
             </g>
           </svg>
 
-          {activeKey !== null && (
+          {active !== undefined && (
             <div
               className="chart-tooltip"
               style={{
                 left: 0,
                 top: 0,
-                transform: `translate(${String(plot.left + 8)}px, ${String(plot.top + 8)}px)`,
+                transform: `translate(${String(plot.left + 8)}px, ${String(tooltipTop())}px)`,
               }}
             >
-              <p className="chart-tooltip-title">
-                {data.find((d) => d.key === activeKey)?.label ?? ''}
-              </p>
+              <p className="chart-tooltip-title">{active.label}</p>
               <p className="chart-tooltip-row">
                 <span>{valueTitle}</span>
-                <span className="chart-tooltip-value">
-                  {formatValue(data.find((d) => d.key === activeKey)?.value ?? 0)}
-                </span>
+                <span className="chart-tooltip-value">{formatValue(active.value)}</span>
               </p>
             </div>
           )}

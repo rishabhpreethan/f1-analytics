@@ -688,6 +688,25 @@ describe('§6.3 — a bar past the ceiling is cut, and the chart says so', () =>
     expect(container.querySelector('.chart-tooltip-value')?.textContent).toBe('1572s');
   });
 
+  it('puts the tooltip beside the row it reads, not at the top of a tall chart', async () => {
+    const { container } = renderStops();
+    const hit = (index: number) => container.querySelectorAll('.chart-hit')[index] as Element;
+    const top = () =>
+      Number(
+        /, ([\d.]+)px/.exec(
+          container.querySelector<HTMLElement>('.chart-tooltip')?.style.transform ?? '',
+        )?.[1],
+      );
+    await userEvent.hover(hit(0));
+    const first = top();
+    expect(first).toBeGreaterThanOrEqual(
+      Number(hit(0).getAttribute('y')) +
+        Number(container.querySelector('.chart-bar')?.getAttribute('height')),
+    );
+    await userEvent.hover(hit(1));
+    expect(top()).toBeGreaterThan(first);
+  });
+
   it('cuts nothing, and says nothing, when every stop is an ordinary one', () => {
     const { container } = renderStops({ data: STOPS.slice(1, 2) });
     expect(container.querySelectorAll('.chart-offscale')).toHaveLength(0);
