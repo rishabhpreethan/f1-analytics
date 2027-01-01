@@ -760,6 +760,7 @@ export const stints2026Fixture: RaceStints = {
     timedStops: 32,
     fastestMs: 17_649,
     medianMs: 24_318,
+    typicalMs: 24_318,
     p90Ms: 31_002,
     slowestMs: 1_081_553,
   },

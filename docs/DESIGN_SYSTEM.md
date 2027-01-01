@@ -2352,6 +2352,11 @@ without it**. **2011+.**
 > edge, so `× 2` bounds the same *shape* of range that `× 1.5` bounds for laps.
 >
 > Implemented once, as `PIT_CEILING_MEDIAN_MULTIPLE` in `src/features/race/series.ts`.
+>
+> **The median is of the stops of a minute or less** _(2027-01-01)_. In five races most of the stops are
+> the red flag itself, and twice their median is an hour. With this rule it cuts 658 of 13,129 stops, in
+> 87 of 332 races. **The limit was worked out and never drawn** until the same day: the caption said the
+> axis was clipped and it was not. A cut bar stops short of the axis end, with §6.3's caret after it.
 
 **RD-3 · Stint reconstruction** — Job: sequence. Form: stacked horizontal bar, one row per driver,
 `d3-shape.stack`. **This is the one kit form F3 needs that does not exist**; `BarChart` does not stack.

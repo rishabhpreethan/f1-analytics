@@ -401,7 +401,11 @@ export function LineChart({
       onPatternsChange={setPatterns}
       {...(yCeiling === undefined || offScaleCount === 0
         ? {}
-        : { offScale: { count: offScaleCount, ceiling: (formatCeiling ?? formatY)(yCeiling) } })}
+        : {
+            offScale: {
+              note: `${offScaleCount === 1 ? '1 lap is' : `${String(offScaleCount)} laps are`} slower than ${(formatCeiling ?? formatY)(yCeiling)} and ${offScaleCount === 1 ? 'is' : 'are'} drawn at the top of the axis.`,
+            },
+          })}
       legend={<ChartLegend series={resolved} emptyReferences={emptyReferences} />}
       table={
         <SeriesTable

@@ -62,9 +62,8 @@ export interface ChartFrameProps {
    * invisible in the interface.
    */
   offScale?: {
-    count: number;
-    /** The ceiling, already formatted — e.g. `2:03.135`. The frame never formats a value. */
-    ceiling: string;
+    /** The sentence that counts them. The chart writes it: a frame does not know laps from stops. */
+    note: string;
   };
   /**
    * The plot area's **minimum** height, in px. Use `geometry.bandPlotHeight`.
@@ -184,13 +183,9 @@ export function ChartFrame({
        * already on screen, so the note would be telling the reader about a ceiling that is not
        * currently being applied to anything they can see.
        */}
-      {offScale !== undefined && offScale.count > 0 && view === 'chart' && (
+      {offScale !== undefined && view === 'chart' && (
         <p className="chart-note">
-          <span>
-            {offScale.count === 1
-              ? `1 lap is slower than ${offScale.ceiling} and is drawn at the top of the axis.`
-              : `${String(offScale.count)} laps are slower than ${offScale.ceiling} and are drawn at the top of the axis.`}
-          </span>{' '}
+          <span>{offScale.note}</span>{' '}
           <button
             type="button"
             className="chart-note-action"

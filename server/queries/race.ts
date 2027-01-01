@@ -16,6 +16,7 @@ import type {
 } from '../schemas/race';
 import type { RetirementCause } from '../schemas/entity';
 import { toBoolean } from './seasons';
+import { LONGEST_STOP_MS } from './pitCrew';
 import { prepared } from './prepared';
 
 /**
@@ -751,6 +752,10 @@ export function buildPitDurationSummary(rows: readonly PitStopRow[]): PitDuratio
     timedStops: durations.length,
     fastestMs: durations[0] ?? null,
     medianMs: percentileNearestRank(durations, 50),
+    typicalMs: percentileNearestRank(
+      durations.filter((ms) => ms <= LONGEST_STOP_MS),
+      50,
+    ),
     p90Ms: percentileNearestRank(durations, 90),
     slowestMs: durations.length === 0 ? null : (durations[durations.length - 1] ?? null),
   };

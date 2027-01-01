@@ -485,6 +485,11 @@ export const pitDurationSummarySchema = z.strictObject({
   timedStops: z.number().int().nonnegative(),
   fastestMs: durationMsSchema.nullable(),
   medianMs: durationMsSchema.nullable(),
+  /**
+   * The median of the stops of a minute or less, which is what a tyre change takes. In five races
+   * the red flag is most of the stops, and `medianMs` is then the stoppage: 30 minutes on 2026 R13.
+   */
+  typicalMs: durationMsSchema.nullable(),
   p90Ms: durationMsSchema.nullable(),
   slowestMs: durationMsSchema.nullable(),
 });

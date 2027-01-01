@@ -9,8 +9,11 @@ import {
   bandPlotHeight,
   computeMargin,
   dedupeTickLabels,
+  fmtCoord,
+  MARKER_SIZE,
   measureTickCount,
   mountKey,
+  offScalePath,
   plotArea,
   prefersHorizontalBars,
   ticksThatFit,
@@ -55,7 +58,16 @@ export interface BarChartProps {
   formatValue?: (value: number) => string;
   /** Override the automatic choice. Only for a caller that knows something §6.3 cannot see. */
   orientation?: 'auto' | 'row' | 'column';
+  /**
+   * Where the measure axis ends. A bar past it is cut there, with a caret, and `offScaleNote` counts
+   * them (§6.3). Its real value stays in the tooltip and the table.
+   */
+  ceiling?: number;
+  offScaleNote?: (count: number) => string;
 }
+
+/** The end of the plot a cut bar gives up, so its caret stands clear of it. */
+const CARET_ROOM = MARKER_SIZE + 4;
 
 const identity = (n: number) => String(n);
 
@@ -72,6 +84,8 @@ export function BarChart({
   categoryTitle,
   formatValue = identity,
   orientation = 'auto',
+  ceiling,
+  offScaleNote,
 }: BarChartProps) {
   const { ref, width, height } = useChartSize<HTMLDivElement>();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -82,11 +96,18 @@ export function BarChart({
 
   /* §6.3 — a bar measure axis ALWAYS includes zero. This is not a default a caller may turn off. */
   const values = data.map((d) => d.value);
+  const isCut = (value: number) => ceiling !== undefined && value > ceiling;
+  const cutCount = values.filter(isCut).length;
   const vMin = Math.min(0, ...values);
-  const vMax = Math.max(0, ...values, 1);
+  const vMax = ceiling !== undefined && cutCount > 0 ? ceiling : Math.max(0, ...values, 1);
 
   const tickCount = measureTickCount(horizontal ? width || 320 : height || 240);
-  const probe = scaleLinear().domain([vMin, vMax]).nice(tickCount);
+  /* A cut axis ends at the ceiling exactly: rounding it up would leave room past the cut. */
+  const domain = () => {
+    const scale = scaleLinear().domain([vMin, vMax]);
+    return cutCount > 0 ? scale : scale.nice(tickCount);
+  };
+  const probe = domain();
   const measureLabels = probe.ticks(tickCount).map(formatValue);
 
   const margin = horizontal
@@ -127,10 +148,7 @@ export function BarChart({
     .paddingInner(0.28)
     .paddingOuter(0.14);
 
-  const measure = scaleLinear()
-    .domain([vMin, vMax])
-    .nice(tickCount)
-    .range(horizontal ? [0, plot.innerWidth] : [plot.innerHeight, 0]);
+  const measure = domain().range(horizontal ? [0, plot.innerWidth] : [plot.innerHeight, 0]);
 
   const zero = measure(0);
 
@@ -177,6 +195,9 @@ export function BarChart({
       state={state}
       {...(stateCopy === undefined ? {} : { stateCopy })}
       {...(needed === undefined ? {} : { plotHeight: needed })}
+      {...(cutCount === 0 || offScaleNote === undefined
+        ? {}
+        : { offScale: { note: offScaleNote(cutCount) } })}
       table={
         <BarTable
           data={data}
@@ -233,17 +254,22 @@ export function BarChart({
               {data.map((datum) => {
                 const start = band(datum.key) ?? 0;
                 const token = tokenFor(datum) ?? '--border-strong';
-                const length = Math.abs(measure(datum.value) - zero);
+                const cut = isCut(datum.value);
+                const end = cut
+                  ? measure(vMax) + (horizontal ? -CARET_ROOM : CARET_ROOM)
+                  : measure(datum.value);
+                const length = Math.abs(end - zero);
+                const middle = start + band.bandwidth() / 2;
                 const geometry = horizontal
                   ? {
-                      x: plot.left + Math.min(zero, measure(datum.value)),
+                      x: plot.left + Math.min(zero, end),
                       y: plot.top + start,
                       width: length,
                       height: band.bandwidth(),
                     }
                   : {
                       x: plot.left + start,
-                      y: plot.top + Math.min(zero, measure(datum.value)),
+                      y: plot.top + Math.min(zero, end),
                       width: band.bandwidth(),
                       height: length,
                     };
@@ -257,6 +283,18 @@ export function BarChart({
                       {...geometry}
                       style={{ '--series': cssVar(token) } as React.CSSProperties}
                     />
+                    {cut && (
+                      <path
+                        className="chart-offscale"
+                        d={offScalePath()}
+                        transform={
+                          horizontal
+                            ? `translate(${fmtCoord(plot.left + end + CARET_ROOM / 2)} ${fmtCoord(plot.top + middle)}) rotate(90)`
+                            : `translate(${fmtCoord(plot.left + middle)} ${fmtCoord(plot.top + end - CARET_ROOM / 2)})`
+                        }
+                        style={{ '--series': cssVar(token) } as React.CSSProperties}
+                      />
+                    )}
                     {/*
                      * §6.5.1 — the hit target is ≥24px on the cross-axis regardless of mark size,
                      * so a thin bar in a long leaderboard is still reachable with a pointer.
