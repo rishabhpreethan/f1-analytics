@@ -1975,7 +1975,7 @@ defect as a dual axis: it makes an incomparable comparison look fine.
 
 | Form | Interaction |
 |---|---|
-| Line / area | **One crosshair, one tooltip, all series.** A vertical `--border-strong` 1px dashed `2 3` rule snapped to the nearest x via `d3-array`'s `bisector`; every series' value at that x in one tooltip, **sorted by value descending**, each row led by its entity swatch and marker glyph. Per-series hover tooltips on a multi-series line chart are the defect this replaces: they make the reader chase. |
+| Line / area / scatter | **One crosshair, one tooltip, all series.** A vertical `--border-strong` 1px dashed `2 3` rule snapped to the nearest x via `d3-array`'s `bisector`; every series' value at that x in one tooltip, **sorted by value descending**, each row led by its entity swatch and marker glyph. Per-series hover tooltips on a multi-series line chart are the defect this replaces: they make the reader chase. |
 | Bar / dot / cell | **Per-mark tooltip.** The hovered mark keeps full opacity; siblings drop to `opacity: 0.4` — *opacity only*, never a colour change, because a changed colour would break the identity the swatch just promised. |
 | Hit target | **≥ 24px** on the cross-axis regardless of mark size — a transparent overlay rect per band, or a Voronoi for scattered points. A 2px line is not a hit target. |
 | Keyboard | The plot area is one tab stop. `←` / `→` step the crosshair by one x; `Home` / `End` jump to the ends; `↑` / `↓` move between series on a bar chart. The tooltip content is mirrored into an `aria-live="polite"` region so the reading is announced, not just drawn. Focus leaving the plot closes the reading, as the pointer leaving does. |

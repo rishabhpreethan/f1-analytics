@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -201,5 +202,79 @@ describe('an inferred region is hatched, never filled', () => {
   it('is aria-hidden, because the note states it in words', () => {
     const { container } = renderScatter([STRONG], { bands: BANDS });
     expect(container.querySelector('.chart-band')?.closest('[aria-hidden="true"]')).toBeTruthy();
+  });
+});
+
+describe('§6.5.1 — a lap is read from anywhere above or below its dot', () => {
+  const WIDTH = 900;
+
+  /* jsdom measures everything as 0×0, and a 0px plot has no positions to hover. Every element gets
+   * the same box, so an x in the hit target runs from the plot's own left edge. */
+  const renderMeasured = (groups: ScatterGroup[]) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, WIDTH, 360),
+    );
+    vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, WIDTH, 360),
+    );
+    return renderScatter(groups);
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const plotOf = () => screen.getByRole('application', { hidden: true });
+  const reading = (container: HTMLElement) =>
+    [...container.querySelectorAll('.chart-tooltip > *')].map((line) => line.textContent);
+  const markerX = (container: HTMLElement, index: number) => {
+    const marker = container.querySelectorAll('.chart-marks .chart-marker')[index];
+    const at = /translate\(([\d.]+)/.exec(marker?.getAttribute('transform') ?? '');
+    return Number(at?.[1]);
+  };
+
+  it('reads the lap in the pointer’s column, far from the dot itself', () => {
+    const { container } = renderMeasured([STRONG, NOISY]);
+    /* Lap 4, at the very bottom of the plot. Its dot is near the top. */
+    fireEvent.pointerMove(plotOf(), { clientX: markerX(container, 2), clientY: 359 });
+    expect(reading(container)).toEqual(['Lap 4', 'Stint 190800']);
+  });
+
+  it('takes the nearest lap where the pointer is between two stints', () => {
+    const { container } = renderMeasured([STRONG, NOISY]);
+    /* Laps 6 to 9 have no dot. Just short of lap 10, lap 10 is the nearest. */
+    fireEvent.pointerMove(plotOf(), { clientX: markerX(container, 4) - 5, clientY: 10 });
+    expect(reading(container)).toEqual(['Lap 10', 'Stint 291000']);
+  });
+
+  it('puts the vertical line on the lap it reads, and takes it away with the pointer', () => {
+    const { container } = renderMeasured([STRONG, NOISY]);
+    expect(container.querySelector('.chart-crosshair')).toBeNull();
+    fireEvent.pointerMove(plotOf(), { clientX: markerX(container, 4) - 5, clientY: 10 });
+
+    const line = container.querySelector('.chart-crosshair');
+    const plotLeft = Number(plotOf().getAttribute('x'));
+    expect(Number(line?.getAttribute('x1'))).toBeCloseTo(plotLeft + markerX(container, 4), 1);
+    expect(line?.getAttribute('x2')).toBe(line?.getAttribute('x1'));
+
+    fireEvent.pointerLeave(plotOf());
+    expect(container.querySelector('.chart-crosshair')).toBeNull();
+    expect(reading(container)).toEqual([]);
+  });
+
+  it('steps through the laps with the keyboard, says each one, and closes on the way out', async () => {
+    const { container } = renderMeasured([STRONG, NOISY]);
+    act(() => {
+      plotOf().focus();
+    });
+    await userEvent.keyboard('{ArrowRight}');
+    expect(reading(container)[0]).toBe('Lap 2');
+    await userEvent.keyboard('{End}{ArrowLeft}');
+    expect(reading(container)[0]).toBe('Lap 12');
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
+      'Lap 12: Stint 2 90500',
+    );
+    await userEvent.tab();
+    expect(reading(container)).toEqual([]);
   });
 });
