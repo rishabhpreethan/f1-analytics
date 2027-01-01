@@ -59,7 +59,7 @@ export function CareerTable({
           <p className="t-sm text-ink-tertiary p-4">No Grands Prix on record.</p>
         ) : (
           <div className="standings-scroll">
-            <table className="standings-table career-table">
+            <table className="standings-table">
               <caption className="sr-only">{caption}</caption>
               <thead>
                 <tr>

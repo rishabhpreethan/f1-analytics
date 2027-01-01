@@ -1309,6 +1309,11 @@ Design and verification breakpoints are **390 / 768 / 1440**.
 - Header height is **56px** at every breakpoint.
 - No horizontal body scroll at any width ≥320px. Wide tables scroll **inside their own container**,
   with the leading identity column sticky and a `--border-strong` right edge on it.
+- **A results or standings table is not a wide table.** Names and words wrap; figures and headings do
+  not, so a long name makes a row taller and never hides the points. Below 768px it also drops its
+  `standings-optional` columns and the three-letter code beside a full name, and a chip goes under its
+  figure. Measured in Chrome at 390px: one race from each of the 77 seasons fits. Two tables can still
+  scroll: a season list with an *Excluded* or *No championship* chip in its `Pos` column.
 - Charts are responsive by container query/measured width, never by breakpoint alone.
 
 **CR-007 additions — chrome geometry.** These are fixed dimensions, named here so they are not
@@ -6021,3 +6026,4 @@ puts a grey box behind Red Bull's alpha-less PNG.
 | 2026-12-31 | **Four deeper panels on the driver page.** §6.6.2.4a. Also two fixes found on the way: *Qualifying → finish* counted retirements as places lost, and the season rail's hidden radios widened the page, on `/compare` as well (1245px on a 390px screen). Looked at in Chrome at 390, 600, 900 and 1470px, light and dark. No new token or motion | main session |
 | 2026-12-31 | **Three deeper panels on the team page.** §6.6.2.4b. Three faults found on the way and fixed for every page: G-28's mask finished too far left and **hid the end of every line chart** (the 2025 title fight stopped at round 22 of 24); a line over two seasons labelled 1994.1, 1994.2; a table's hidden labels made the page scroll sideways. Looked at in Chrome at 390, 900 and 1470px, dark, and at 390 and 900px, light |
 | 2026-12-31 | **Three deeper panels on the circuit page.** §6.6.2.4c. A flat measure axis now thins its ticks until the labels do not touch, and never repeats one, in every bar chart. Looked at in Chrome at 1470px, dark, and at 390 and 900px, dark and light |
+| 2027-01-01 | **The results tables fit a phone.** §5.3. Every cell was `nowrap`, so at 390px the race page hid up to 65px of its table, Points included, and Ferrari's season list was 1549px too wide. Looked at in Chrome at 360, 390, 768 and 1470px, light and dark. No token or motion change | main session |
