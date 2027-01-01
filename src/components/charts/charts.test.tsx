@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +21,7 @@ vi.hoisted(() => {
 
 import { BarChart } from './BarChart';
 import { LineChart } from './LineChart';
+import { RankChart } from './RankChart';
 import type { BarDatum, SeriesInput } from './types';
 
 /**
@@ -644,5 +645,33 @@ describe('BarChart — a measure axis never says the same thing twice', () => {
       .map((node) => node.textContent)
       .filter((text) => text?.endsWith('%'));
     expect(labels).toEqual(['0%', '1%']);
+  });
+});
+
+describe('§6.5.1 — a reading closes when the keyboard leaves the plot', () => {
+  it.each([
+    ['a line chart', <LineChart key="l" series={SEASON} title="Points" ariaLabel="Points" />],
+    [
+      'a position chart',
+      <RankChart
+        key="r"
+        series={SEASON}
+        selected={['verstappen']}
+        title="Places"
+        ariaLabel="Places"
+      />,
+    ],
+  ])('on %s, so it is not still open behind the table', async (_name, chart) => {
+    const { container } = render(chart);
+    const plot = screen.getByRole('application', { hidden: true });
+    act(() => {
+      plot.focus();
+    });
+    await userEvent.keyboard('{ArrowRight}');
+    expect(container.querySelector('.chart-tooltip')).not.toBeNull();
+
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).not.toBe(plot);
+    expect(container.querySelector('.chart-tooltip')).toBeNull();
   });
 });

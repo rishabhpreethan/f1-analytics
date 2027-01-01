@@ -1391,7 +1391,7 @@ events: it landed in F2 as planned.
 | `ChartFrame.tsx` | The header, the Chart/Table and Colour/Patterns toggles, the note slot, the five plot states, the caption, and the print copy of the table. **It takes exactly one measure axis, so a dual-axis chart is not expressible.** |
 | `ChartLegend.tsx` · `ChartTable.tsx` · `MarkerGlyph.tsx` | §6.5.2, §6.5.5, and rung 2's shapes plus rung 4's hatch. |
 | `LineChart.tsx` · `BarChart.tsx` | The two forms F2 needs. Both consume `SeriesInput` / `BarDatum` from `types.ts` — **fixture shapes, not an endpoint's**, because a chart component that only works against one response is that endpoint's renderer rather than a kit. |
-| `useChartSize.ts` | Width is measured from the container; **height is a token**, because §6.5.3 requires the plot area to hold its exact height through all five states. |
+| `useChartSize.ts` | Width is measured from the container, **each time the plot appears**: the table replaces it in place, so the element that comes back is a new one; **height is a token**, because §6.5.3 requires the plot area to hold its exact height through all five states. |
 
 Chart motion is `src/lib/motion/chart.ts` (G-27 … G-30), because `gsap` may only be imported inside
 `src/lib/motion/**`.
@@ -1973,7 +1973,7 @@ defect as a dual axis: it makes an incomparable comparison look fine.
 | Line / area | **One crosshair, one tooltip, all series.** A vertical `--border-strong` 1px dashed `2 3` rule snapped to the nearest x via `d3-array`'s `bisector`; every series' value at that x in one tooltip, **sorted by value descending**, each row led by its entity swatch and marker glyph. Per-series hover tooltips on a multi-series line chart are the defect this replaces: they make the reader chase. |
 | Bar / dot / cell | **Per-mark tooltip.** The hovered mark keeps full opacity; siblings drop to `opacity: 0.4` — *opacity only*, never a colour change, because a changed colour would break the identity the swatch just promised. |
 | Hit target | **≥ 24px** on the cross-axis regardless of mark size — a transparent overlay rect per band, or a Voronoi for scattered points. A 2px line is not a hit target. |
-| Keyboard | The plot area is one tab stop. `←` / `→` step the crosshair by one x; `Home` / `End` jump to the ends; `↑` / `↓` move between series on a bar chart. The tooltip content is mirrored into an `aria-live="polite"` region so the reading is announced, not just drawn. |
+| Keyboard | The plot area is one tab stop. `←` / `→` step the crosshair by one x; `Home` / `End` jump to the ends; `↑` / `↓` move between series on a bar chart. The tooltip content is mirrored into an `aria-live="polite"` region so the reading is announced, not just drawn. Focus leaving the plot closes the reading, as the pointer leaving does. |
 | Filters | One row **above** the chart, never inside the plot area, never floating over it. |
 
 **The tooltip is `--surface-overlay` at `--radius-md`, `--elev-2`, `--text-xs`, numerals `--font-mono`,
