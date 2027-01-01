@@ -14,7 +14,8 @@ import {
   spanPath,
   withEndpoints,
 } from './geometry';
-import type { PlotState } from './types';
+import { FLAG_LANE, TrackEvents, TrackEventsKey } from './TrackEvents';
+import type { PlotState, TrackEvent } from './types';
 import { useChartSize } from './useChartSize';
 
 /**
@@ -86,6 +87,8 @@ export interface SpanChartProps {
    * would not see that everyone ran to the end.
    */
   domain?: readonly [number, number];
+  /** What stopped or slowed the whole field. Lap charts only; `[]` while it is not known yet. */
+  events?: readonly TrackEvent[];
 }
 
 const identity = (n: number) => String(n);
@@ -105,6 +108,7 @@ export function SpanChart({
   measureTitle,
   formatMeasure = identity,
   domain,
+  events,
 }: SpanChartProps) {
   const clipId = useId().replace(/:/g, '');
   const { ref, width, height } = useChartSize<HTMLDivElement>();
@@ -126,6 +130,7 @@ export function SpanChart({
     measureLabels: rows.map((row) => row.label),
     hasCategoryLabels: true,
     hasCategoryTitle: true,
+    ...(events === undefined ? {} : { topLane: FLAG_LANE }),
   });
   const plot = plotArea(width, height, margin);
 
@@ -182,6 +187,7 @@ export function SpanChart({
       notes={notes}
       state={state}
       {...(stateCopy === undefined ? {} : { stateCopy })}
+      {...(events === undefined ? {} : { legend: <TrackEventsKey events={events} /> })}
       /*
        * **Every row is labelled in the gutter, so every row must have room for a label.** Ferrari's
        * lineup is 24 rows; in a 360px plot that is a 13.0px band step against a 14px line-height, and
@@ -283,6 +289,8 @@ export function SpanChart({
                 </text>
               ))}
             </g>
+
+            {events !== undefined && <TrackEvents events={events} plot={plot} scale={measure} />}
 
             <g
               className="chart-marks"

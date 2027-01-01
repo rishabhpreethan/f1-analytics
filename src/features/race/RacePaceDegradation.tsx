@@ -5,12 +5,11 @@ import type { RaceLaps, RaceStints } from '@schemas/race';
 import {
   selectDefaultDegradationDriverRef,
   selectDriverPaceDegradation,
-  selectInferredSafetyCarLaps,
   selectPitLapsByDriver,
   SAFETY_CAR_RATIO,
 } from './pace';
 import { selectDriverShortLabel } from './selectors';
-import { mergeAdjacent } from './bands';
+import { lapHeading, selectTrackEvents } from './trackEvents';
 
 /**
  * **RD-4 — pace degradation, and the honesty requirements are the feature.**
@@ -29,15 +28,9 @@ import { mergeAdjacent } from './bands';
  * reader can see that the line they are not being shown would have explained 12% of the variation.
  * The floor is a judgement and labelled as one — there is no ground truth for tyre degradation here.
  *
- * **3. An inferred neutralisation is hatched and named as inferred.** `REQUIREMENTS.md` RD-4 and
- * `DATABASE.md` §6.9 both say it: **there is no safety-car flag anywhere in the data.** So the copy
- * says *"likely safety car or red flag"* and never "safety car", the band is hatch rather than fill
- * (rung 4 already means "a different kind of thing"), and the note states the method rather than
- * presenting its output as a finding.
- *
- * **The detection's accuracy is unverified by construction, not merely unmeasured.** There is no flag
- * to compare `SAFETY_CAR_RATIO` against, so no false-positive rate can be computed — not now and not
- * later. The label carries that uncertainty because nothing else can.
+ * **3. Laps when the whole field was slow are hatched, and named as worked out.** The data records no
+ * safety car, so the key says "likely" and the note says how it was worked out. How
+ * far it can be trusted, and where red flags come from, is in `trackEvents.ts`.
  */
 
 export interface PaceDegradationProps {
@@ -69,8 +62,7 @@ export function PaceDegradation({ laps, stints }: PaceDegradationProps) {
   const chosen =
     laps.drivers.find((d) => d.driverRef === (driverRef ?? defaultRef)) ?? laps.drivers[0];
 
-  const inferred = selectInferredSafetyCarLaps(laps);
-  const bands = mergeAdjacent(inferred.map((slow) => slow.lap));
+  const events = selectTrackEvents(laps);
 
   if (chosen === undefined) return null;
 
@@ -118,15 +110,13 @@ export function PaceDegradation({ laps, stints }: PaceDegradationProps) {
     );
   }
 
-  if (bands.length > 0) {
+  if (events.some((event) => event.kind === 'slow')) {
     /*
-     * **The wording is load-bearing and is §6.6.1's.** "Likely safety car or red flag", never "safety
-     * car": the heuristic cannot separate a safety car from a red flag, a virtual safety car, a wet
-     * restart or a lap behind a recovery vehicle. All of them mean the field was not racing, which is
-     * the property that disqualifies a lap — and none of them is in the data.
+     * **"Usually", because the rule cannot tell why.** A safety car, a virtual one, heavy rain and a
+     * restart all slow the whole field. Red flags are found another way, and marked on their own.
      */
     notes.push(
-      `The hatched laps were ${String(Math.round((SAFETY_CAR_RATIO - 1) * 100))}% or more slower than this race's typical lap across the whole field, which usually means a likely safety car or red flag. This is inferred from the lap times themselves — the record carries no flag for it — so treat it as a probable neutralisation rather than a fact.`,
+      `The hatched laps were ${String(Math.round((SAFETY_CAR_RATIO - 1) * 100))}% or more slower than this race's typical lap across the whole field, which usually means a safety car or a virtual safety car. This is worked out from the lap times, because the data does not record either, so it can be wrong.`,
     );
   }
 
@@ -145,7 +135,7 @@ export function PaceDegradation({ laps, stints }: PaceDegradationProps) {
       <div className="season-panel season-progression">
         <ScatterChart
           groups={groups}
-          bands={bands}
+          events={events}
           title="Lap time within each stint"
           subtitle={`${selectDriverShortLabel(chosen)} · ${String(groups.length)} ${groups.length === 1 ? 'stint' : 'stints'}`}
           ariaLabel={`How ${chosen.surname}'s lap time changed through each stint, with a fitted trend per stint.`}
@@ -156,6 +146,7 @@ export function PaceDegradation({ laps, stints }: PaceDegradationProps) {
           xTitle="Lap"
           yTitle="Lap time"
           formatX={(lap) => String(lap)}
+          formatXLong={(lap) => lapHeading(events, lap)}
           formatY={formatDuration}
         />
       </div>

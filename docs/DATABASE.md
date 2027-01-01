@@ -605,6 +605,11 @@ WHERE l.session_entry_id IN (SELECT entry_id FROM v_race WHERE year = ? AND roun
 Safety-car laps have **no flag in the data**. Detect candidates as laps where the field-wide median
 lap time inflates beyond a threshold, and **label them inferred** — never as fact.
 
+**Red flags have no flag either, and can be found.** From 2016 the wait is stored as a pit stop: a third
+of the field with a stop over four minutes on the same lap, or on laps next to each other. Before that
+only the lap time shows it, and the lap can be one out. `server/redFlags.test.ts` holds every race from 2016 to the published list.
+One or two cars with a very long stop is a repair: 2026 R1 had two, of 16 and 18 minutes, and no red flag.
+
 ---
 
 ## 7. Traps — read before writing any query

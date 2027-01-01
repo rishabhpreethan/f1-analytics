@@ -17,7 +17,6 @@ export { ShareChart, type ShareChartProps, type ShareRow, type ShareSegment } fr
 export {
   ScatterChart,
   TREND_R2_FLOOR,
-  type ScatterBand,
   type ScatterChartProps,
   type ScatterFit,
   type ScatterGroup,
@@ -25,4 +24,11 @@ export {
 export { SpanChart, type Span, type SpanChartProps, type SpanRow } from './SpanChart';
 export { COMPARISON_CAP } from './ladder';
 export { OUTCOME_TONES } from './types';
-export type { BarDatum, OutcomeTone, PlotState, SeriesInput, SeriesPoint } from './types';
+export type {
+  BarDatum,
+  OutcomeTone,
+  PlotState,
+  SeriesInput,
+  SeriesPoint,
+  TrackEvent,
+} from './types';

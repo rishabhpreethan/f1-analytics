@@ -217,7 +217,9 @@ export function selectLapTimeChart(
 export const PIT_CEILING_MEDIAN_MULTIPLE = 2;
 
 /**
- * The ceiling, from the **server-stated** median — `durations.medianMs`.
+ * The ceiling, from the **server-stated** typical stop — `durations.typicalMs`, the median of the
+ * stops of a minute or less. It read `medianMs` until 2027-01-01, and nothing drew it: in five races
+ * most of the stops are the red flag itself, and twice their median is an hour.
  *
  * It takes the figure rather than the durations, and that is a correction to this function's
  * first version rather than a preference. Recomputing the median here produced **38,021 ms**
@@ -233,9 +235,9 @@ export const PIT_CEILING_MEDIAN_MULTIPLE = 2;
  * there is one definition, it lives in the query layer, and this consumes it — exactly as
  * `paceCeilingMs` consumes the server's fastest lap.
  */
-export function pitCeilingMs(medianMs: number | null): number | null {
-  if (medianMs === null || !Number.isFinite(medianMs) || medianMs <= 0) return null;
-  return Math.round(medianMs * PIT_CEILING_MEDIAN_MULTIPLE);
+export function pitCeilingMs(typicalMs: number | null): number | null {
+  if (typicalMs === null || !Number.isFinite(typicalMs) || typicalMs <= 0) return null;
+  return Math.round(typicalMs * PIT_CEILING_MEDIAN_MULTIPLE);
 }
 
 export interface PitStopMark {
@@ -274,8 +276,8 @@ export interface PitTimelineData {
 export function selectPitTimeline(stints: RaceStints): PitTimelineData {
   // Every distribution figure is the server's (`buildPitDurationSummary`), not recomputed.
   // One definition of a median, in the query layer — see `pitCeilingMs`.
-  const { fastestMs, medianMs, slowestMs, stops, timedStops } = stints.durations;
-  const ceilingMs = pitCeilingMs(medianMs);
+  const { fastestMs, medianMs, typicalMs, slowestMs, stops, timedStops } = stints.durations;
+  const ceilingMs = pitCeilingMs(typicalMs);
 
   let offScaleCount = 0;
 

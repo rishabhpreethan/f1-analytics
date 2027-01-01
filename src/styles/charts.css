@@ -498,6 +498,27 @@
     stroke: none;
   }
 
+  /* A red flag is red in the sport, so this is the one line on a chart that takes a colour for what
+   * it means. No series runs straight up and down, and the flag over the plot names it. */
+  .chart-red-flag line {
+    stroke: var(--status-critical-ink);
+    stroke-width: 1.5;
+  }
+
+  .chart-red-flag path {
+    fill: var(--status-critical-ink);
+  }
+
+  .chart-slow-strip {
+    fill: var(--ink-secondary);
+  }
+
+  .chart-event-key {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
   /* §6.5.2 — the direct label is the primary identification at ≤4 series, and it wears TEXT
    * tokens, never the series colour (§6.2). Only the 12px leader line carries the entity hue. */
   .chart-direct-label {

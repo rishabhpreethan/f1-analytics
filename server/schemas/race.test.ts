@@ -171,7 +171,7 @@ describe('a lap row that exists may lack a time or a position', () => {
 });
 
 describe('durations', () => {
-  it('accepts the red-flag lap that forced the axis ceiling (1,168,144 ms)', () => {
+  it('accepts the repair lap that forced the axis ceiling (1,168,144 ms)', () => {
     expect(durationMsSchema.safeParse(1_168_144).success).toBe(true);
   });
 

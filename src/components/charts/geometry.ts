@@ -579,6 +579,8 @@ export interface MarginInput {
    * into a legend-only one.
    */
   directLabelWidth?: number;
+  /** Room over the plot, in px, for what is drawn above it: the flags of `TrackEvents`. */
+  topLane?: number;
 }
 
 /**
@@ -614,7 +616,7 @@ export function computeMargin(input: MarginInput): PlotMargin {
 
   return {
     /* Half a tick label, so a value sitting on the domain maximum is not clipped by the SVG box. */
-    top: Math.ceil(TICK_LABEL_LINE / 2),
+    top: Math.ceil(TICK_LABEL_LINE / 2) + (input.topLane ?? 0),
     right: Math.max(AXIS_GAP, Math.ceil(input.directLabelWidth ?? 0) + AXIS_GAP),
     bottom,
     left,

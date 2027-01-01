@@ -1497,7 +1497,7 @@ reasoning §6.4's dash rung applies to its period.
 
 **A lap-time axis has a mandatory ceiling, and this is measured, not stylistic** _(added 2026-08-07)_.
 On 2026 R1 (one session, 1,003 lap rows): fastest **82.091s**, median 85.228s, p90 98.755s, p99
-122.340s — and **maximum 1,168.144s**, a lap spent stationary under a red flag. That is not bad data;
+122.340s — and **maximum 1,168.144s**, one car's lap with a long repair in it. That is not bad data;
 it is what the lap took. But an axis that accommodates it compresses every racing lap into **7% of the
 plot**, so an unclipped trace is a chart of one stoppage rather than of pace.
 
@@ -2352,6 +2352,11 @@ without it**. **2011+.**
 > edge, so `× 2` bounds the same *shape* of range that `× 1.5` bounds for laps.
 >
 > Implemented once, as `PIT_CEILING_MEDIAN_MULTIPLE` in `src/features/race/series.ts`.
+>
+> **The median is of the stops of a minute or less** _(2027-01-01)_. In five races most of the stops are
+> the red flag itself, and twice their median is an hour. With this rule it cuts 658 of 13,129 stops, in
+> 87 of 332 races. **The limit was worked out and never drawn** until the same day: the caption said the
+> axis was clipped and it was not. A cut bar stops short of the axis end, with §6.3's caret after it.
 
 **RD-3 · Stint reconstruction** — Job: sequence. Form: stacked horizontal bar, one row per driver,
 `d3-shape.stack`. **This is the one kit form F3 needs that does not exist**; `BarChart` does not stack.
@@ -2378,32 +2383,37 @@ absent section, so a 1996 race gets degradation without stint boundaries.
    and the slope are in the table regardless**, so a reader can see that the line they are not being
    shown would have explained 12% of the variation. A table stating the slope alone would launder the
    same model the missing line is qualifying.
-3. **An inferred neutralisation is hatched, never filled, and named as inferred.** `REQUIREMENTS.md`
-   RD-4 and `DATABASE.md` §6.9 agree: **there is no safety-car flag anywhere in the data.** Hatch is
-   rung 4's channel and already means *"a different kind of thing"*, so it costs no new vocabulary; a
-   solid band would read as recorded fact. Consecutive flagged laps **merge into one band** — five
-   one-lap rects read as five incidents rather than one safety car.
+3. **What stopped or slowed the whole field is drawn the same way on every lap chart** _(2027-01-01)_:
+   position by lap, lap times, pace in a stint, and stints. `TrackEvents` draws it and `TrackEventsKey`
+   says it in words with the laps. The tooltip's heading names it too.
 
-**The copy says "likely safety car or red flag" and never "safety car."** The heuristic cannot separate
-a safety car from a red flag, a virtual safety car, a wet restart or a lap behind a recovery vehicle;
-all of them mean the field was not racing, which is the property that disqualifies a lap from a pace
-metric, and none of them is in the data. The note states the **method** — laps ≥30% slower than the
-race's typical lap across the whole field — rather than presenting its output as a finding.
+| | Red flag | Likely safety car or virtual safety car |
+|---|---|---|
+| Mark | a `--status-critical-ink` line down the plot, with a flag over it | 45° hatch, **never filled**, with an `--ink-secondary` strip over the plot |
+| Rule | a third of the field waits more than four minutes at the same point (`server/queries/redFlags.ts`) | the field's median lap is 30% or more slower than the race's typical lap (`SAFETY_CAR_RATIO`) |
+| Checked | every race from 2016: all 26 races that were stopped and restarted, and no other | the reports of eight 2023 races: all five safety cars found, none of four short virtual ones |
+| Words | "Red flag: lap 2"; "about lap 4" before 2016 | always "likely", because rain or a restart does the same |
+| Cannot show | a race that **ended** under a red flag (Belgium 2021) | which of the two it was |
+
+   Consecutive slow laps are **one** band: five of them are one safety car. A lap's point sits in the
+   middle of its hatching. The lane over the plot is kept when there is no event, so a chart never jumps.
+   Red is the one colour here that carries a meaning, because the flag is red in the sport; no series
+   runs straight up and down, and the flag and the key name it without the colour.
 
 **Excluded laps are counted, not silent.** Lap 1, every in-lap and every out-lap are dropped from the
 fits (§6.9), and the note says how many of how many — the same discipline the off-scale caret follows.
 
-> **The detection's accuracy is unverified by construction, not merely unmeasured.** There is no flag
-> to compare `SAFETY_CAR_RATIO` against, so no false-positive rate can be computed — not now, and not
-> after any amount of further work. The label is what carries that uncertainty, because nothing else
-> can. This distinction matters in the copy too: "inferred" is honest, "detected" would not be.
+> **The slow-lap rule has been held to eight race reports, not to a record** _(2027-01-01)_. Bahrain, Saudi
+> Arabia, Australia, Monaco, Canada, Hungary, the Netherlands and Japan, 2023: it marks all five safety
+> cars those articles describe and misses all four short virtual ones. It marks Monaco's laps 54–59 as
+> well, which the part of the article we could read does not explain. The data has no flag, so a full
+> count needs another source.
 
 ##### Why the threshold is 1.3, and what it is a threshold *for* _(ruled 2026-08-07)_
 
 **Measured: across all 578 races with lap data, the per-race maximum ratio distributes p25 1.028 ·
-p50 1.270 · p75 1.600 · p95 4.987.** So **1.3 sits essentially at the median**, and it flags nine of ten
-modern races — modern races skew above the all-era median because red-flag stoppages are recorded as
-laps. A threshold at the 50th percentile is not detecting something unusual; it is splitting the
+p50 1.270 · p75 1.600 · p95 4.987.** So **1.3 sits essentially at the median**, and it marks 131 of
+the 196 races from 2018 to 2026 _(recounted 2027-01-01; "nine of ten" was written here before)_. A threshold at the 50th percentile is not detecting something unusual; it is splitting the
 distribution in half, and it cannot be defended as an outlier definition.
 
 **It is not an outlier definition, and reframing it is the resolution.** The purpose is not to detect a
@@ -2415,12 +2425,12 @@ unusualness, and it is **deliberately loose**: a short VSC that inflates laps by
 a pace metric most needs excluded, and moving to p75 (1.600, flagging a quarter) would miss it.
 
 So: **1.3 stays, and the copy leads with the property rather than the cause.** *"30% or more slower than
-this race's typical lap"* is the finding; *"which usually means a likely safety car or red flag"* is the
+this race's typical lap"* is the finding; *"which usually means a safety car or a virtual safety car"* is the
 explanation offered for why such laps cluster — not a claim to have identified one. Had the copy led
 with the cause it would have been asserting a detection the data cannot support.
 
 **Recording which kind of threshold this is matters more than its value**, because the next person to
-look at nine-in-ten will otherwise reasonably conclude it is broken.
+look at two races in three will otherwise reasonably conclude it is broken.
 
 **Queued, not yet specified:** RD-5 gap to leader (P1), RD-6 position-change events (P1), RD-9
 consistency (P1), RD-8 and RD-12 (P2). RD-11 weekend session times needs `session.timestamp` and

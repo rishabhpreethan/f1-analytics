@@ -660,6 +660,7 @@ export const laps2026Fixture: RaceLaps = {
     p99Ms: 122_340,
     slowestMs: 1_168_144,
   },
+  redFlags: [],
   drivers: [
     {
       driverRef: 'russell',
@@ -674,7 +675,7 @@ export const laps2026Fixture: RaceLaps = {
       laps: [
         { lap: 1, position: 1, timeMs: 95_112, isDeleted: false },
         { lap: 2, position: 1, timeMs: 86_004, isDeleted: false },
-        // The red-flag lap: 1,168,144 ms is 19.5 minutes, and it is what the lap took.
+        // A lap with a long repair in it: 1,168,144 ms is 19.5 minutes, and it is what the lap took.
         { lap: 3, position: 1, timeMs: 1_168_144, isDeleted: false },
       ],
     },
@@ -760,6 +761,7 @@ export const stints2026Fixture: RaceStints = {
     timedStops: 32,
     fastestMs: 17_649,
     medianMs: 24_318,
+    typicalMs: 24_318,
     p90Ms: 31_002,
     slowestMs: 1_081_553,
   },

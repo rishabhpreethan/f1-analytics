@@ -20,7 +20,8 @@ import {
 } from './geometry';
 import { assignLadder, type LadderState } from './ladder';
 import { MarkerGlyph } from './MarkerGlyph';
-import type { PlotState } from './types';
+import { FLAG_LANE, TrackEvents, TrackEventsKey } from './TrackEvents';
+import type { PlotState, TrackEvent } from './types';
 import { useChartSize } from './useChartSize';
 
 /**
@@ -48,11 +49,8 @@ import { useChartSize } from './useChartSize';
  * ladder uses dash as a channel rather than relying on colour. A solid trend line through a scatter is
  * the single most common way a chart launders a model into a fact.
  *
- * **An inferred period is hatched, never filled.** `bands` are laps a heuristic flagged as probably
- * neutralised, and hatch already means *"a different kind of thing"* in this system (rung 4, §6.4), so
- * it costs no new vocabulary. A solid band would read as recorded data. The copy that goes with it is
- * §6.6.1's, and it must say **"likely safety car or red flag"** — never "safety car", because the data
- * carries no flag to distinguish them.
+ * **What stopped or slowed the field is drawn by `TrackEvents`**, behind the dots, as on every lap
+ * chart.
  */
 
 export interface ScatterPoint {
@@ -82,16 +80,10 @@ export interface ScatterGroup {
   fit?: ScatterFit | null;
 }
 
-/** A hatched region of the category axis. Inferred, never recorded. */
-export interface ScatterBand {
-  key: string;
-  from: number;
-  to: number;
-}
-
 export interface ScatterChartProps {
   groups: readonly ScatterGroup[];
-  bands?: readonly ScatterBand[];
+  /** What stopped or slowed the whole field. Lap charts only; `[]` while it is not known yet. */
+  events?: readonly TrackEvent[];
   title: string;
   subtitle?: string;
   ariaLabel: string;
@@ -102,6 +94,8 @@ export interface ScatterChartProps {
   xTitle?: string;
   yTitle?: string;
   formatX?: (x: number) => string;
+  /** The tooltip's heading for one x. Falls back to the axis title and `formatX`. */
+  formatXLong?: (x: number) => string;
   formatY?: (y: number) => string;
   /**
    * Draw a group's trend only when its r² reaches this. Below it the points render **without a
@@ -123,7 +117,7 @@ export const TREND_R2_FLOOR = 0.5;
 
 export function ScatterChart({
   groups,
-  bands = [],
+  events,
   title,
   subtitle,
   ariaLabel,
@@ -134,11 +128,11 @@ export function ScatterChart({
   xTitle,
   yTitle,
   formatX = identity,
+  formatXLong,
   formatY = identity,
   trendFloor = TREND_R2_FLOOR,
 }: ScatterChartProps) {
   const clipId = useId().replace(/:/g, '');
-  const hatchId = useId().replace(/:/g, '');
   const titleId = useId();
   const { ref, width, height } = useChartSize<HTMLDivElement>();
   const [activeX, setActiveX] = useState<number | null>(null);
@@ -157,11 +151,11 @@ export function ScatterChart({
   const ys = groups.flatMap((g) => g.points.map((p) => p.y));
 
   /*
-   * The x domain includes the bands, so a flagged period at the end of a stint is not clipped off the
-   * axis — the note would then count laps the reader cannot see.
+   * The x domain includes the events, so one before the first dot or after the last is not off the
+   * axis — the key would then name laps the reader cannot see.
    */
-  const xMin = Math.min(...(xs.length > 0 ? xs : [0]), ...bands.map((b) => b.from));
-  const xMax = Math.max(...(xs.length > 0 ? xs : [1]), ...bands.map((b) => b.to));
+  const xMin = Math.min(...(xs.length > 0 ? xs : [0]), ...(events ?? []).map((e) => e.from));
+  const xMax = Math.max(...(xs.length > 0 ? xs : [1]), ...(events ?? []).map((e) => e.to));
   const yMin = Math.min(...(ys.length > 0 ? ys : [0]));
   const yMax = Math.max(...(ys.length > 0 ? ys : [1]));
 
@@ -178,6 +172,7 @@ export function ScatterChart({
     hasCategoryLabels: true,
     hasMeasureTitle: yTitle !== undefined,
     hasCategoryTitle: xTitle !== undefined,
+    ...(events === undefined ? {} : { topLane: FLAG_LANE }),
   });
   const plot = plotArea(width, height, margin);
 
@@ -250,7 +245,10 @@ export function ScatterChart({
   /* Empty when the reader changes driver with the keyboard's reading still open. */
   const open = activeX !== null && readings.length > 0;
   const heading =
-    activeX === null ? '' : `${xTitle === undefined ? '' : `${xTitle} `}${formatX(activeX)}`;
+    activeX === null
+      ? ''
+      : (formatXLong?.(activeX) ??
+        `${xTitle === undefined ? '' : `${xTitle} `}${formatX(activeX)}`);
   const tooltip = clampTooltip(activeX === null ? 0 : xScale(activeX), plot, {
     width: TOOLTIP_WIDTH,
     height: tooltipHeight(readings.length),
@@ -265,6 +263,7 @@ export function ScatterChart({
       notes={notes}
       state={state}
       {...(stateCopy === undefined ? {} : { stateCopy })}
+      {...(events === undefined ? {} : { legend: <TrackEventsKey events={events} /> })}
       table={
         <ScatterTable
           groups={groups}
@@ -295,20 +294,6 @@ export function ScatterChart({
                   height={height}
                 />
               </clipPath>
-
-              {/*
-               * Rung 4's 45° hatch, as a pattern rather than per-band strokes: a band can be one lap
-               * or fifteen, and a pattern tiles either without the component computing line counts.
-               */}
-              <pattern
-                id={hatchId}
-                width="6"
-                height="6"
-                patternTransform="rotate(45)"
-                patternUnits="userSpaceOnUse"
-              >
-                <line className="chart-hatch-line" x1="0" y1="0" x2="0" y2="6" />
-              </pattern>
             </defs>
 
             <MeasureAxis
@@ -322,24 +307,7 @@ export function ScatterChart({
               {...(xTitle === undefined ? {} : { title: xTitle })}
             />
 
-            {/*
-             * **Behind the marks, and hatched rather than filled.** These are laps a heuristic
-             * flagged, not laps the data records as neutralised — there is no such flag. Drawing them
-             * under the points also means a point is never obscured by an inference about it.
-             */}
-            <g aria-hidden="true">
-              {bands.map((band) => (
-                <rect
-                  key={band.key}
-                  className="chart-band"
-                  x={plot.left + xScale(band.from)}
-                  y={plot.top}
-                  width={Math.max(2, xScale(band.to) - xScale(band.from))}
-                  height={plot.innerHeight}
-                  fill={`url(#${hatchId})`}
-                />
-              ))}
-            </g>
+            {events !== undefined && <TrackEvents events={events} plot={plot} scale={xScale} />}
 
             {open && (
               <line

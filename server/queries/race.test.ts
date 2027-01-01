@@ -451,9 +451,31 @@ describe('buildPitDurationSummary', () => {
       timedStops: 0,
       fastestMs: null,
       medianMs: null,
+      typicalMs: null,
       p90Ms: null,
       slowestMs: null,
     });
+  });
+
+  /* 2026 R13: 21 of 30 "stops" are the red flag, so the median of them all is half an hour. */
+  it('takes the typical stop from tyre changes only, even where most stops are a red flag', () => {
+    const rows: PitStopRow[] = [
+      25_000, 26_400, 27_000, 1_842_000, 1_843_000, 1_844_000, 1_845_000,
+    ].map((durationMs, index) => ({
+      driverRef: `d${String(index)}`,
+      stopNumber: 1,
+      lap: 3,
+      durationMs,
+    }));
+    expect(buildPitDurationSummary(rows)).toMatchObject({
+      medianMs: 1_842_000,
+      typicalMs: 26_400,
+    });
+  });
+
+  it('has no typical stop when nobody changed tyres', () => {
+    const rows: PitStopRow[] = [{ driverRef: 'a', stopNumber: 1, lap: 3, durationMs: 1_842_000 }];
+    expect(buildPitDurationSummary(rows).typicalMs).toBeNull();
   });
 
   it('keeps the 18-minute red-flag stop as the slowest — 2026 R1 really ran 17.6s to 1081.6s', () => {

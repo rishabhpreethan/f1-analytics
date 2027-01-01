@@ -27,7 +27,8 @@ import {
 } from './geometry';
 import { assignLadder, COMPARISON_CAP, DASH_ARRAY, type LadderState } from './ladder';
 import { MarkerGlyph } from './MarkerGlyph';
-import type { PlotState } from './types';
+import { FLAG_LANE, TrackEvents, TrackEventsKey } from './TrackEvents';
+import type { PlotState, TrackEvent } from './types';
 import { useChartSize } from './useChartSize';
 
 /**
@@ -95,6 +96,8 @@ export interface RankChartProps {
   xTitle?: string;
   formatX?: (x: number) => string;
   formatXLong?: (x: number) => string;
+  /** What stopped or slowed the whole field. Lap charts only; `[]` while it is not known yet. */
+  events?: readonly TrackEvent[];
 }
 
 const identity = (n: number) => String(n);
@@ -114,6 +117,7 @@ export function RankChart({
   xTitle,
   formatX = identity,
   formatXLong,
+  events,
 }: RankChartProps) {
   const clipId = useId().replace(/:/g, '');
   const titleId = useId();
@@ -176,6 +180,7 @@ export function RankChart({
       0,
       ...series.map((s) => monoTextWidth(s.shortLabel ?? s.label, TICK_LABEL_SIZE)),
     ),
+    ...(events === undefined ? {} : { topLane: FLAG_LANE }),
   });
   const plot = plotArea(width, height, margin);
 
@@ -358,6 +363,7 @@ export function RankChart({
       notes={notes}
       state={state}
       {...(stateCopy === undefined ? {} : { stateCopy })}
+      {...(events === undefined ? {} : { legend: <TrackEventsKey events={events} /> })}
       table={
         <SeriesTable
           series={series.map((s) => ({
@@ -411,6 +417,8 @@ export function RankChart({
               ticks={xTicks}
               {...(xTitle === undefined ? {} : { title: xTitle })}
             />
+
+            {events !== undefined && <TrackEvents events={events} plot={plot} scale={xScale} />}
 
             {activeX !== null && (
               <line

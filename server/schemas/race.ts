@@ -387,11 +387,18 @@ export const paceSummarySchema = z.strictObject({
   p90Ms: durationMsSchema.nullable(),
   p99Ms: durationMsSchema.nullable(),
   /**
-   * The slowest timed lap. On 2026 R1 this is **1,168,144 ms — a lap spent stationary
-   * under a red flag.** Not bad data; it is what the lap took, and it is the whole
+   * The slowest timed lap. On 2026 R1 this is **1,168,144 ms — one car's lap with a
+   * long repair in it.** Not bad data; it is what the lap took, and it is the whole
    * reason §6.3 clips the axis rather than fitting it.
    */
   slowestMs: durationMsSchema.nullable(),
+});
+
+export const redFlagSchema = z.strictObject({
+  /** The leader's lap when the race stopped. */
+  lap: lapNumberSchema,
+  /** False where only lap times show the stoppage, before 2016. The lap can then be one late. */
+  isExact: z.boolean(),
 });
 
 export const raceLapsSchema = z.strictObject({
@@ -411,6 +418,8 @@ export const raceLapsSchema = z.strictObject({
   /** Total lap rows returned, across all drivers. */
   lapCount: z.number().int().nonnegative(),
   pace: paceSummarySchema,
+  /** Where the race was stopped and restarted. Worked out, not recorded: `queries/redFlags.ts`. */
+  redFlags: z.array(redFlagSchema),
   /** Ordered by finishing position, unclassified last — the rank chart's series order. */
   drivers: z.array(driverLapsSchema),
 });
@@ -485,6 +494,11 @@ export const pitDurationSummarySchema = z.strictObject({
   timedStops: z.number().int().nonnegative(),
   fastestMs: durationMsSchema.nullable(),
   medianMs: durationMsSchema.nullable(),
+  /**
+   * The median of the stops of a minute or less, which is what a tyre change takes. In five races
+   * the red flag is most of the stops, and `medianMs` is then the stoppage: 30 minutes on 2026 R13.
+   */
+  typicalMs: durationMsSchema.nullable(),
   p90Ms: durationMsSchema.nullable(),
   slowestMs: durationMsSchema.nullable(),
 });
@@ -542,6 +556,7 @@ export type RaceLaps = z.infer<typeof raceLapsSchema>;
 export type PitStop = z.infer<typeof pitStopSchema>;
 export type Stint = z.infer<typeof stintSchema>;
 export type DriverStints = z.infer<typeof driverStintsSchema>;
+export type RedFlag = z.infer<typeof redFlagSchema>;
 export type PitDurationSummary = z.infer<typeof pitDurationSummarySchema>;
 export type RaceStints = z.infer<typeof raceStintsSchema>;
 
