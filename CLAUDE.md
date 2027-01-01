@@ -114,12 +114,12 @@ deliberate security posture (`ARCHITECTURE.md` §7), not an omission.
 
 ## 5. Data traps that cause silent, shipped bugs
 
-Full list: `docs/DATABASE.md` §7 — **31 traps as of 2026-12-31, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
+Full list: `docs/DATABASE.md` §7 — **32 traps as of 2026-12-31, and the count grows as the data teaches us things. Read §7 for the current list, never a number quoted elsewhere.** The ones that bite hardest:
 
 | Trap | Rule |
 |---|---|
 | `session.has_time_data` is **unreliable in both directions** | Test for the existence of `lap` rows instead — never gate on the flag |
-| **Practice data is empty** | 423 FP1 sessions hold 982 entries total, no session times; lap times exist for 2025 and 2026 only. **Do not build practice features.** |
+| **Practice is empty before 2025** | Laps exist for 2025, 2026 and one weekend of 2023. The race page shows them in a section that is closed until clicked (Rishabh, 2026-12-31); nothing else uses practice. A driver's time is the lap marked `is_entry_fastest_lap`, never the quickest one (trap 32) |
 | **Points are not summable across eras** | 24 point systems; some eras counted only best-N results. Read `driver_championship`, or use rate metrics. Summing raw points is a **defect**. |
 | **Fastest in qualifying ≠ pole** | Read `v_pole`. The site's counts are held to formula1.com's by `server/official.test.ts`; formula1.com is the check and never the source — its terms forbid copying its tables |
 | `position IS NULL` ≠ DNF | Use `is_classified` / the `status` enum (decoded in `DATABASE.md` §3) |
@@ -194,7 +194,7 @@ misled an agent once, and this section has since gone stale twice more.*
 
 ### ➡️ Open work
 
-1. **`docs/DATABASE.md` §7 holds 31 traps.** Never trust a count quoted outside that table.
+1. **`docs/DATABASE.md` §7 holds 32 traps.** Never trust a count quoted outside that table.
 2. **CR-004 is half-solved and must not be marked done.** Each colliding pair has exactly one team
    mark — Haas but not Cadillac, Alpine but not RB. Ferrari, Cadillac, Aston Martin and Racing Bulls
    have no free logo; those four are above the threshold of originality or too new.

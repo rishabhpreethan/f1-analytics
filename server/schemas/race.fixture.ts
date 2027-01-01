@@ -1,4 +1,13 @@
-import type { DriverLaps, LapRow, Race, RaceClassificationRow, RaceLaps, RaceStints } from './race';
+import type {
+  DriverLaps,
+  LapRow,
+  PracticeResult,
+  Race,
+  RaceClassificationRow,
+  RaceLaps,
+  RacePractice,
+  RaceStints,
+} from './race';
 
 /**
  * Valid race payloads, used by the schema tests and by the client selector tests.
@@ -754,4 +763,66 @@ export const stints2026Fixture: RaceStints = {
     p90Ms: 31_002,
     slowestMs: 1_081_553,
   },
+};
+
+/* --------------------------------------------------------------------------- practice */
+
+const PRACTICE_DRIVERS = {
+  leclerc: ['LEC', 'Charles', 'Leclerc', 'ferrari', 'Ferrari', 16],
+  hamilton: ['HAM', 'Lewis', 'Hamilton', 'ferrari', 'Ferrari', 44],
+  piastri: ['PIA', 'Oscar', 'Piastri', 'mclaren', 'McLaren', 81],
+  antonelli: ['ANT', 'Andrea Kimi', 'Antonelli', 'mercedes', 'Mercedes', 12],
+  russell: ['RUS', 'George', 'Russell', 'mercedes', 'Mercedes', 63],
+  sainz: ['SAI', 'Carlos', 'Sainz', 'williams', 'Williams', 55],
+} as const;
+
+function practiceResult(
+  driverRef: keyof typeof PRACTICE_DRIVERS,
+  position: number,
+  bestLapMs: number | null,
+  laps: number,
+): PracticeResult {
+  const [code, forename, surname, teamRef, teamName, carNumber] = PRACTICE_DRIVERS[driverRef];
+  return {
+    driverRef,
+    code,
+    forename,
+    surname,
+    teamRef,
+    teamName,
+    carNumber,
+    position,
+    bestLapMs,
+    laps,
+  };
+}
+
+/** 2026 R1, abbreviated. Sainz did one lap of third practice and set no time. */
+export const practice2026Fixture: RacePractice = {
+  year: 2026,
+  round: 1,
+  sessions: [
+    {
+      type: 'FP1',
+      results: [
+        practiceResult('leclerc', 1, 80_267, 33),
+        practiceResult('hamilton', 2, 80_736, 30),
+      ],
+    },
+    {
+      type: 'FP2',
+      results: [
+        practiceResult('piastri', 1, 79_729, 26),
+        practiceResult('antonelli', 2, 79_943, 31),
+      ],
+    },
+    {
+      type: 'FP3',
+      results: [
+        practiceResult('russell', 1, 79_053, 23),
+        practiceResult('hamilton', 2, 79_669, 22),
+        practiceResult('sainz', 21, null, 1),
+      ],
+    },
+  ],
 };

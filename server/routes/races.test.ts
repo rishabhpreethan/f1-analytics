@@ -4,7 +4,7 @@ import { app } from '../app';
 import { DB_PATH } from '../config';
 import { __resetDb } from '../db';
 import { apiErrorSchema } from '../schemas/error';
-import { raceLapsSchema, raceSchema, raceStintsSchema } from '../schemas/race';
+import { raceLapsSchema, racePracticeSchema, raceSchema, raceStintsSchema } from '../schemas/race';
 
 /**
  * The route contract for the race page: what a request is allowed to do, and what a
@@ -62,9 +62,9 @@ describe('S-4 — :round rejects rather than coerces', () => {
     expect(parsed.success && parsed.data.error.code).toBe('INVALID_PARAM');
   });
 
-  it('rejects a malformed round on the laps and stints routes too', async () => {
-    for (const path of ['/api/seasons/2026/races/0/laps', '/api/seasons/2026/races/0/stints']) {
-      const res = await app.request(path);
+  it('rejects a malformed round on the laps, stints and practice routes too', async () => {
+    for (const part of ['laps', 'stints', 'practice']) {
+      const res = await app.request(`/api/seasons/2026/races/0/${part}`);
       expect(res.status).toBe(400);
     }
   });
@@ -154,6 +154,18 @@ describe.skipIf(!hasDatabase)('the three race endpoints', () => {
     expect(parsed.success && parsed.data.durations.stops).toBe(32);
   });
 
+  it('serves practice, and it validates its own schema', async () => {
+    const res = await app.request('/api/seasons/2026/races/1/practice');
+    expect(res.status).toBe(200);
+    const parsed = racePracticeSchema.safeParse(await bodyOf(res));
+    expect(parsed.error?.issues ?? []).toEqual([]);
+    expect(parsed.success && parsed.data.sessions.map((s) => s.type)).toEqual([
+      'FP1',
+      'FP2',
+      'FP3',
+    ]);
+  });
+
   /**
    * A race with no lap data answers 200 with an empty payload, not 404: the resource
    * exists and the answer is "none". A 404 here would make the designed no-coverage
@@ -177,6 +189,7 @@ describe.skipIf(!hasDatabase)('the three race endpoints', () => {
     ['a year the dataset does not hold', '/api/seasons/2027/races/1'],
     ['the same, on the laps route', '/api/seasons/2027/races/1/laps'],
     ['the same, on the stints route', '/api/seasons/2027/races/1/stints'],
+    ['the same, on the practice route', '/api/seasons/2027/races/1/practice'],
   ])(
     'answers 404 NOT_FOUND for %s — a well-formed request, not a syntax error',
     async (_l, path) => {
@@ -192,6 +205,7 @@ describe.skipIf(!hasDatabase)('the three race endpoints', () => {
       '/api/seasons/2026/races/1',
       '/api/seasons/2026/races/1/laps',
       '/api/seasons/2026/races/1/stints',
+      '/api/seasons/2026/races/1/practice',
     ]) {
       const res = await app.request(path);
       expect(res.headers.get('Cache-Control')).toMatch(/^public, max-age=\d+$/);

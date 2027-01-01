@@ -147,10 +147,10 @@ Derived data windows:
 
 #### ⚠ Two traps in this data
 
-1. **Practice is effectively unusable.** 423 FP1 sessions exist, but only **982 entries** across
+1. **Practice is unusable before 2025.** 423 FP1 sessions exist, but only **982 entries** across
    all of them and only **47** have lap rows, nearly all of them in 2025 and 2026. `session_entry.time_ms` is
    **NULL for every practice entry** — practice rows carry position, `laps_completed` and
-   `fastest_lap_rank` but no times. **Do not build practice features** (§6).
+   `fastest_lap_rank` but no times. What 2025 and 2026 allow is RD-13 (§6).
 
 2. **`session.has_time_data` is not reliable.** It disagrees with reality in both directions:
    `R` is flagged 442 but 578 sessions actually have lap rows; `FP1` is flagged 116 but only 34 do.
@@ -299,6 +299,7 @@ The primary reason this app exists. Requires lap data (1996+) and pit data (2011
 | RD-10 | **Race results table** — full classification with `positionText`, gaps via `Time.millis`, status | `results` | 1950+ | **P0** |
 | RD-11 | **Weekend session times** — FP1/2/3, Qualifying, Sprint with local-time conversion | `races` schedule | modern | **P1** |
 | RD-12 | **Strategy comparison** — overlay two drivers' stint plans side by side | `pitstops` + `laps` | 2011+ | **P2** |
+| RD-13 | **Practice results** — place, best lap, gap and laps for each session. Closed until clicked, and nothing loads before that; absent on a race with no practice laps | `lap` | 2025+ | **P2** |
 
 **RD-4 note:** pit laps and the lap immediately following must be excluded from degradation fits,
 and safety-car laps distort results. There is no safety-car flag in the data (§6) — detect
@@ -489,11 +490,11 @@ Recording these so they don't get promised. **None** of the following exists in 
 | **Track length, scheduled race distance** | `session.scheduled_laps` exists; circuit length does not. |
 | **Driver contracts, salaries, radio, images** | Out of scope entirely. |
 
-**Practice sessions — present but not usable.** FP1/FP2/FP3 rows exist from 2006 (423/399/393
+**Practice sessions — usable for 2025 and 2026 only.** FP1/FP2/FP3 rows exist from 2006 (423/399/393
 sessions) but hold only **982 / 749 / 753 entries** in total, with lap rows for just **47 / 36 / 36**
-sessions and **no session times at all** (`time_ms` is NULL for every practice entry). This is
-metadata, not a dataset. FP→Q→R progression analysis is **out of scope** — treat practice as
-schedule information only.
+sessions and **no session times at all** (`time_ms` is NULL for every practice entry). The laps of
+2025 and 2026 are enough for RD-13's results and no more: there are no tyres and no fuel. FP→Q→R
+progression analysis stays **out of scope**.
 
 **Corrected from v1** — the dump does provide these, which v1 wrongly listed as unavailable:
 
@@ -620,7 +621,7 @@ Every figure below was counted from `data/f1.db`. Re-verify after any database r
 - Qualifying positions usable from **1994** — legacy qualifying sessions exist back to 1950 but hold
   **zero entries before 1990** — §2.4
 - Practice sessions exist from 2006 but are near-empty: 982/749/753 entries for FP1/FP2/FP3, only
-  47/36/36 sessions with lap rows, and no session times at all — **out of scope** (§6)
+  47/36/36 sessions with lap rows, nearly all in 2025 and 2026, and no session times at all — RD-13 (§6)
 - `session.has_time_data` is unreliable in both directions (races flagged 442 vs 591 actual; FP1
   flagged 116 vs 47 actual) — queries must test for `lap` rows (DL-7)
 - 11 championship systems spanning 1950–2026, with per-era `driver_best_results` — §5.2

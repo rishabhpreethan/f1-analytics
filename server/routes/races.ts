@@ -3,12 +3,19 @@ import type { Context } from 'hono';
 import type { ZodType } from 'zod';
 import { SEASON_CACHE_TTL_MS } from '../config';
 import { apiError } from '../errors';
+import { readRacePractice } from '../queries/practice';
 import { readRace, readRaceLaps, readRaceStints } from '../queries/race';
-import { raceLapsSchema, raceSchema, raceStintsSchema, roundParamSchema } from '../schemas/race';
+import {
+  raceLapsSchema,
+  racePracticeSchema,
+  raceSchema,
+  raceStintsSchema,
+  roundParamSchema,
+} from '../schemas/race';
 import { yearParamSchema } from '../schemas/season';
 
 /**
- * `GET /api/seasons/:year/races/:round` and its two lap-scale companions.
+ * `GET /api/seasons/:year/races/:round` and its three lap-scale companions.
  *
  * Thin by design (ARCHITECTURE.md §3): validate both parameters, call one named query,
  * validate the payload against its own schema, return. There is no branch in this file
@@ -52,7 +59,7 @@ import { yearParamSchema } from '../schemas/season';
  *
  * -------------------------------------------------------------------- not memoised
  *
- * None of the three is memoised, following ARCHITECTURE.md §6 convention 4: in-process
+ * None of them is memoised, following ARCHITECTURE.md §6 convention 4: in-process
  * memoisation is for payloads that are global, small and requested on every navigation.
  * These are none of those — the key space is every race in 77 seasons, and the lap
  * payload is the largest in the product. `Cache-Control` covers the repeat visit, which
@@ -118,4 +125,12 @@ raceRoutes.get('/seasons/:year/races/:round/stints', (c) => {
   const stints = readRaceStints(year, round);
   if (stints === null) throw apiError('NOT_FOUND');
   return send(c, raceStintsSchema, stints, '/api/seasons/:year/races/:round/stints');
+});
+
+/** Practice, asked for only when a reader opens it. Empty sessions answer 200, as laps do. */
+raceRoutes.get('/seasons/:year/races/:round/practice', (c) => {
+  const { year, round } = requireRaceRef(c);
+  const practice = readRacePractice(year, round);
+  if (practice === null) throw apiError('NOT_FOUND');
+  return send(c, racePracticeSchema, practice, '/api/seasons/:year/races/:round/practice');
 });

@@ -160,10 +160,9 @@ ORDER BY (position IS NULL), position, points DESC, grid, surname`;
 /**
  * The weekend's sessions — schedule metadata only.
  *
- * **Practice is included here and nowhere else.** 423 FP1 sessions hold 698 entries
- * between them and `session_entry.time_ms` is NULL for every practice row (trap 2), so
- * practice is a line on a schedule and never a results surface. `entries` is returned so
- * a surface can see how little is there rather than discovering it by rendering.
+ * Practice results are `practice.ts`'s, and only for a session with laps: before 2025 the
+ * practice rows are a few places with no times (trap 2). `hasLapData` is what tells the page
+ * whether there is anything to open.
  *
  * `hasLapData` is per session and tests for `lap` rows — the only `lap` access in this
  * statement, bounded to one session and short-circuited by `EXISTS` through
