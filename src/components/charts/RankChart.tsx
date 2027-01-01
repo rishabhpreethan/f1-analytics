@@ -538,6 +538,11 @@ export function RankChart({
                 setHovered(null);
               }}
               onKeyDown={onKeyDown}
+              /* The keyboard's way of leaving the plot. Without it the reading stays open behind the
+               * table and comes back in the corner. */
+              onBlur={() => {
+                setActiveIndex(null);
+              }}
             />
           </svg>
 

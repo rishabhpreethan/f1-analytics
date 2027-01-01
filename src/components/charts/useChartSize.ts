@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 /**
  * The plot's pixel width, measured from its own container.
@@ -12,17 +12,21 @@ import { useEffect, useRef, useState } from 'react';
  * The initial value is `0`, and every consumer must survive it: `plotArea()` clamps its inner
  * dimensions at zero for exactly this frame. Rendering a chart at width 0 for one frame is correct;
  * guessing a width and then correcting it is a visible jump.
+ *
+ * **A callback ref, because the plot comes and goes.** The table replaces it in place (§6.5.5) and an
+ * empty or failed chart has none, so the element measured at mount is often not the one on screen.
+ * An effect that ran once kept watching the removed element, took its 0×0, and the chart came back
+ * from its table as an empty box. The size is kept while the plot is away, so it returns already
+ * drawn rather than growing in again (§4.2).
  */
 export function useChartSize<T extends HTMLElement = HTMLDivElement>(): {
-  ref: React.RefObject<T | null>;
+  ref: React.RefCallback<T>;
   width: number;
   height: number;
 } {
-  const ref = useRef<T | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
-  useEffect(() => {
-    const node = ref.current;
+  const ref = useCallback((node: T | null) => {
     if (node === null) return undefined;
 
     const measure = () => {
