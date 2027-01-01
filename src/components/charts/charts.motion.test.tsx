@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -46,6 +46,7 @@ vi.hoisted(() => {
 import { gsap } from '@/lib/motion/gsap';
 import { BarChart } from './BarChart';
 import { LineChart } from './LineChart';
+import { RankChart } from './RankChart';
 import { mountKey } from './geometry';
 import type { BarDatum, SeriesInput } from './types';
 
@@ -177,5 +178,65 @@ describe('mountKey — the value that replaced the identity comparison', () => {
 
   it('absorbs sub-pixel ResizeObserver jitter rather than re-running the reveal', () => {
     expect(mountKey(['a'], 800.2, 240.4)).toBe(mountKey(['a'], 800, 240));
+  });
+});
+
+/**
+ * The tooltip and the crosshair are drawn by the event that places them, so placing them from inside
+ * that event found nothing to place: they sat in the corner until the next one. On a phone a tap is
+ * often the only event there is.
+ *
+ * jsdom has no layout, so where they land is not asserted: only that the first event puts them where
+ * the same event puts them again.
+ */
+describe.each([
+  ['LineChart', <LineChart key="l" series={SEASON} title="Points" ariaLabel="Points by round" />],
+  [
+    'RankChart',
+    <RankChart
+      key="r"
+      series={SEASON}
+      selected={['norris']}
+      title="Position"
+      ariaLabel="Position by lap"
+    />,
+  ],
+])('%s — the readout is placed by the first event', (_name, chart) => {
+  const placed = (container: HTMLElement) => ({
+    tooltip: container.querySelector<HTMLElement>('.chart-tooltip')?.style.transform,
+    /* In jsdom, which has no SVG geometry, the setter writes a style and not the attribute. */
+    crosshair: container.querySelector<SVGElement>('.chart-crosshair')?.style.transform,
+  });
+
+  it('a key press', () => {
+    const { container } = render(chart);
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'End' });
+    const first = placed(container);
+    expect(first.tooltip).toMatch(/^translate/);
+    expect(first.crosshair).toMatch(/^translate/);
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'End' });
+    expect(placed(container)).toEqual(first);
+  });
+
+  it('a pointer, and again after it has left and come back', () => {
+    const { container } = render(chart);
+    const plot = screen.getByRole('application');
+    fireEvent.pointerMove(plot, { clientX: 0, clientY: 0 });
+    expect(placed(container).tooltip).toMatch(/^translate/);
+    fireEvent.pointerLeave(plot);
+    expect(container.querySelector('.chart-tooltip')).toBeNull();
+    fireEvent.pointerMove(plot, { clientX: 0, clientY: 0 });
+    expect(placed(container).tooltip).toMatch(/^translate/);
+  });
+
+  it('fades in once for each visit, not on every move', () => {
+    const fades = vi.spyOn(gsap, 'fromTo');
+    render(chart);
+    const plot = screen.getByRole('application');
+    const before = fades.mock.calls.length;
+    fireEvent.pointerMove(plot, { clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(plot, { clientX: 1, clientY: 0 });
+    fireEvent.pointerMove(plot, { clientX: 2, clientY: 0 });
+    expect(fades.mock.calls.length - before).toBe(1);
   });
 });

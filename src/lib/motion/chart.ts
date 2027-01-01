@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { gsap } from './gsap';
 /**
  * `staggerAmount` is imported rather than re-derived. Duplicating it would be the obvious shortcut
@@ -177,6 +178,38 @@ export function fadeTooltipIn(tooltip: HTMLElement): gsap.core.Tween {
     { opacity: 0 },
     { opacity: 1, duration: dur.fast, ease: ease.enter, overwrite: 'auto' },
   );
+}
+
+/**
+ * The crosshair and tooltip of one chart, placed **after** they are drawn.
+ *
+ * Both exist only while a point is being read, so the event that shows them cannot place them: the
+ * refs are still empty, and they stayed in the corner until a second event. A layout effect runs
+ * once they are in the page and before the browser paints. It runs on every render, so a resize or
+ * a taller tooltip moves them too.
+ */
+export function useChartReadout(
+  at: { crosshair: number; tooltip: { x: number; y: number } } | null,
+): {
+  crosshairRef: React.RefObject<SVGLineElement | null>;
+  tooltipRef: React.RefObject<HTMLDivElement | null>;
+} {
+  const crosshairRef = useRef<SVGLineElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const shownRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current;
+    if (at !== null) {
+      const readout = chartReadout(crosshairRef.current, tooltip);
+      readout.crosshair(at.crosshair);
+      readout.tooltip(at.tooltip.x, at.tooltip.y);
+    }
+    if (tooltip !== null && !shownRef.current) fadeTooltipIn(tooltip);
+    shownRef.current = tooltip !== null;
+  });
+
+  return { crosshairRef, tooltipRef };
 }
 
 /**

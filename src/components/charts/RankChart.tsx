@@ -1,9 +1,9 @@
 import { bisector } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { line as d3line, curveLinear } from 'd3-shape';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { assignEntityColours, cssVar, plotToken } from '@/lib/entityColor';
-import { chartReadout, CHART_REVEAL_ATTR, fadeTooltipIn, useChartMount } from '@/lib/motion/chart';
+import { CHART_REVEAL_ATTR, useChartMount, useChartReadout } from '@/lib/motion/chart';
 import { CategoryAxis, MeasureAxis } from './Axis';
 import { ChartFrame } from './ChartFrame';
 import { SeriesTable } from './ChartTable';
@@ -252,29 +252,12 @@ export function RankChart({
 
   /* ------------------------------------------------------------------- interaction (§6.5.1, G-30) */
 
-  const crosshairRef = useRef<SVGLineElement | null>(null);
-  const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const enteredRef = useRef(false);
   const bisectX = bisector((v: number) => v);
 
   /* Refinement 3: the selection plus whatever is hovered — never all 22. */
   const readoutSeries = series.filter(
     (s) => selectedSet.has(s.reference) || s.reference === hovered,
   );
-
-  const snapTo = (index: number | null) => {
-    setActiveIndex(index);
-    if (index === null) return;
-    const x = xs[index];
-    if (x === undefined) return;
-    const readout = chartReadout(crosshairRef.current, tooltipRef.current);
-    readout.crosshair(plot.left + xScale(x));
-    const placed = clampTooltip(xScale(x), plot, {
-      width: TOOLTIP_WIDTH,
-      height: tooltipHeight(Math.max(1, readoutSeries.length)),
-    });
-    readout.tooltip(placed.x, placed.y);
-  };
 
   /*
    * ⚠ **Isolation is driven from the single hit target, not from per-line `pointerenter`.**
@@ -305,15 +288,10 @@ export function RankChart({
     const box = event.currentTarget.getBoundingClientRect();
     const value = xScale.invert(event.clientX - box.left);
     const index = bisectX.center(xs, value);
-    snapTo(index);
+    setActiveIndex(index);
 
     const x = xs[index];
     setHovered(x === undefined ? null : nearestAt(x, event.clientY - box.top));
-
-    if (!enteredRef.current && tooltipRef.current !== null) {
-      enteredRef.current = true;
-      fadeTooltipIn(tooltipRef.current);
-    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent<SVGRectElement>) => {
@@ -330,10 +308,21 @@ export function RankChart({
               : null;
     if (next === null) return;
     event.preventDefault();
-    snapTo(next);
+    setActiveIndex(next);
   };
 
   const activeX = activeIndex === null ? null : (xs[activeIndex] ?? null);
+  const { crosshairRef, tooltipRef } = useChartReadout(
+    activeX === null
+      ? null
+      : {
+          crosshair: plot.left + xScale(activeX),
+          tooltip: clampTooltip(xScale(activeX), plot, {
+            width: TOOLTIP_WIDTH,
+            height: tooltipHeight(Math.max(1, readoutSeries.length)),
+          }),
+        },
+  );
   const readings =
     activeX === null
       ? []
@@ -533,7 +522,6 @@ export function RankChart({
               aria-label={`${title}. Use the left and right arrow keys to read each point.`}
               onPointerMove={onPointerMove}
               onPointerLeave={() => {
-                enteredRef.current = false;
                 setActiveIndex(null);
                 setHovered(null);
               }}

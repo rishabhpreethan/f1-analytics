@@ -1,9 +1,9 @@
 import { bisector } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { line as d3line, curveLinear } from 'd3-shape';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { assignEntityColours, cssVar } from '@/lib/entityColor';
-import { chartReadout, CHART_REVEAL_ATTR, fadeTooltipIn, useChartMount } from '@/lib/motion/chart';
+import { CHART_REVEAL_ATTR, useChartMount, useChartReadout } from '@/lib/motion/chart';
 import { CategoryAxis, MeasureAxis } from './Axis';
 import { ChartFrame } from './ChartFrame';
 import { ChartLegend } from './ChartLegend';
@@ -312,41 +312,12 @@ export function LineChart({
 
   /* ---------------------------------------------------------------- interaction (§6.5.1, G-30) */
 
-  const crosshairRef = useRef<SVGLineElement | null>(null);
-  const tooltipRef = useRef<HTMLDivElement | null>(null);
-  const enteredRef = useRef(false);
   const bisectX = bisector((v: number) => v);
-
-  const snapTo = (index: number | null) => {
-    setActiveIndex(index);
-    if (index === null) return;
-    const x = xs[index];
-    if (x === undefined) return;
-    const readout = chartReadout(crosshairRef.current, tooltipRef.current);
-    readout.crosshair(plot.left + xScale(x));
-    /*
-     * **Flipped AND clamped, on both axes.** The flip keeps the box off the mark it describes; the
-     * clamp keeps it inside the plot. The flip alone was not enough — it left the box overflowing
-     * the panel at the extremes, and it said nothing at all about the vertical axis. Rishabh's
-     * capture caught the tooltip rendering below the plot and clipped by the panel edge; the origin
-     * fix in `charts.css` is what put it back inside, and this is what keeps it there.
-     */
-    const placed = clampTooltip(xScale(x), plot, {
-      width: TOOLTIP_WIDTH,
-      height: tooltipHeight(resolved.length),
-    });
-    readout.tooltip(placed.x, placed.y);
-  };
 
   const onPointerMove = (event: React.PointerEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const value = xScale.invert(event.clientX - box.left);
-    const index = bisectX.center(xs, value);
-    snapTo(index);
-    if (!enteredRef.current && tooltipRef.current !== null) {
-      enteredRef.current = true;
-      fadeTooltipIn(tooltipRef.current);
-    }
+    setActiveIndex(bisectX.center(xs, value));
   };
 
   const onKeyDown = (event: React.KeyboardEvent<SVGRectElement>) => {
@@ -363,10 +334,27 @@ export function LineChart({
               : null;
     if (next === null) return;
     event.preventDefault();
-    snapTo(next);
+    setActiveIndex(next);
   };
 
   const activeX = activeIndex === null ? null : (xs[activeIndex] ?? null);
+
+  /*
+   * **Flipped AND clamped, on both axes.** The flip keeps the box off the mark it describes; the
+   * clamp keeps it inside the plot. The flip alone left the box overflowing the panel at the
+   * extremes, and said nothing at all about the vertical axis.
+   */
+  const { crosshairRef, tooltipRef } = useChartReadout(
+    activeX === null
+      ? null
+      : {
+          crosshair: plot.left + xScale(activeX),
+          tooltip: clampTooltip(xScale(activeX), plot, {
+            width: TOOLTIP_WIDTH,
+            height: tooltipHeight(resolved.length),
+          }),
+        },
+  );
 
   /* §6.5.1 — every series' value at that x, in ONE tooltip, **sorted by value descending**. */
   const readings =
@@ -578,7 +566,6 @@ export function LineChart({
               aria-label={`${title}. Use the left and right arrow keys to read each point.`}
               onPointerMove={onPointerMove}
               onPointerLeave={() => {
-                enteredRef.current = false;
                 setActiveIndex(null);
               }}
               onKeyDown={onKeyDown}
