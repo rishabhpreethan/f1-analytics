@@ -624,6 +624,96 @@ describe('§6.3 — a clipped axis states what it clipped', () => {
   });
 });
 
+/* The Dutch Grand Prix of 2026: 44 tyre changes near 19 s, and 21 stops of 26 minutes under a red flag. */
+describe('§6.3 — a bar past the ceiling is cut, and the chart says so', () => {
+  const STOPS: BarDatum[] = [
+    { key: 'nor-1', label: 'NOR · L2', value: 1_572_000, teamReference: 'mclaren' },
+    { key: 'nor-2', label: 'NOR · L21', value: 18_000, teamReference: 'mclaren' },
+    { key: 'ant-1', label: 'ANT · L2', value: 1_573_000, teamReference: 'mercedes' },
+  ];
+  const CEILING = 37_000;
+  const seconds = (ms: number) => `${String(Math.round(ms / 1000))}s`;
+
+  function renderStops(over: Partial<Parameters<typeof BarChart>[0]> = {}) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 900, 300),
+    );
+    const view = render(
+      <BarChart
+        data={STOPS}
+        orientation="row"
+        title="Pit stops"
+        ariaLabel="Pit stops"
+        valueTitle="Stop duration"
+        formatValue={seconds}
+        ceiling={CEILING}
+        offScaleNote={(count) => `${String(count)} stops are cut short.`}
+        {...over}
+      />,
+    );
+    vi.restoreAllMocks();
+    return view;
+  }
+  const widths = (container: HTMLElement) =>
+    [...container.querySelectorAll('.chart-bar')].map((bar) => Number(bar.getAttribute('width')));
+
+  it('gives an ordinary stop about half the plot, where a red flag used to leave it a sliver', () => {
+    const plot = (c: HTMLElement) => Number(c.querySelector('.chart-hit')?.getAttribute('width'));
+    const { container } = renderStops();
+    const [, ordinary] = widths(container);
+    expect((ordinary ?? 0) / plot(container)).toBeCloseTo(18 / 37, 2);
+  });
+
+  it('cuts both long bars at the same place, inside the plot, each with a caret', () => {
+    const { container } = renderStops();
+    const [first, , third] = widths(container);
+    expect(first).toBe(third);
+    expect(first).toBeLessThan(
+      Number(container.querySelector('.chart-hit')?.getAttribute('width')),
+    );
+    expect(container.querySelectorAll('.chart-offscale')).toHaveLength(2);
+  });
+
+  it('counts them in a note that leads to the exact times', async () => {
+    renderStops();
+    expect(screen.getByText('2 stops are cut short.')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Show exact times' }));
+    expect(screen.getByRole('button', { name: 'Table' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByText('1572s').length).toBeGreaterThan(0);
+  });
+
+  it('still reads the real time from a cut bar', async () => {
+    const { container } = renderStops();
+    await userEvent.hover(container.querySelectorAll('.chart-hit')[0] as Element);
+    expect(container.querySelector('.chart-tooltip-value')?.textContent).toBe('1572s');
+  });
+
+  it('puts the tooltip beside the row it reads, not at the top of a tall chart', async () => {
+    const { container } = renderStops();
+    const hit = (index: number) => container.querySelectorAll('.chart-hit')[index] as Element;
+    const top = () =>
+      Number(
+        /, ([\d.]+)px/.exec(
+          container.querySelector<HTMLElement>('.chart-tooltip')?.style.transform ?? '',
+        )?.[1],
+      );
+    await userEvent.hover(hit(0));
+    const first = top();
+    expect(first).toBeGreaterThanOrEqual(
+      Number(hit(0).getAttribute('y')) +
+        Number(container.querySelector('.chart-bar')?.getAttribute('height')),
+    );
+    await userEvent.hover(hit(1));
+    expect(top()).toBeGreaterThan(first);
+  });
+
+  it('cuts nothing, and says nothing, when every stop is an ordinary one', () => {
+    const { container } = renderStops({ data: STOPS.slice(1, 2) });
+    expect(container.querySelectorAll('.chart-offscale')).toHaveLength(0);
+    expect(screen.queryByText(/cut short/)).toBeNull();
+  });
+});
+
 describe('BarChart — a measure axis never says the same thing twice', () => {
   /* Seen in Chrome on an empty chart of whole percentages: 0%, 0%, 0%, +1%, +1%, +1%. */
   it('labels each value once when the formatter rounds', () => {

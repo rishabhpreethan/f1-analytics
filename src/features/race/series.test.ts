@@ -310,6 +310,15 @@ describe('selectPitTimeline', () => {
     ]);
   });
 
+  it('takes the ceiling from the typical stop, not from a median the red flag has filled', () => {
+    const timeline = selectPitTimeline({
+      ...stints2026Fixture,
+      durations: { ...stints2026Fixture.durations, medianMs: 1_842_000, typicalMs: 26_400 },
+    });
+    expect(timeline.ceilingMs).toBe(52_800);
+    expect(timeline.offScaleCount).toBe(2);
+  });
+
   it('reports a stop with no recorded duration as neither clipped nor on-scale', () => {
     const stints: RaceStints = {
       ...stints2026Fixture,
@@ -350,6 +359,7 @@ describe('selectPitTimeline', () => {
         timedStops: 0,
         fastestMs: null,
         medianMs: null,
+        typicalMs: null,
         p90Ms: null,
         slowestMs: null,
       },

@@ -184,7 +184,11 @@ export function PitTimeline({ stints }: { stints: RaceStints }) {
           title="Pit stop durations"
           subtitle={`${String(data.length)} stops`}
           ariaLabel="How long each pit stop took, by driver and lap."
-          caption="One bar per stop. The axis is clipped at twice the median stop, so a red-flag stop does not compress every real one — exact values are in the table."
+          caption="One bar per stop. The axis ends at twice the race's typical stop, so that a long one does not squash the rest."
+          {...(chart.ceilingMs === null ? {} : { ceiling: chart.ceilingMs })}
+          offScaleNote={(count) =>
+            `${count === 1 ? '1 stop lasted' : `${String(count)} stops lasted`} longer than ${String(Math.round((chart.ceilingMs ?? 0) / 1000))} seconds and ${count === 1 ? 'is' : 'are'} cut short here. A stop of many minutes is usually a red flag, with the cars waiting in the pit lane.`
+          }
           notes={notes}
           valueTitle="Stop duration"
           categoryTitle="Driver and lap"
