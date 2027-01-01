@@ -1,7 +1,8 @@
-import { BarChart, LineChart, SpanChart } from '@/components/charts';
+import { BarChart, LineChart, SpanChart, type TrackEvent } from '@/components/charts';
 import { formatDuration } from '@/lib/format';
 import type { RaceLaps, RaceStints } from '@schemas/race';
 import { selectDriverShortLabel } from './selectors';
+import { lapHeading, selectTrackEvents } from './trackEvents';
 import {
   MAX_TRACE_SERIES,
   selectLapTimeChart,
@@ -34,6 +35,7 @@ export interface LapTimeTraceProps {
 
 export function LapTimeTrace({ laps, selected, onSelect }: LapTimeTraceProps) {
   const chart = selectLapTimeChart(laps, selected);
+  const events = selectTrackEvents(laps);
 
   /*
    * §6.5.2's cap is a rule about the *chart*, so the copy has to say what is not being shown rather
@@ -78,7 +80,8 @@ export function LapTimeTrace({ laps, selected, onSelect }: LapTimeTraceProps) {
             xTitle="Lap"
             yTitle="Lap time"
             formatX={(lap) => `L${String(lap)}`}
-            formatXLong={(lap) => `Lap ${String(lap)}`}
+            formatXLong={(lap) => lapHeading(events, lap)}
+            events={events}
             formatY={formatDuration}
             {...(chart.ceilingMs === null ? {} : { yCeiling: chart.ceilingMs })}
             formatCeiling={formatDuration}
@@ -102,7 +105,13 @@ export function LapTimeTrace({ laps, selected, onSelect }: LapTimeTraceProps) {
 
 /* -------------------------------------------------------------------------- RD-3, stints */
 
-export function StintChart({ stints }: { stints: RaceStints }) {
+export interface StrategyProps {
+  stints: RaceStints;
+  /** What stopped or slowed the whole field. Empty until the laps have loaded. */
+  events: readonly TrackEvent[];
+}
+
+export function StintChart({ stints, events }: StrategyProps) {
   const chart = selectStintChart(stints);
 
   return (
@@ -129,6 +138,7 @@ export function StintChart({ stints }: { stints: RaceStints }) {
           ariaLabel="The laps each driver ran between pit stops."
           caption="Each block is a stint — the laps run between stops. A driver who never stopped is one full-length block, which is the most informative row a strategy chart carries."
           measureTitle="Lap"
+          events={events}
           formatMeasure={(lap) => String(lap)}
           {...(chart.firstLap === null || chart.lastLap === null
             ? {}
@@ -141,7 +151,7 @@ export function StintChart({ stints }: { stints: RaceStints }) {
 
 /* --------------------------------------------------------------------------- RD-7, pits */
 
-export function PitTimeline({ stints }: { stints: RaceStints }) {
+export function PitTimeline({ stints, events }: StrategyProps) {
   const chart = selectPitTimeline(stints);
 
   if (chart.rows.length === 0) {
@@ -165,6 +175,11 @@ export function PitTimeline({ stints }: { stints: RaceStints }) {
     'Pit stop durations are not comparable between eras: what the timing recorded as a “stop” has meant stationary time in some seasons and pit-lane transit in others.',
   ];
 
+  const wasStopped = events.some((event) => event.kind === 'redFlag');
+  const whyLong = wasStopped
+    ? 'The race was stopped by a red flag, and the cars waited in the pit lane.'
+    : 'A stop of many minutes is usually a repair.';
+
   /* One bar per stop, so the key carries the driver and the stop number. */
   const data = chart.rows.flatMap((row) =>
     row.stops.map((stop) => ({
@@ -187,7 +202,7 @@ export function PitTimeline({ stints }: { stints: RaceStints }) {
           caption="One bar per stop. The axis ends at twice the race's typical stop, so that a long one does not squash the rest."
           {...(chart.ceilingMs === null ? {} : { ceiling: chart.ceilingMs })}
           offScaleNote={(count) =>
-            `${count === 1 ? '1 stop lasted' : `${String(count)} stops lasted`} longer than ${String(Math.round((chart.ceilingMs ?? 0) / 1000))} seconds and ${count === 1 ? 'is' : 'are'} cut short here. A stop of many minutes is usually a red flag, with the cars waiting in the pit lane.`
+            `${count === 1 ? '1 stop lasted' : `${String(count)} stops lasted`} longer than ${String(Math.round((chart.ceilingMs ?? 0) / 1000))} seconds and ${count === 1 ? 'is' : 'are'} cut short here. ${whyLong}`
           }
           notes={notes}
           valueTitle="Stop duration"

@@ -345,9 +345,9 @@ export interface InferredSlowLap {
  *
  * - **2011 R1**, a clean race: maximum 1.072× outside lap 1, so this reports **nothing**.
  *   That is the case a lower threshold gets wrong.
- * - **2026 R1**, red-flagged: maximum **1.392× at lap 12**, and laps 12, 13 and 19 clear
+ * - **2026 R1**, not red-flagged: maximum **1.392× at lap 12**, and laps 12, 13 and 19 clear
  *   1.3×. Note how modest that is — the race contains a 1,168,144 ms lap, 13× the median,
- *   but only the cars actually stationary recorded it, so the **field median** on that lap
+ *   but only the one car being repaired recorded it, so the **field median** on that lap
  *   is nowhere near as extreme as the worst lap on it. A per-driver threshold would read
  *   that race completely differently, which is exactly why this works on the field median.
  *

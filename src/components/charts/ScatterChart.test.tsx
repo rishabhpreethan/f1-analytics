@@ -163,7 +163,7 @@ describe('the r² is always available even when the line is not', () => {
 });
 
 describe('an inferred region is hatched, never filled', () => {
-  const BANDS = [{ key: 'band-12', from: 12, to: 17 }];
+  const BANDS = [{ key: 'slow-12', kind: 'slow' as const, from: 12, to: 16 }];
 
   it('paints the band with a pattern rather than a colour', () => {
     /*
@@ -171,19 +171,19 @@ describe('an inferred region is hatched, never filled', () => {
      * new vocabulary. A solid band would read as recorded data — and there is no safety-car flag
      * anywhere in the data for it to be recorded from.
      */
-    const { container } = renderScatter([STRONG], { bands: BANDS });
+    const { container } = renderScatter([STRONG], { events: BANDS });
     const band = container.querySelector('.chart-band');
     expect(band?.getAttribute('fill')).toMatch(/^url\(#/);
   });
 
   it('defines the hatch as a 45° pattern', () => {
-    const { container } = renderScatter([STRONG], { bands: BANDS });
+    const { container } = renderScatter([STRONG], { events: BANDS });
     const pattern = container.querySelector('pattern');
     expect(pattern?.getAttribute('patternTransform')).toBe('rotate(45)');
   });
 
   it('sits behind the marks, so no point is obscured by an inference about it', () => {
-    const { container } = renderScatter([STRONG], { bands: BANDS });
+    const { container } = renderScatter([STRONG], { events: BANDS });
     const svg = container.querySelector('svg');
     const bandEl = svg?.querySelector('.chart-band');
     const marks = svg?.querySelector('.chart-marks');
@@ -200,7 +200,7 @@ describe('an inferred region is hatched, never filled', () => {
   });
 
   it('is aria-hidden, because the note states it in words', () => {
-    const { container } = renderScatter([STRONG], { bands: BANDS });
+    const { container } = renderScatter([STRONG], { events: BANDS });
     expect(container.querySelector('.chart-band')?.closest('[aria-hidden="true"]')).toBeTruthy();
   });
 });

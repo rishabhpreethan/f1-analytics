@@ -93,3 +93,18 @@ export type ResolvedSeries = EntityColour & {
   dash: 'solid' | 'long' | 'short' | 'dash-dot';
   texture: boolean;
 };
+
+/**
+ * Something that happened to the whole field at a point on a lap axis.
+ *
+ * `redFlag` is one lap, where the race was stopped. `slow` is a run of laps, first and last included,
+ * where everyone was slow: most likely a safety car or a virtual one, which the data cannot tell apart.
+ */
+export interface TrackEvent {
+  key: string;
+  kind: 'redFlag' | 'slow';
+  from: number;
+  to: number;
+  /** The lap is read from lap times and can be one out. */
+  isApproximate?: boolean;
+}

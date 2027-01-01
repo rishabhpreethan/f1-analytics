@@ -483,7 +483,7 @@ Recording these so they don't get promised. **None** of the following exists in 
 | **Weather, track/air temperature** | No wet/dry context for pace analysis. |
 | **Sector and mini-sector times** | No sector-level comparison. |
 | **Telemetry** — speed, throttle, brake, gear, RPM, DRS | No driving-style or corner analysis. `lap.average_speed` is a per-lap aggregate, not a trace. |
-| **Safety car / VSC / red flag flags** | Inferable heuristically at best (§4.1 note). |
+| **Safety car / VSC / red flag flags** | Red flags are worked out from pit stops and match the published list from 2016. A safety car and a virtual one are only "likely", and cannot be told apart. |
 | **Stewards' decisions and reasoning** | `championship_adjustment` and `penalty` exist but hold 3 and 0 rows respectively — effectively unpopulated. |
 | **Gap-at-line per lap** | Computable cumulatively from `lap.time_ms`, but drift accumulates. |
 | **Engine / chassis manufacturer** | Not in the dataset. Would require an additional source — see §9.2. |

@@ -594,6 +594,35 @@ describe('§6.3 — a clipped axis states what it clipped', () => {
     expect(container.querySelectorAll('.chart-offscale')).toHaveLength(1);
   });
 
+  /* Australia 2023: both cars' last lap is minutes long, and the line to one name ran off the page. */
+  it('keeps the line to a name inside the plot when the last reading is past the ceiling', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 900, 360),
+    );
+    const ending = (reference: string, teamReference: string): SeriesInput => ({
+      reference,
+      teamReference,
+      label: reference,
+      points: [
+        { x: 1, y: 82_000 },
+        { x: 2, y: 1_168_144 },
+      ],
+    });
+    const { container } = render(
+      <LineChart
+        series={[ending('VER', 'red_bull'), ending('HAM', 'mercedes')]}
+        title="Lap times"
+        ariaLabel="Lap times"
+        yCeiling={CEILING}
+      />,
+    );
+    vi.restoreAllMocks();
+    const leaders = [...container.querySelectorAll('.chart-leader')];
+    expect(leaders.length).toBeGreaterThan(0);
+    for (const leader of leaders)
+      expect(Number(leader.getAttribute('y1'))).toBeGreaterThanOrEqual(0);
+  });
+
   it('says nothing at all when no reading exceeds the ceiling', () => {
     render(<LineChart series={SEASON} title="Points" ariaLabel="Points" yCeiling={1_000_000} />);
     expect(screen.queryByText(/slower than/)).toBeNull();

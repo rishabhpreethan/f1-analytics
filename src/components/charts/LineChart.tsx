@@ -27,7 +27,8 @@ import {
 } from './geometry';
 import { assignLadder, DASH_ARRAY, type LadderState } from './ladder';
 import { MarkerGlyph } from './MarkerGlyph';
-import type { PlotState, ResolvedSeries, SeriesInput } from './types';
+import { FLAG_LANE, TrackEvents, TrackEventsKey } from './TrackEvents';
+import type { PlotState, ResolvedSeries, SeriesInput, TrackEvent } from './types';
 import { useChartSize } from './useChartSize';
 
 /**
@@ -78,6 +79,8 @@ export interface LineChartProps {
    * that on the ticks would collide every label on the axis. Two questions, two formatters.
    */
   formatXLong?: (x: number) => string;
+  /** What stopped or slowed the whole field. Lap charts only; `[]` while it is not known yet. */
+  events?: readonly TrackEvent[];
   formatY?: (y: number) => string;
   /**
    * §6.3 — a **position** axis (P1 … P20) is inverted, P1 at the top. In F1 up means faster and 1
@@ -134,6 +137,7 @@ export function LineChart({
   yTitle,
   formatX = identity,
   formatXLong,
+  events,
   formatY = identity,
   invertY = false,
   zeroBaseline = false,
@@ -235,6 +239,7 @@ export function LineChart({
     hasMeasureTitle: yTitle !== undefined,
     hasCategoryTitle: xTitle !== undefined,
     directLabelWidth: labelled.length <= 4 ? directLabelWidth : 0,
+    ...(events === undefined ? {} : { topLane: FLAG_LANE }),
   });
   const plot = plotArea(width, height, margin);
 
@@ -306,7 +311,10 @@ export function LineChart({
    */
   const anchors = labelled.map((s) => {
     const last = [...s.points].reverse().find((p) => p.y !== null);
-    return last === undefined ? plot.innerHeight : yScale(last.y ?? 0);
+    /* A reading past the ceiling is drawn at it, so its name is too. */
+    return last === undefined
+      ? plot.innerHeight
+      : yScale(Math.min(last.y ?? 0, yCeiling ?? Infinity));
   });
   const labelPlacements = placeDirectLabels(anchors, { top: 0, bottom: plot.innerHeight });
 
@@ -406,7 +414,12 @@ export function LineChart({
               note: `${offScaleCount === 1 ? '1 lap is' : `${String(offScaleCount)} laps are`} slower than ${(formatCeiling ?? formatY)(yCeiling)} and ${offScaleCount === 1 ? 'is' : 'are'} drawn at the top of the axis.`,
             },
           })}
-      legend={<ChartLegend series={resolved} emptyReferences={emptyReferences} />}
+      legend={
+        <>
+          <ChartLegend series={resolved} emptyReferences={emptyReferences} />
+          {events !== undefined && <TrackEventsKey events={events} />}
+        </>
+      }
       table={
         <SeriesTable
           series={resolved}
@@ -448,6 +461,8 @@ export function LineChart({
               ticks={xTicks}
               {...(xTitle === undefined ? {} : { title: xTitle })}
             />
+
+            {events !== undefined && <TrackEvents events={events} plot={plot} scale={xScale} />}
 
             {activeX !== null && (
               <line

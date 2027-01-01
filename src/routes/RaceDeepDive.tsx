@@ -9,6 +9,7 @@ import { useMeta } from '@/features/meta/useMeta';
 import { RaceClassification } from '@/features/race/RaceClassification';
 import { RaceDataState } from '@/features/race/RaceDataState';
 import { LapTimeTrace, PitTimeline, StintChart } from '@/features/race/RaceLapCharts';
+import { lapHeading, selectTrackEvents, trackEventsNote } from '@/features/race/trackEvents';
 import { PaceDegradation } from '@/features/race/RacePaceDegradation';
 import { RaceMasthead } from '@/features/race/RaceMasthead';
 import { RacePractice } from '@/features/race/RacePractice';
@@ -112,6 +113,7 @@ export function RaceDeepDive() {
     data === undefined || meta.data === undefined ? null : selectRaceDataStates(meta.data, data);
 
   const rank = laps.data === undefined ? null : selectRankChart(laps.data);
+  const events = laps.data === undefined ? [] : selectTrackEvents(laps.data);
 
   return (
     <div className="shell-container season px-4 md:px-6 xl:px-8">
@@ -199,11 +201,12 @@ export function RaceDeepDive() {
                     title="Position by lap"
                     subtitle={`${String(rank?.series.length ?? 0)} drivers · ${String(data?.raceLaps ?? 0)} laps`}
                     ariaLabel={`Position held by every driver after each lap of the ${String(ref.year)} ${data?.name ?? 'race'}.`}
-                    caption="Position on each lap, for the whole field. Select up to four drivers to bring them forward; the rest stay as context."
+                    caption={`Position on each lap, for the whole field. Select up to four drivers to bring them forward; the rest stay as context. ${trackEventsNote(events)}`.trim()}
                     state={laps.isPending ? 'loading' : rank === null ? 'empty' : 'ready'}
                     xTitle="Lap"
                     formatX={(lap) => `L${String(lap)}`}
-                    formatXLong={(lap) => `Lap ${String(lap)}`}
+                    formatXLong={(lap) => lapHeading(events, lap)}
+                    events={events}
                   />
                 )}
               </div>
@@ -295,8 +298,8 @@ export function RaceDeepDive() {
               />
             ) : stints.data === undefined ? null : (
               <>
-                <StintChart stints={stints.data} />
-                <PitTimeline stints={stints.data} />
+                <StintChart stints={stints.data} events={events} />
+                <PitTimeline stints={stints.data} events={events} />
               </>
             )}
           </section>
