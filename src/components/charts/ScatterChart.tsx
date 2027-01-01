@@ -1,3 +1,4 @@
+import { bisector } from 'd3-array';
 import { scaleLinear } from 'd3-scale';
 import { useId, useState, type ReactNode } from 'react';
 import { assignEntityColours, cssVar } from '@/lib/entityColor';
@@ -6,12 +7,15 @@ import { CategoryAxis, MeasureAxis } from './Axis';
 import { ChartFrame } from './ChartFrame';
 import { ScatterTable } from './ChartTable';
 import {
+  clampTooltip,
   computeMargin,
   measureTickCount,
   monoTextWidth,
   mountKey,
   plotArea,
   timeTickCount,
+  tooltipHeight,
+  TOOLTIP_WIDTH,
   withEndpoints,
 } from './geometry';
 import { assignLadder, type LadderState } from './ladder';
@@ -28,7 +32,8 @@ import { useChartSize } from './useChartSize';
  *    assert a path through laps the fit deliberately excluded.
  * 3. **Marks**: the group's marker glyph at ≥8px. **The trend is a 2px dashed line in the same
  *    token** — see below, this is the rule the whole form turns on.
- * 4. **Interaction**: per-point tooltip; siblings dim on hover, opacity only.
+ * 4. **Interaction**: the line chart's — one vertical rule snapped to the nearest x, read from
+ *    anywhere in the plot. An 8px dot is too small to have to land on.
  * 5. **Colour**: the entity's, through `assignEntityColours` and the ladder.
  * 6. **Accessibility**: a table view carrying every point and every fit's slope and r², a legend, and
  *    the bands named in words rather than only drawn.
@@ -112,6 +117,8 @@ export interface ScatterChartProps {
 
 const identity = (n: number) => String(n);
 
+const bisectX = bisector((x: number) => x);
+
 export const TREND_R2_FLOOR = 0.5;
 
 export function ScatterChart({
@@ -134,7 +141,7 @@ export function ScatterChart({
   const hatchId = useId().replace(/:/g, '');
   const titleId = useId();
   const { ref, width, height } = useChartSize<HTMLDivElement>();
-  const [active, setActive] = useState<string | null>(null);
+  const [activeX, setActiveX] = useState<number | null>(null);
   const [sticky, setSticky] = useState<LadderState>({ marker: false, texture: false });
 
   const coloured = assignEntityColours(
@@ -202,9 +209,52 @@ export function ScatterChart({
     ],
   });
 
-  const hovered = groups
-    .flatMap((g) => g.points.map((p) => ({ group: g, point: p })))
-    .find(({ group, point }) => `${group.reference}-${String(point.x)}` === active);
+  /* ---------------------------------------------------------------- interaction (§6.5.1) */
+
+  const stops = [...new Set(xs)].sort((a, b) => a - b);
+
+  const onPointerMove = (event: React.PointerEvent<SVGRectElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const nearest = bisectX.center(stops, xScale.invert(event.clientX - box.left));
+    setActiveX(stops[nearest] ?? null);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<SVGRectElement>) => {
+    const current = activeX === null ? -1 : stops.indexOf(activeX);
+    const last = stops.length - 1;
+    const next =
+      event.key === 'ArrowRight'
+        ? Math.min(last, current + 1)
+        : event.key === 'ArrowLeft'
+          ? Math.max(0, current - 1)
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    setActiveX(stops[next] ?? null);
+  };
+
+  const close = () => {
+    setActiveX(null);
+  };
+
+  const readings =
+    activeX === null
+      ? []
+      : groups.flatMap((group) =>
+          group.points.filter((point) => point.x === activeX).map((point) => ({ group, point })),
+        );
+  /* Empty when the reader changes driver with the keyboard's reading still open. */
+  const open = activeX !== null && readings.length > 0;
+  const heading =
+    activeX === null ? '' : `${xTitle === undefined ? '' : `${xTitle} `}${formatX(activeX)}`;
+  const tooltip = clampTooltip(activeX === null ? 0 : xScale(activeX), plot, {
+    width: TOOLTIP_WIDTH,
+    height: tooltipHeight(readings.length),
+  });
 
   return (
     <ChartFrame
@@ -291,7 +341,17 @@ export function ScatterChart({
               ))}
             </g>
 
-            <g className="chart-marks" data-dimmed={active !== null} clipPath={`url(#${clipId})`}>
+            {open && (
+              <line
+                className="chart-crosshair"
+                x1={plot.left + xScale(activeX)}
+                x2={plot.left + xScale(activeX)}
+                y1={plot.top}
+                y2={plot.top + plot.innerHeight}
+              />
+            )}
+
+            <g className="chart-marks" clipPath={`url(#${clipId})`}>
               <g transform={`translate(${String(plot.left)} ${String(plot.top)})`}>
                 {groups.map((group) => {
                   const channel = channels.get(group.reference);
@@ -322,46 +382,61 @@ export function ScatterChart({
                       )}
 
                       {group.points.map((point) => (
-                        <g
+                        <MarkerGlyph
                           key={`${group.reference}-${String(point.x)}`}
-                          onPointerEnter={() => {
-                            setActive(`${group.reference}-${String(point.x)}`);
-                          }}
-                          onPointerLeave={() => {
-                            setActive(null);
-                          }}
-                        >
-                          <MarkerGlyph
-                            shape={channel.marker}
-                            token={channel.plot}
-                            x={xScale(point.x)}
-                            y={yScale(point.y)}
-                          />
-                        </g>
+                          shape={channel.marker}
+                          token={channel.plot}
+                          x={xScale(point.x)}
+                          y={yScale(point.y)}
+                        />
                       ))}
                     </g>
                   );
                 })}
               </g>
             </g>
+
+            {/* The whole plot is the target, and the chart's one tab stop, as on a line chart. */}
+            <rect
+              className="chart-hit"
+              x={plot.left}
+              y={plot.top}
+              width={plot.innerWidth}
+              height={plot.innerHeight}
+              tabIndex={0}
+              role="application"
+              aria-label={`${title}. Use the left and right arrow keys to read each point.`}
+              onPointerMove={onPointerMove}
+              onPointerLeave={close}
+              onKeyDown={onKeyDown}
+              onBlur={close}
+            />
           </svg>
 
-          {hovered !== undefined && (
+          {open && (
             <div
               className="chart-tooltip"
               style={{
                 left: 0,
                 top: 0,
-                transform: `translate(${String(plot.left + 8)}px, ${String(plot.top + 8)}px)`,
+                transform: `translate(${String(tooltip.x)}px, ${String(tooltip.y)}px)`,
               }}
             >
-              <p className="chart-tooltip-title">{formatX(hovered.point.x)}</p>
-              <p className="chart-tooltip-row">
-                <span>{hovered.group.label}</span>
-                <span className="chart-tooltip-value">{formatY(hovered.point.y)}</span>
-              </p>
+              <p className="chart-tooltip-title">{heading}</p>
+              {readings.map(({ group, point }) => (
+                <p className="chart-tooltip-row" key={group.reference}>
+                  <span>{group.label}</span>
+                  <span className="chart-tooltip-value">{formatY(point.y)}</span>
+                </p>
+              ))}
             </div>
           )}
+
+          <p aria-live="polite" className="sr-only">
+            {open
+              ? `${heading}: ${readings.map(({ group, point }) => `${group.label} ${formatY(point.y)}`).join(', ')}`
+              : ''}
+          </p>
         </div>
       </div>
     </ChartFrame>
